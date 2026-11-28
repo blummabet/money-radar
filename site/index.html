@@ -1609,6 +1609,13 @@ html,body{overflow-x:clip} .app{overflow-x:clip;max-width:100vw} main{overflow-x
 .pr-zt span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pr-zt span:last-child{text-align:right}
 .pr-zt .an{color:var(--g)}
+.pr-zt .pr-zn{display:flex;gap:5px;min-width:0;overflow:visible}
+.pr-zt .pr-zn:last-child{justify-content:flex-end}
+.pr-zn b{font-weight:inherit;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pr-zn u{text-decoration:none;flex:none}
+.pr-zbar{display:flex;gap:3px;height:6px;margin:5px 0 3px}
+.pr-zbar i{display:block;height:100%;border-radius:3px;background:var(--panel-3);min-width:4px}
+.pr-zbar i.an{background:var(--g)}
 .pr-zt em{font-style:normal;font-weight:900;padding:0 6px;border-radius:6px;background:var(--panel-3)}
 .pr-zu{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .pr-zu .lv{color:var(--down);font-weight:800}
@@ -4789,12 +4796,21 @@ function welleMessung(D){
       return `<span>nächstes Tor — ${[z(h,"hinten"), z(g,"gleich")].filter(Boolean).join(" · ")}</span>`; })()}</div>`;
 }
 // Lucas 01.11. („nur 2 Spiele ist untertrieben, wenn live mehr los ist"): die nächsten bis zu 4 kompakt darunter
+// 28.11. (Lucas: „zugeklappt gleich sehen, welches Team drückt"): Tauziehen-Leiste unter den Namen — Anteil am Druck
+// (Index Heim gegen Gast) wird von der Seite des drückenden Teams aus gefüllt, der Rest blass. Pfeil am Namen dazu.
+function prZug(x){
+  const t = x.teams||{}, h = +(t.heim?.index)||0, g = +(t.gast?.index)||0;
+  if(h+g<=0) return "";
+  const ah = Math.round(100*h/(h+g));
+  return `<div class="pr-zbar" title="Druck ${esc(x.heim)} ${h} · ${esc(x.gast)} ${g}"><i class="${x.seite==="heim"?"an":""}" style="width:${ah}%"></i><i class="${x.seite==="gast"?"an":""}" style="width:${100-ah}%"></i></div>`;
+}
 function druckZeile(x){
   const t = x.teams||{}, s = x.seite, d = t[s]||{}, st = x.stand||[0,0];
   const letzte = [d.dxg15>=0.1 && `xG +${dez(d.dxg15)}`, d.dat15>=1 && `${Math.round(d.dat15)} aufs Tor`].filter(Boolean);
   return `<div class="pr-z${x.index>=70?" heiss":""}" style="--g:${druckFarbe(x.index)}" ${klickSpiel({id:x.id, heim:x.heim, gast:x.gast})}>
     <b class="pr-zi">${x.index}</b>
-    <div class="pr-zm">${welleChip(x)}<div class="pr-zt"><span class="${s==="heim"?"an":""}">${esc(x.heim)}</span><em>${st[0]??0}:${st[1]??0}</em><span class="${s==="gast"?"an":""}">${esc(x.gast)}</span></div>
+    <div class="pr-zm">${welleChip(x)}<div class="pr-zt"><span class="pr-zn${s==="heim"?" an":""}">${s==="heim"?"<u>▶</u>":""}<b>${esc(x.heim)}</b></span><em>${st[0]??0}:${st[1]??0}</em><span class="pr-zn${s==="gast"?" an":""}"><b>${esc(x.gast)}</b>${s==="gast"?"<u>◀</u>":""}</span></div>
+      ${prZug(x)}
       <div class="pr-zu"><span class="lv">● ${x.min}'</span> ${flagge(x.land)} ${esc(ligaName(x.liga)||"")} · xG ${dez(d.xg)}${x.quelle!=="xG"?" (geschätzt)":""}${letzte.length?` · <span class="neu">15': ${letzte.join(" · ")}</span>`:""}</div>${tpZeile(x.id)}</div>
   </div>`;
 }
