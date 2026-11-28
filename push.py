@@ -1822,6 +1822,8 @@ def serie(d):
                    roh=x["auswahl"], anpfiff=x.get("anpfiff"), live=bool(x.get("live")), sport=x.get("sport") or "Fußball",
                    betrag=pubmod.geld(x.get("usd"), "$"),
                    gruende=[f"🔁 {x['n']}× in Folge neues Geld auf diese Seite", f"{round(x.get('anteil') or 0)} % der Käufe"])
+        if pub:
+            pub["top5"] = bool(x.get("top5"))          # R43 (28.11.): Top-5 → nicht ins Public (public.passt)
         _mit(pub, x.get("usd"), x.get("n"))
         if pub:
             pub["x"] = {"n": x["n"], "min": x.get("dauerMin"), "anteil": x.get("anteil"), "preis": x.get("preis"), "saeulen": x.get("saeulen") or [], "slug": x.get("id")}

@@ -411,6 +411,15 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Public R43: Polymarket-Dauerzufluss Top-5 nicht in den Kanal")
+def _():
+    import public
+    m = {"art": "pserie", "quote": 2.08, "liga": "Serie A", "live": True, "spiel": "Torino – SS Lazio",
+         "auswahl": "SS Lazio", "auswahlRoh": "SS Lazio", "stand": [0, 0], "minute": 30}
+    assert public.passt(m), "kleine/andere Liga bleibt erlaubt"
+    assert not public.passt({**m, "top5": True}), "R43"
+
+
 @pruefe("Public R42: live Geld auf das führende Team geht nicht in den Kanal")
 def _():
     import public
