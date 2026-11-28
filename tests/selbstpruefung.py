@@ -411,6 +411,25 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Public: ein Spiel über Mitternacht kommt nicht zweimal (Philadelphia 23:08 / 00:13)")
+def _():
+    import public
+    from datetime import datetime, timezone
+    alt = public.STAND
+    try:
+        public.STAND = Path(tempfile.mkdtemp()) / "p.json"
+        abend = datetime(2026, 11, 28, 22, 8, tzinfo=timezone.utc)          # 23:08 Wien
+        s = public.laden(abend)
+        public._merken(s, "Philadelphia – New England Revolution", abend)
+        public.speichern(s)
+        nacht = datetime(2026, 11, 28, 23, 13, tzinfo=timezone.utc)         # 00:13 Wien, neuer Tag
+        s2 = public.laden(nacht)
+        assert public._schon(s2, "Philadelphia – New England Revolution"), "nach Mitternacht vergessen"
+        assert not public._schon(public.laden(datetime(2026, 11, 29, 23, 0, tzinfo=timezone.utc)), "Philadelphia – New England Revolution"), "nach 24 h wieder frei"
+    finally:
+        public.STAND = alt
+
+
 @pruefe("Public R43: Polymarket-Dauerzufluss Top-5 nicht in den Kanal")
 def _():
     import public

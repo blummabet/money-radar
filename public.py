@@ -101,13 +101,20 @@ def _spiel_keys(spiel):
     return ks
 
 
+# 29.11. (Lucas, Philadelphia – New England: 23:08 „Signal 3 von 3 heute Nacht", 00:13 wieder „Signal 1 von 3"): die
+# Liste „heute schon gesendet" wurde um Mitternacht geleert — ein Spiel über Mitternacht kam zweimal. Jetzt merkt sich
+# jedes Spiel 24 h mit Zeitstempel (spieleZeit), unabhängig vom Tageswechsel.
 def _schon(s, spiel) -> bool:
-    return bool(_spiel_keys(spiel) & set(s.get("spiele") or []))
+    ks = _spiel_keys(spiel)
+    return bool(ks & set(s.get("spiele") or [])) or bool(ks & set(s.get("spieleZeit") or {}))
 
 
-def _merken(s, spiel):
+def _merken(s, spiel, jetzt=None):
     L = s.setdefault("spiele", [])
     L.extend(k for k in _spiel_keys(spiel) if k not in L)
+    z = s.setdefault("spieleZeit", {})
+    for k in _spiel_keys(spiel):
+        z[k] = (jetzt or datetime.now(timezone.utc)).isoformat()
 
 
 def _fenster(jetzt):
@@ -767,6 +774,8 @@ def laden(jetzt):
     tag = jetzt.astimezone(WIEN).strftime("%Y-%m-%d")
     if s.get("tag") != tag:
         s.update({"tag": tag, "fenster": {}, "spiele": [], "arten": {}})
+    g24 = (jetzt - timedelta(hours=24)).isoformat()
+    s["spieleZeit"] = {k: v for k, v in (s.get("spieleZeit") or {}).items() if v >= g24}
     grenze = (jetzt - timedelta(days=70)).isoformat()
     s["liste"] = [x for x in s.get("liste") or [] if x.get("zeit", "") >= grenze]
     return s
