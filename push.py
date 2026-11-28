@@ -1847,7 +1847,9 @@ def serie(d):
                                 "liga": x.get("liga"), "sport": x.get("sport") or "Fußball", "anpfiff": x.get("anpfiff"),
                                 "markt": "Polymarket", "auswahl": x["auswahl"], "anzeige": lab, "quote": x["quote"],
                                 "preis": x.get("preis"), "live": bool(x.get("live")), "top5": bool(x.get("top5")), "n": x["n"],
-                                "gegenrichtung": bool(gegen)}, pub
+                                # 28.11. (Lucas, Torino – Lazio $31,9k: „das ist doch wenig für Serie A?"): Betrag mitschreiben,
+                                # damit eine Top-5-Schwelle aus Daten statt aus dem Bauch kommt
+                                "usd": x.get("usd"), "gegenrichtung": bool(gegen)}, pub
     for x in d.get("stakeSerien") or []:
         if isinstance(x.get("quote"), (int, float)) and x["quote"] < SERIE_PUSH_MIN_QUOTE:
             continue
