@@ -747,6 +747,9 @@ def _preis_balken(p, breite=12):
     return "█" * n + "░" * (breite - n)
 
 
+REMIS_ABSAGE = 0.74        # 29.11.: Remis-Preis vor Anpfiff ab hier = vermutlich abgesagt (Quote < 1,35)
+
+
 def wale(d):
     """Lucas 18.10. („Geht poly auch cooler?"): nicht nur Betrag + CLV-Zahl, sondern die drei Fragen, die zählen —
     WER setzt (Bilanz in Worten, wie überzeugt: Einsatz vs. sein Schnitt), WAS sagt der Markt (alle Preise als
@@ -781,6 +784,10 @@ def wale(d):
         # 12.11. (Lucas: „$4,3k auf Remis" bei 99¢ = Quote 1,01 — „wertlos wegen Quote", das Spiel ist offenbar abgesagt
         # und der Markt praktisch entschieden): ab 90¢ (Quote ≤ 1,11) kein Wal-Push, weder Einstieg noch aktueller Preis.
         if max(float(preis or 0), float(ein or 0)) >= 0.90:
+            continue
+        # 29.11. (Lucas „ja", VVV – RKC Remis @ 1,23 und Harrogate – Yeovil Remis @ 1,16 als 🎯-„Gewinne"): Remis vor Anpfiff
+        # ab 74 ¢ (Quote < 1,35) gibt es bei einem offenen Spiel praktisch nicht — der Profi weiß von der Absage
+        if seite == "Remis" and not nebenmarkt and not o.get("live") and max(float(preis or 0), float(ein or 0)) >= REMIS_ABSAGE:
             continue
 
         # W8: belegtes Geld auf den anderen Seiten desselben Spiels

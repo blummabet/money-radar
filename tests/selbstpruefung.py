@@ -411,6 +411,19 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Wal/Profi: Remis vor Anpfiff ab 74 ¢ (Quote < 1,35) = vermutlich abgesagt → kein Push")
+def _():
+    import abgesagt as A
+    from datetime import datetime, timezone
+    assert _arten(_wal_daten([_setzen(26000, seite="Draw (FaZe vs. GOSH)", preis=0.62, jetzt=0.62, einstieg=0.62)])), "normales Remis bleibt"
+    gleich(_arten(_wal_daten([_setzen(26000, seite="Draw (FaZe vs. GOSH)", preis=0.86, jetzt=0.86, einstieg=0.86)])), [], "Harrogate-Fall")
+    assert _arten(_wal_daten([_setzen(26000, preis=0.80, jetzt=0.80, einstieg=0.80)])), "Favorit bei 80 ¢ ist kein Absage-Zeichen"
+    jetzt = datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc)
+    t = {"id": "h1", "heim": "Harrogate", "gast": "Yeovil", "anpfiff": "2026-11-28T15:00:00Z",
+         "q": {"poly": {"preise": {"heim": 0.08, "remis": 0.86, "gast": 0.06}}}}
+    assert "h1" in A.aus_poly([t], jetzt)
+
+
 @pruefe("Wächter Live-Statistik: Ligen ohne API-Statistik lösen keinen Alarm aus")
 def _():
     import push

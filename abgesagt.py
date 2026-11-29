@@ -23,6 +23,7 @@ BASIS = Path(__file__).resolve().parent
 CACHE = BASIS / ".bf" / "abgesagt.json"
 STATUS = {"PST": "verlegt", "CANC": "abgesagt", "ABD": "abgebrochen", "SUSP": "unterbrochen", "AWD": "am grünen Tisch", "WO": "kampflos"}
 PREIS_MIN = 0.95
+REMIS_MIN = 0.74
 VORLAUF_MIN = 20
 
 
@@ -42,7 +43,8 @@ def aus_poly(toepfe, jetzt):
             continue
         pr = ((t.get("q") or {}).get("poly") or {}).get("preise") or {}
         k, p = max(((k, v) for k, v in pr.items() if isinstance(v, (int, float))), key=lambda kv: kv[1], default=(None, 0))
-        if p >= PREIS_MIN:
+        # 29.11.: Remis ab 74 ¢ vor Anpfiff (Quote < 1,35) ist ebenfalls eine Absage (Harrogate – Yeovil lag bei 86 ¢)
+        if p >= PREIS_MIN or (k == "remis" and p >= REMIS_MIN):
             name = {"heim": t.get("heim"), "gast": t.get("gast"), "remis": "Remis"}.get(k, k)
             aus[str(t.get("id"))] = {"quelle": "Polymarket", "grund": f"Polymarket {round(p * 100)} ¢ auf {name} vor Anpfiff — wohl abgesagt"}
     return aus
