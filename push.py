@@ -2406,8 +2406,15 @@ def inhalt_pruefen(d):
         aus["bfLeer"] = ("Betfair-Radar", "kein einziges Spiel im Radar")
     live = [x for x in sp or [] if x.get("live")]
     ls = d.get("liveStats") or {}
-    if len(live) >= 8 and sum(1 for x in live if str(x.get("id")) in ls) == 0:
-        aus["lsLeer"] = ("Live-Statistik", f"{len(live)} Live-Spiele, keines mit Statistik — Druck-Radar und CPO blind")
+    # 29.11. (Fehlalarm So 10:42: 10 Live-Spiele aus Indonesien, Usbekistan, Taiwan, Hongkong — Ligen, für die
+    # API-Football gar keine Statistik führt): nur Spiele aus Ligen zählen, die in den letzten 3 Wochen Statistik hatten
+    info_ = d.get("liveStatsInfo") or {}
+    mit = set(info_.get("ligenMitStat") or [])
+    zaehlt = [x for x in live if not mit or str(x.get("liga") or "") in mit]
+    if len(zaehlt) >= (3 if mit else 8) and sum(1 for x in zaehlt if str(x.get("id")) in ls) == 0:
+        fe = (info_.get("diag") or {}).get("fehler")
+        aus["lsLeer"] = ("Live-Statistik", f"{len(zaehlt)} Live-Spiele aus Ligen mit Statistik, keines hat welche"
+                         + (f" ({fe} Abruf-Fehler)" if fe else "") + " — Druck-Radar und CPO blind")
     return aus
 
 

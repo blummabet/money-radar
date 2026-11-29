@@ -411,6 +411,16 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Wächter Live-Statistik: Ligen ohne API-Statistik lösen keinen Alarm aus")
+def _():
+    import push
+    live = [{"id": str(i), "liga": "Indonesian Super League", "live": {"min": 50}} for i in range(10)]
+    d = {"radar": {"spiele": live}, "liveStats": {}, "liveStatsInfo": {"ligenMitStat": ["Austrian Erste Liga", "German Bundesliga 2"]}}
+    assert "lsLeer" not in push.inhalt_pruefen(d)
+    d["radar"]["spiele"] = live + [{"id": f"a{i}", "liga": "German Bundesliga 2", "live": {"min": 30}} for i in range(3)]
+    assert "lsLeer" in push.inhalt_pruefen(d)
+
+
 @pruefe("Public: ein Spiel über Mitternacht kommt nicht zweimal (Philadelphia 23:08 / 00:13)")
 def _():
     import public

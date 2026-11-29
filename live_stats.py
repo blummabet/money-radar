@@ -684,6 +684,9 @@ def main() -> int:
                 r = get("/fixtures/statistics?fixture=%s" % fid)
                 n -= 1
                 diag["abgerufen"] += 1
+                if r is None:                 # 29.11.: Abruf-Fehler ist nicht „keine Statistik" — nicht 30 Min sperren
+                    diag["fehler"] = diag.get("fehler", 0) + 1
+                    continue
                 st = statistik((r or {}).get("response"), hid)
                 if not st:
                     diag["ohneStatistik"].append(f"{sp.get('heim')} – {sp.get('gast')}")
@@ -723,6 +726,11 @@ def main() -> int:
                                 tk["m"] = mins[-1]
                     neue_ticks.extend(tks)
                     cache[sp["id"]] = e
+                    # 29.11. (Wächter-Fehlalarm So-Vormittag: 10 Live-Spiele aus Indonesien, Usbekistan, Taiwan — Ligen
+                    # ohne Statistik bei API-Football): merken, welche Ligen überhaupt Statistik liefern
+                    lm = cache.get("_ligenMitStat") or {}
+                    lm[str(sp.get("liga") or "")] = JETZT.isoformat()
+                    cache["_ligenMitStat"] = lm
     if kand and os.environ.get("APISPORTS_KEY"):
         cache["_ohneStatistik"] = {"ts": JETZT.isoformat(), "ids": ohne}
     CACHE.parent.mkdir(exist_ok=True)
@@ -730,7 +738,10 @@ def main() -> int:
     live_ids = {s["id"] for s in kand}
     d["liveStats"] = {k: v for k, v in cache.items() if k in live_ids and JETZT - _zeit(v["ts"]) < timedelta(minutes=GUELTIG_MIN)}
     abz = (cache.get("_abdeckung") or {}).get("z") or []
+    lm = {k: v for k, v in (cache.get("_ligenMitStat") or {}).items() if k and JETZT - (_zeit(v) or JETZT) < timedelta(days=21)}
+    cache["_ligenMitStat"] = lm
     d["liveStatsInfo"] = {"stand": JETZT.isoformat(), "kontingent": info, "n": len(d["liveStats"]), "diag": diag,
+                          "ligenMitStat": sorted(lm),
                           "abdeckung48h": {"abrufe": len(abz), "xg": sum(z[1] for z in abz), "strafraum": sum(z[2] for z in abz),
                                            "strafraumOhneXg": sum(1 for z in abz if z[2] and not z[1]),
                                            "gefAngriffe": sum(z[3] for z in abz if len(z) > 3), "karten": sum(z[4] for z in abz if len(z) > 4)}}
