@@ -2161,6 +2161,19 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .pf-wt b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-wt small{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-wg{font-size:13px;font-weight:800;text-align:right}
+/* 30.11. PS1 Spielbar jetzt (Poly-Seite oben) */
+.sj-panel{border:1px solid color-mix(in srgb,var(--up) 45%,var(--line))}
+.sj-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sj-z{border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:color-mix(in srgb,var(--up) 5%,transparent)}
+.sj-k{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-3)}
+.sj-t{font-size:14px;font-weight:700;margin:3px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sj-a{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.sj-q{font-weight:800;color:var(--up)}
+.sj-n{font-size:12px;color:var(--text-2)}
+.sj-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px}
+.sj-w{border-radius:999px;padding:2px 8px;font-weight:600}
+.sj-w.mit{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.sj-w.gegen{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down)}
 /* 30.11. Profis setzen gerade (oben in der Profi-Bühne) */
 .pj{margin:4px 0 16px;border:1px solid color-mix(in srgb,var(--poly) 35%,var(--line));border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--poly) 5%,transparent)}
 .pj-k{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;margin-bottom:2px}
@@ -5857,11 +5870,34 @@ function signalBoard(D){
     ${alle.length>8?`<button class="pf-mehr" data-sballe>${boardAlle?"Weniger zeigen":`Alle ${alle.length} Spiele zeigen`}</button>`:""}
   </div>`;
 }
+// 30.11. PS1 (Lucas: „ich sehe nicht, was man wirklich spielen kann"): das Einzige auf Polymarket mit Beleg ist der
+// Dauerzufluss live außerhalb der Top-5. Hier oben, mit Wallets als Zusatz (dafür/dagegen), nicht als eigenes Signal.
+function spielbarJetzt(D){
+  const L = (D.polySerien||[]).filter(x=>x.live && !x.top5 && (x.quote||0) >= 1.40 && (x.preis||0) < 0.90)
+    .sort((a,b)=>(b.n-a.n)||(b.usd-a.usd));
+  const kopf = `<div class="ph"><h3>✅ Spielbar jetzt</h3><span class="hint">Polymarket-Dauerzufluss live, keine Top-5-Liga (Regel PS1) — bisher 381 Tipps, Fußball +29 %, E-Sport +13 %. Alles darunter ist Info.</span></div>`;
+  if(!L.length) return `<div class="panel c12 sj-panel">${kopf}<div class="leer">Gerade läuft live kein Dauerzufluss außerhalb der Top-5.</div></div>`;
+  const zeile = x => {
+    const titel = pmTitel(x.titel||"").replace(/\s+vs\.?\s+/i," – "), lab = pmLabel(x.auswahl, x.titel, x.sport);
+    const gegenT = (String(x.auswahl||"").match(/^gegen (.+)$/i)||[])[1];
+    const ws = (D.poly?.setzen||[]).filter(o=>o.markt===x.id);
+    const mit = ws.filter(o=> gegenT ? sbSeite(o.seite)!==sbSeite(gegenT) : sbSeite(o.seite)===sbSeite(x.auswahl));
+    const geg = ws.filter(o=>!mit.includes(o));
+    const w = (l, t) => l.length ? `<span class="sj-w ${t}">${t==="mit"?"✓":"⚔"} ${l.some(o=>o.profi)?"🎯":"🐋"} ${usd(l.reduce((a,o)=>a+(o.usd||0),0))} ${t==="mit"?"auch drauf":"dagegen"}</span>` : "";
+    return `<div class="sj-z" ${klick(esc(titel), ohneHuelle(polyFenster(x.id)))}>
+      <div class="sj-k">${sportIco(x.sport)} <span>${esc(ligaName(x.liga)||x.sport||"")}</span> <span class="sb-live">● live</span></div>
+      <div class="sj-t">${esc(titel)}</div>
+      <div class="sj-a"><b>${esc(lab)}</b> <span class="sj-q">@ ${q2(x.quote)}</span> <span class="sj-n">🔁 ${x.n}× · ${usd(x.usd)} in ${x.dauerMin||"?"} Min</span></div>
+      ${(mit.length||geg.length)?`<div class="sj-ws">${w(mit,"mit")}${w(geg,"gegen")}</div>`:""}
+    </div>`; };
+  return `<div class="panel c12 sj-panel">${kopf}<div class="sj-liste">${L.map(zeile).join("")}</div></div>`;
+}
 function seitePoly(D){
   const p = D.poly, sports = ["alle","Fußball","E-Sport","Tennis"];
   const sortiert = lf(p.maerkte).sort((a,b)=>(b.nBelegt-a.nBelegt)||(b.usd-a.usd));
   const auswahl = filterSport==="alle" ? sortiert : sortiert.filter(m=>(m.sport||"Fußball")===filterSport);
   return `<div class="grid">
+    ${spielbarJetzt(D)}
     <div class="panel c12 kz-panel">${polyKennzahlen(D)}</div>
     ${signalBoard(D)}
     ${profiBuehne(D)}
@@ -6566,6 +6602,7 @@ const REGELN = [
   {id:"W12", t:"Drei Arten: Wal-Einstieg, Profi-Wal, Profi-Einstieg", seit:"24.11.", w:"Wal = wie viel Geld jemand setzt, Profi = ob er über viele Wetten nachweislich gewinnt (W10). 🐋 Wal-Einstieg: belegte Wallet (W3) über der Wal-Schwelle (W7). 🐋🎯 Profi-Wal: ein Top-Profi (W9/W10) über der Wal-Schwelle — beides zugleich. 🎯 Profi-Einstieg: ein Top-Profi setzt mindestens das Dreifache seines Schnitts, ab $1.000, unter der Wal-Schwelle (W11) — vorerst nur im Money-Channel. Jede Art hat ihre eigene Bilanz.", b:"Lucas 24.11.: „Eine Wal kann auch ein Profi sein, aber ein Profi muss nicht unbedingt ein Wal sein.“ Vorher liefen alle drei als „Wal-Einstieg“ in einem Topf — man hätte nie gesehen, ob die Profis den Schnitt heben.", mess:[{n:"Wal-Einstiege", a:["wal"], ab:"2026-11-24T17:30"},{n:"Profi-Wale", a:["profiWal"], ab:"2026-11-24T17:30"},{n:"Profi-Einstiege", a:["profiEin"], ab:"2026-11-24T17:30"}]},
   {id:"R40", t:"Tor-Linie stieg stärker als die Uhr: kein Public", seit:"25.11.", w:"Live-Dauerzufluss auf eine Tor-Linie (Über/Unter): Wir rechnen aus, wo die Quote seit Serienbeginn allein durch die ablaufende Zeit stehen müsste (Tor-Rate, Poisson). Liegt sie ohne Tor mehr als 15 % darüber, war das gematchte Geld eher Lay — wie Regel 8 bei Sieg-Märkten: nicht in den Kanal, im Money-Channel mit ⚠️-Hinweis, eigens gemessen.", b:"Lucas 25.11.: Legia Warschau U19 – Super Nova U19, Über 3,5: Serie ab 1,44, nach 6 Min 0:0 schon 2,10, nach 10 Min 2,46 — die Uhr erklärt ~1,55 bzw. ~1,8. „Stats, dass es normal 8:0 stehen müsste, und steht 1:0.“ R8 hatte Tor-Linien bewusst ausgenommen, weil Über ohne Tor normal steigt — das war zu grob.", mess:[{n:"gesperrte Fälle", a:["serieLayUhr"], ab:"2026-11-25T12:40"}]},
   {id:"PH1", t:"Polymarket-Test: jeder Public-Tipp mit $5", seit:"1.12.", w:"Jeder Public-Tipp, zu dem es einen Polymarket-Markt gibt, wird automatisch mit $5 gekauft — ohne Auswahl. Höchstens 2 % schlechter als der Polymarket-Preis beim Post; was dazu nicht zu haben ist, wird ausgelassen und mitgezählt. Stopp bei Kontostand unter $100. Aus: handel.json an=false.", b:"Lucas 30.11.: „wenn dann automatisch“. Papierbilanz Public auf Polymarket seit 9.11.: 74 Tipps, +5 % (±18) — der Test misst vor allem, ob wir den gebuchten Preis live bekommen.", pr:"Prüfung ECHT1 bei 100 Käufen.", mess:[{n:"echte Käufe", a:["polyEcht"], ab:"2026-11-30T23:00"},{n:"Papier zum Vergleich", a:["publicPoly"], ab:"2026-11-30T23:00"}]},
+  {id:"PS1", t:"Polymarket-Dauerzufluss live ohne Top-5 = „Spielbar“", seit:"30.11.", w:"Ein Polymarket-Dauerzufluss, der live läuft und nicht aus einer Top-5-Liga kommt, ist als „Spielbar“ markiert: im Money-Push als erste Zeile „✅ Spielbar“ und oben auf der Poly-Seite. Alle anderen Polymarket-Dauerzuflüsse (vor Anpfiff, Top-5) tragen „ℹ️ Info“. Am Public ändert sich nichts.", b:"Lucas 30.11.: „ich sehe nicht, was man wirklich spielen kann“. Rückblick über alle abgerechneten Polymarket-Signale seit Oktober: Wal-Pushes 442 Tipps −0,1 %, CM1 −8 %, PK1 −17 %, Profi-Einstieg −24 % (11). Dauerzufluss 838 Tipps +9,7 % (Untergrenze +3,7 %), davon live ohne Top-5: Fußball 108 Tipps +29 %, E-Sport 273 Tipps +13 %; vor Anpfiff +4 %, Top-5 −1 %. Die Ecke wurde nachträglich gefunden, darum ab jetzt vorwärts gemessen.", pr:"Prüfung PS1 nach 100 neuen Tipps: Rendite und Untergrenze über null? Dann eigener Public-Weg ohne die Verteilungs-Regeln R34/R35.", mess:[{n:"Spielbar ab PS1 (live, ohne Top-5)", a:["pserie"], ab:"2026-11-30T10:00", live:true, top5:false}, {n:"Rückblick: live, ohne Top-5", a:["pserie"], live:true, top5:false}, {n:"Rückblick: vor Anpfiff oder Top-5", a:["pserie"], live:false}]},
   {id:"R43", t:"Polymarket-Dauerzufluss Top-5: kein Public", seit:"28.11.", w:"Ein Polymarket-Dauerzufluss aus den Top-5-Ligen geht nicht mehr in den Public-Kanal. Money-Channel und Messung bleiben, der Betrag wird mitgeschrieben.", b:"Anlass Torino – Lazio (28.11., $31,9k — für Serie A wenig). Live Team-Sieg Top-5: 19 Tipps, 58 % bei 57 % erwartet, +4 % (±35); andere Ligen 242 Tipps, +14 %.", pr:"Prüfung R43 am 28.12.: ab welchem Betrag trägt es in den Top-5?"},
   {id:"R42", t:"Live Geld auf das führende Team: kein Public", seit:"26.11.", w:"Live geht Geld auf den Sieg des Teams, das gerade führt, in keiner Art in den Public-Kanal. Top 3, Trades-Channel und Buch bleiben, gemessen wird weiter.", b:"Anlass Olympiakos – Milan (26.11., Geld auf Olympiakos bei 2:1, dann 2:2). Bisher Top-3 live auf den Führenden: 104 Tipps, 66 % bei 62 % erwartet, +8 % (±11) — Public hatte nie einen solchen Tipp, die Regel macht das fest."},
   {id:"R41", t:"Dauerzufluss mit steigender Quote: kein Public", seit:"26.11.", w:"Für jeden Dauerzufluss — vor Anpfiff, beim Anpfiff und live: Quote beim Push gegen die Quote bei Serienbeginn. Läuft die Serie live, ziehen wir ab, was die ablaufende Zeit allein erklärt; vor Anpfiff erklärt sie nichts. Bleibt ohne Tor ein Anstieg von mehr als 5 %, war das gematchte Geld eher Lay: nicht in den Kanal, im Money-Channel mit ⚠️-Hinweis, eigens gemessen.", b:"Lucas 26.11.: Svay Rieng – FC Machida, Dauerzufluss auf Machida ab 1,68 (12:31), Public genau beim Anpfiff zu 1,80 — „wieder ein Kackpick“. R27/R28 sperrten steigende Quoten nur vor Anpfiff, R8 live erst ab +15 % — der Push in Minute 0 fiel durch beide. Wie Legia U19 (R40), jetzt für alle Märkte.", mess:[{n:"gesperrte Fälle", a:["serieLay41"], ab:"2026-11-26T14:20"}]},
@@ -6589,7 +6626,7 @@ const REGELN = [
 ];
 function regelMess(alle, m){
   const rx = m.rx ? new RegExp(m.rx, "i") : null, ax = m.ax ? new RegExp(m.ax, "i") : null;
-  return stKennz(alle.filter(z=>m.a.includes(z[1]) && (!m.ab || z[0] >= m.ab) && (m.live==null || !!z[8]===m.live)
+  return stKennz(alle.filter(z=>m.a.includes(z[1]) && (!m.ab || z[0] >= m.ab) && (m.live==null || !!z[8]===m.live) && (m.top5==null || !!z[7]===m.top5)
     && (!rx || rx.test(z[6]||"")) && (!ax || ax.test(String(z[10]||"").trim()))
     && (m.qmin==null || (z[4]||0) >= m.qmin) && (m.qmax==null || (z[4]!=null && z[4] < m.qmax))));
 }

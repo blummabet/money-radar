@@ -367,6 +367,25 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("PS1: Polymarket-Dauerzufluss live ohne Top-5 als „Spielbar“, Prüfung zählt nur diese Ecke (Lucas 30.11.)")
+def _():
+    import push
+    import pruefungen
+    basis = {"id": "cs2-a-b-2026-11-30", "titel": "A vs B", "auswahl": "A", "n": 4, "usd": 9000, "dauerMin": 40, "anteil": 80,
+             "preis": 0.5, "quote": 2.0, "sport": "E-Sport", "liga": "CS2", "saeulen": [1, 2, 3], "anpfiff": "2026-11-30T10:00:00+00:00"}
+    for live, top5, erwart in ((True, False, True), (False, False, False), (True, True, False)):
+        d = {"polySerien": [{**basis, "live": live, "top5": top5}], "poly": {}}
+        r = [x for x in push.serie(d) if len(x) > 3 and x[3] and x[3].get("art") == "pserie"]
+        assert r and r[0][3]["ps1"] is erwart and (("✅ <b>Spielbar</b>" in r[0][1]) is erwart), (live, top5)
+    z = [["2026-12-01T10:00", "pserie", 1.0, 1, 2.0, None, "CS2", 0, 1, "A – B", "A"],
+         ["2026-12-01T10:00", "pserie", 1.0, 1, 2.0, None, "CS2", 0, 0, "A – B", "A"],
+         ["2026-12-01T10:00", "pserie", 1.0, 1, 2.0, None, "SEA", 1, 1, "A – B", "A"]]
+    ps1 = next(x for x in pruefungen.stand(z) if x["id"] == "PS1")
+    assert ps1["n"] == 1 and ps1["vergleichN"] == 3, ps1
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "${spielbarJetzt(D)}" in html and 'id:"PS1"' in html and "(m.top5==null" in html
+
+
 @pruefe("Profi-Einsätze ab $25 auf der Seite, Wal-Pushes sehen weiter erst ab $500 (Lucas 30.11.)")
 def _():
     import build

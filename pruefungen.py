@@ -49,6 +49,8 @@ REGISTER = [
      "arten": ["pserie"], "ab": "2026-11-28T19:00", "datum": "2026-12-28"},
     {"id": "ECHT1", "frage": "Polymarket-Test ($5 je Public-Tipp): echte Rendite vs. Papier (publicPoly) bei denselben Tipps — wie groß ist die Preis-Lücke, wie viele Käufe wurden ausgelassen? Danach: weiter, mehr Einsatz oder stoppen.",
      "arten": ["polyEcht"], "ab": "2026-11-30T23:00", "ziel": 100, "vergleich": ["publicPoly"]},
+    {"id": "PS1", "frage": "Polymarket-Dauerzufluss live ohne Top-5 („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 381 Tipps, Fußball +29 %, E-Sport +13 %)? Dann eigener Public-Weg ohne die Verteilungs-Regeln R34/R35; sonst Markierung wieder weg.",
+     "arten": ["pserie"], "filter": {"live": True, "top5": False}, "ab": "2026-11-30T10:00", "ziel": 100, "vergleich": ["pserie"]},
     {"id": "PG1", "frage": "Wal- und CM1-Pushes, bei denen Pinnacle gegen die Seite lief (Buch-Feld pinPp ≤ −2 pp): schlechter als die übrigen? Wenn klar ja: Warnung zur Sperre machen.",
      "arten": ["wal", "cm1"], "ab": "2026-11-30T09:00", "datum": "2027-01-04"},
     {"id": "TP1", "frage": "Torprofil „torreich – erst ≤ 1 Tor“: Treffer über Quote und Rendite über Druck-Radar allein?",
@@ -90,8 +92,11 @@ def stand(zeilen, jetzt=None):
     heute = jetzt.strftime("%Y-%m-%d")
     aus = []
     for p in REGISTER:
-        zahl = lambda arten: sum(1 for z in zeilen if z[1] in arten and z[0] >= p["ab"] and z[2] is not None and not _void(z))  # noqa: E731
-        n = zahl(p["arten"]) if p["arten"] else None
+        f = p.get("filter") or {}            # 30.11. PS1: nur live / nur ohne Top-5 (Statistik-Felder live, top5)
+        ok = lambda z: ("live" not in f or bool(z[8]) == f["live"]) and ("top5" not in f or bool(z[7]) == f["top5"])  # noqa: E731
+        zahl = lambda arten, mit_f=False: sum(1 for z in zeilen if z[1] in arten and z[0] >= p["ab"] and z[2] is not None  # noqa: E731
+                                              and not _void(z) and (not mit_f or ok(z)))
+        n = zahl(p["arten"], True) if p["arten"] else None
         reif = (n is not None and "ziel" in p and n >= p["ziel"]) or ("datum" in p and heute >= p["datum"])
         aus.append({"id": p["id"], "frage": p["frage"], "n": n, "ziel": p.get("ziel"), "datum": p.get("datum"), "reif": bool(reif),
                     "vergleichN": zahl(p["vergleich"]) if p.get("vergleich") else None})

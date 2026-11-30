@@ -1817,7 +1817,12 @@ def serie(d):
         # Lucas 26.10. (Nemiga – Aurora: erst $37k auf Nemiga vor Anpfiff, 40 Min später live $117k auf Aurora — „passt
         # das?"): kam auf denselben Markt in den letzten 3 h schon ein Dauerzufluss auf die ANDERE Seite, steht das dabei.
         gegen = _poly_gegenrichtung(x)
-        text = (f"🔁 <b>Dauerzufluss</b> · Polymarket · <b>{x['n']}× in Folge</b>\n"
+        # PS1 (Lucas 30.11.: „ich sehe nicht, was man wirklich spielen kann"): Rückblick 381 Tipps live ohne Top-5
+        # Fußball +29 %, E-Sport +13 % — vor Anpfiff +4 %, Top-5 −1 %. Kopfzeile sagt, was davon spielbar ist.
+        ps1 = bool(x.get("live")) and not x.get("top5")
+        kopf = ("✅ <b>Spielbar</b> · live, keine Top-5-Liga (Regel PS1)\n" if ps1
+                else "ℹ️ <i>Info — " + ("Top-5-Liga" if x.get("top5") else "vor Anpfiff") + ": bisher ohne Vorsprung</i>\n")
+        text = kopf + (f"🔁 <b>Dauerzufluss</b> · Polymarket · <b>{x['n']}× in Folge</b>\n"
                 f"{SPORT.get(x.get('sport'), '')} <b>{e(x.get('titel'))}</b>\n{'🔴 live' if x.get('live') else '⏰ ' + anpfiff(x.get('anpfiff'))}\n"
                 + (f"↔️ <b>Gegenrichtung</b>: vor {gegen['vorMin']} Min kam der Dauerzufluss auf <b>{e(gegen['anzeige'])}</b>"
                    f" @ {gegen['preis']} ¢ — jetzt kippt das Geld\n" if gegen else "") + "\n"
@@ -1867,7 +1872,7 @@ def serie(d):
                                 "preis": x.get("preis"), "live": bool(x.get("live")), "top5": bool(x.get("top5")), "n": x["n"],
                                 # 28.11. (Lucas, Torino – Lazio $31,9k: „das ist doch wenig für Serie A?"): Betrag mitschreiben,
                                 # damit eine Top-5-Schwelle aus Daten statt aus dem Bauch kommt
-                                "usd": x.get("usd"), "gegenrichtung": bool(gegen)}, pub
+                                "usd": x.get("usd"), "gegenrichtung": bool(gegen), "ps1": ps1}, pub
     for x in d.get("stakeSerien") or []:
         if isinstance(x.get("quote"), (int, float)) and x["quote"] < SERIE_PUSH_MIN_QUOTE:
             continue
