@@ -384,6 +384,28 @@ def _():
     assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
 
 
+@pruefe("GD1: Live-Push schreibt Druck beider Teams mit, Prüfung zählt nur Sieg mit Druck ≥ 70 (Lucas 30.11.)")
+def _():
+    import push
+    import pruefungen
+    d = {"druck": {"spiele": [{"id": "77", "teams": {"heim": {"index": 82}, "gast": {"index": 15}}}]}}
+    b = {"art": "serie", "id": "77", "live": True, "markt": "Match Odds", "auswahl": "Legia", "heim": "Legia", "gast": "Lech"}
+    push.druck_merken(d, b)
+    assert (b["druckAus"], b["druckGeg"], b["druckH"], b["druckG"]) == (82, 15, 82, 15)
+    u = {"art": "live", "id": "77", "live": True, "markt": "Over/Under 2.5 Goals", "auswahl": "Over 2.5 Goals", "heim": "Legia", "gast": "Lech"}
+    push.druck_merken(d, u)
+    assert u["druckAus"] == 82 and "druckGeg" not in u
+    v = {"art": "serie", "id": "77", "live": False, "markt": "Match Odds", "auswahl": "Legia", "heim": "Legia", "gast": "Lech"}
+    push.druck_merken(d, v)
+    assert "druckAus" not in v, "vor Anpfiff nicht"
+    basis = ["2026-12-01T12:00", "serie", 1.0, 1, 2.0, None, "X", 0, 1, "A – B", "A"] + [None] * 10
+    zs = [basis + [82, 15], basis + [20, 60], basis + [90, None]]
+    gd = next(x for x in pruefungen.stand(zs) if x["id"] == "GD1")
+    assert gd["n"] == 1, gd
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "function gdHinweis(" in html and "gd: live ? gdHinweis(" in html and 'id:"GD1"' in html
+
+
 @pruefe("LV1/SP1: Public-Zeilen tragen den Weg (Index 20), Prüfungen filtern danach (Lucas 30.11.)")
 def _():
     import build

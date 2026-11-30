@@ -198,6 +198,30 @@ def _beleg(art, z, fl, live=False):
             "markt": fl.get("markt"), "auswahl": fl.get("auswahl"), "quote": fl.get("quote"), "eur": fl.get("eur")}
 
 
+GD_ARTEN = ("serie", "live", "zufluss")
+
+
+def druck_merken(d, b):
+    """30.11. Messung GD1 (Lucas: „ein Team, das drückt und statistisch überlegen ist … dass das im Minus ist, kann ich mir
+    schwer vorstellen"): bei jedem Betfair-Live-Push den Druck-Index beider Teams im Moment des Pushes mitschreiben.
+    druckAus = Index der gespielten Seite (Sieg-Markt) bzw. der höhere beider Teams (Tor-Linien). REIN bis auf b."""
+    if not b or b.get("art") not in GD_ARTEN or not b.get("live"):
+        return
+    sp = next((x for x in ((d.get("druck") or {}).get("spiele") or []) if str(x.get("id")) == str(b.get("id"))), None)
+    if not sp or not isinstance(sp.get("teams"), dict):
+        return
+    ih = (sp["teams"].get("heim") or {}).get("index")
+    ig = (sp["teams"].get("gast") or {}).get("index")
+    if not isinstance(ih, (int, float)) or not isinstance(ig, (int, float)):
+        return
+    b["druckH"], b["druckG"] = int(ih), int(ig)
+    a = str(b.get("auswahl") or "")
+    if "Match Odds" in str(b.get("markt") or "") and a in (b.get("heim"), b.get("gast")):
+        b["druckAus"], b["druckGeg"] = (int(ih), int(ig)) if a == b.get("heim") else (int(ig), int(ih))
+    elif re.match(r"(?i)^(over|under|über|unter)\b", a):
+        b["druckAus"] = int(max(ih, ig))
+
+
 def _pbalken(pct):
     n = max(0, min(10, round((pct or 0) / 10)))
     return "▰" * n + "▱" * (10 - n)
@@ -2672,6 +2696,10 @@ def main() -> int:
                         beleg["ueb"] = u_
             except Exception as exc:  # noqa: BLE001
                 print(f"  ueberschuss: {exc}")
+            try:
+                druck_merken(d, beleg)                    # 30.11. GD1
+            except Exception as exc:  # noqa: BLE001
+                print(f"  druck-merken: {exc}")
             try:                             # 17.11.: Spanne Back/Lay mitschreiben, Hinweis bei dünnem Markt
                 sp_ = spanne(d, beleg)
                 if sp_:

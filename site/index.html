@@ -2161,6 +2161,10 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .pf-wt b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-wt small{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-wg{font-size:13px;font-weight:800;text-align:right}
+/* 30.11. GD1: Geld + Druck am Live-Signal */
+.fx-gd{margin-top:4px;font-size:11.5px;font-weight:600;line-height:1.35}
+.fx-gd.warn{color:var(--down)}
+.fx-gd.gut{color:var(--up)}
 /* 30.11. T3P: Top 3 · Polymarket live als „Spielbar" */
 .t3-spielbar{display:inline-block;margin:2px 0 4px;font-size:11.5px;font-weight:800;color:var(--up);background:color-mix(in srgb,var(--up) 13%,transparent);border-radius:999px;padding:2px 9px}
 /* 30.11. Statistik-Überblick */
@@ -3157,6 +3161,22 @@ function feedBilanz(D, art){
   return `<span class="fx-bil" title="${esc(b.name)}: ${b.abgerechnet} abgerechnet, ${b.treffer} % Treffer, Rendite ${r>0?"+":""}${dez(r)} %">${b.treffer} % · <b class="${r>=0?"auf":"ab"}">${r>0?"+":""}${dez(r,r!=null&&Math.abs(r)>=10?0:1)} %</b></span>`;
 }
 const PUSH_ART = {"Dauerzufluss":"serie","Zufluss vor Anpfiff":"zufluss","Live-Zufluss":"live","Halbzeit-Geld":"ht","Fix-Verdacht":"fix","Pinnacle + Geld":"pinn"};
+// 30.11. GD1 (Lucas: „ein Team, das drückt … dass das im Minus ist, kann ich mir schwer vorstellen"): Hinweis am Live-Signal,
+// wenn Geld und Druck auf dasselbe Team zeigen. Rückblick 25.10.–30.11. (Buch: Live-Push ± 60 Min um einen Druck-Push):
+// Sieg mit Druck desselben Teams 233 Tipps −11 %, ohne Druck 1.272 Tipps +5,4 %; Über mit Druck 61 Tipps +3,8 %.
+// Ab jetzt misst jeder Live-Push den Druck beider Teams selbst (Statistik-Felder druckAus/druckGeg, Regel GD1).
+const GD_SCHWELLE = 70;
+function gdHinweis(id, markt, auswahl, heim, gast){
+  const sp = ((D.druck||{}).spiele||[]).find(x=>String(x.id)===String(id)); if(!sp || !sp.teams) return null;
+  const ih = sp.teams.heim?.index, ig = sp.teams.gast?.index; if(ih==null || ig==null) return null;
+  if(/Match Odds/i.test(markt||"") && (auswahl===heim || auswahl===gast)){
+    const i = auswahl===heim ? ih : ig;
+    return i >= GD_SCHWELLE ? {t:"warn", text:`⚠️ Geld folgt dem Druck (Index ${i}) · im Rückblick lief Sieg mit Druck desselben Teams −11 % (233 Tipps), ohne Druck +5 %`} : null;
+  }
+  if(/^over/i.test(auswahl||"") && Math.max(ih, ig) >= GD_SCHWELLE)
+    return {t:"gut", text:`🔥 Druck ${Math.max(ih, ig)} · Über mit Druck lief im Rückblick +4 % (61 Tipps, noch unsicher)`};
+  return null;
+}
 function feedEreignisse(D){
   const E = [], bfZeit = D.quellen?.betfair, pfZeit = D.polyFluss?.stand;
   const inSerie = (id, fl) => (D.serien||[]).some(x=>x.id===id && x.markt===fl.markt && x.auswahl===fl.auswahl);
@@ -3174,6 +3194,7 @@ function feedEreignisse(D){
         aus:auswahlDe(t.auswahl), quote:t.qErst, jetzt:t.ft?null:t.qJetzt, markt:marktDe(t.markt), n:t.nMax, anteil:k==="serie"||k==="bfdrop"?null:t.anteil, unter:t.unterMax, pp:t.ppMax,
         wert:t.eurMax||0, b:t.eurMax?eur(t.eurMax):"", zeit:t.erst, status:t.status, spur:t.spur, minErst:t.minErst, aktiv:t.aktiv,
         drop:t.quoteVorher&&t.qErst&&t.quoteVorher-t.qErst>=0.03?[t.quoteVorher,t.qErst]:null,
+        gd: live ? gdHinweis(t.id, t.markt, t.auswahl, t.heim, t.gast) : null,
         gewicht:k==="uhr"?(t.unterMax||0)*1500:k==="bfdrop"?(t.ppMax||0)*2000:k==="serie"?(t.eurMax||0)*3:(t.eurMax||0)});
     }
   }
@@ -3292,7 +3313,7 @@ function fxZeile(D, e){
   const seit = sd ? `<span class="fx-seit ${sd.c}" title="Quote bei der Meldung ${q2(e.quote)}, jetzt ${q2(e.jetzt)}">→ ${q2(e.jetzt)}${sd.c==="gut"?" ✓":sd.c==="schlecht"?" ✗":""}</span>` : "";
   return `<div class="fx-z" style="--f:${FARBE[e.q]}">${fxForm(e)}
     <div class="fx-m"><div class="fx-a">${esc(e.aus||"")}${e.quote?` <span class="fx-q">@ ${q2(e.quote)}</span>`:""}${seit}${st}</div>
-      <div class="fx-meta"><span class="fx-ico" style="color:${FARBE[e.q]}">${ICO[e.q]}</span>${drop}${esc(meta)}</div></div>
+      <div class="fx-meta"><span class="fx-ico" style="color:${FARBE[e.q]}">${ICO[e.q]}</span>${drop}${esc(meta)}</div>${e.gd?`<div class="fx-gd ${e.gd.t}">${esc(e.gd.text)}</div>`:""}</div>
     <div class="fx-b">${e.wert?esc(e.b):""}</div></div>`;
 }
 // Ereignisse → Spiel-Geschichten
@@ -6701,6 +6722,7 @@ const REGELN = [
   {id:"W12", t:"Drei Arten: Wal-Einstieg, Profi-Wal, Profi-Einstieg", seit:"24.11.", w:"Wal = wie viel Geld jemand setzt, Profi = ob er über viele Wetten nachweislich gewinnt (W10). 🐋 Wal-Einstieg: belegte Wallet (W3) über der Wal-Schwelle (W7). 🐋🎯 Profi-Wal: ein Top-Profi (W9/W10) über der Wal-Schwelle — beides zugleich. 🎯 Profi-Einstieg: ein Top-Profi setzt mindestens das Dreifache seines Schnitts, ab $1.000, unter der Wal-Schwelle (W11) — vorerst nur im Money-Channel. Jede Art hat ihre eigene Bilanz.", b:"Lucas 24.11.: „Eine Wal kann auch ein Profi sein, aber ein Profi muss nicht unbedingt ein Wal sein.“ Vorher liefen alle drei als „Wal-Einstieg“ in einem Topf — man hätte nie gesehen, ob die Profis den Schnitt heben.", mess:[{n:"Wal-Einstiege", a:["wal"], ab:"2026-11-24T17:30"},{n:"Profi-Wale", a:["profiWal"], ab:"2026-11-24T17:30"},{n:"Profi-Einstiege", a:["profiEin"], ab:"2026-11-24T17:30"}]},
   {id:"R40", t:"Tor-Linie stieg stärker als die Uhr: kein Public", seit:"25.11.", w:"Live-Dauerzufluss auf eine Tor-Linie (Über/Unter): Wir rechnen aus, wo die Quote seit Serienbeginn allein durch die ablaufende Zeit stehen müsste (Tor-Rate, Poisson). Liegt sie ohne Tor mehr als 15 % darüber, war das gematchte Geld eher Lay — wie Regel 8 bei Sieg-Märkten: nicht in den Kanal, im Money-Channel mit ⚠️-Hinweis, eigens gemessen.", b:"Lucas 25.11.: Legia Warschau U19 – Super Nova U19, Über 3,5: Serie ab 1,44, nach 6 Min 0:0 schon 2,10, nach 10 Min 2,46 — die Uhr erklärt ~1,55 bzw. ~1,8. „Stats, dass es normal 8:0 stehen müsste, und steht 1:0.“ R8 hatte Tor-Linien bewusst ausgenommen, weil Über ohne Tor normal steigt — das war zu grob.", mess:[{n:"gesperrte Fälle", a:["serieLayUhr"], ab:"2026-11-25T12:40"}]},
   {id:"PH1", t:"Polymarket-Test: jeder Public-Tipp mit $5", seit:"1.12.", w:"Jeder Public-Tipp, zu dem es einen Polymarket-Markt gibt, wird automatisch mit $5 gekauft — ohne Auswahl. Höchstens 2 % schlechter als der Polymarket-Preis beim Post; was dazu nicht zu haben ist, wird ausgelassen und mitgezählt. Stopp bei Kontostand unter $100. Aus: handel.json an=false.", b:"Lucas 30.11.: „wenn dann automatisch“. Papierbilanz Public auf Polymarket seit 9.11.: 74 Tipps, +5 % (±18) — der Test misst vor allem, ob wir den gebuchten Preis live bekommen.", pr:"Prüfung ECHT1 bei 100 Käufen.", mess:[{n:"echte Käufe", a:["polyEcht"], ab:"2026-11-30T23:00"},{n:"Papier zum Vergleich", a:["publicPoly"], ab:"2026-11-30T23:00"}]},
+  {id:"GD1", t:"Geld + Druck: messen, ob es trägt", seit:"30.11.", w:"Jeder Betfair-Live-Push (Dauerzufluss, Zufluss, Live-Zufluss) schreibt den Druck-Index beider Teams im Moment des Pushes mit. Im Feed steht an Live-Signalen ein Hinweis, wenn Geld und Druck (Index ab 70) auf dasselbe Team zeigen, bzw. bei Über, wenn ein Team drückt. Pushes und Public ändern sich nicht.", b:"Lucas 30.11.: „ein Team, das drückt und statistisch überlegen ist … dass das im Minus ist, kann ich mir schwer vorstellen.“ Rückblick 25.10.–30.11. aus dem Buch (Live-Push ± 60 Min um einen Druck-Push desselben Teams): Sieg mit Druck 233 Tipps, 49 % getroffen bei 55 % erwartet, −11 %; Druck kam zuerst, Geld danach 56 Tipps −25 %; Favorit bei Gleichstand mit Druck 113 Tipps −11 %, ohne Druck 318 Tipps +11 %; Sieg ohne Druck 1.272 Tipps +5,4 %. Über mit Druck 61 Tipps +3,8 %. Druck-Pushes aufs nächste Tor 914 Tipps, 74 % bei 72 %, +2,5 %. Grob, weil das Buch nur den ersten Druck-Push je Spiel kennt — darum jetzt sauber vorwärts.", pr:"Prüfung GD1 nach 60 Sieg-Pushes mit Druck ≥ 70 der gespielten Seite: schlechter als die ohne (< 40)? Dann Hinweis bleibt bzw. Punktabzug im Topf; sonst Hinweis weg.", mess:[{n:"Sieg live, Druck der Seite ≥ 70", a:["serie","live","zufluss"], ab:"2026-11-30T11:10", live:true, sieg:true, dmin:70}, {n:"Sieg live, Druck der Seite < 40", a:["serie","live","zufluss"], ab:"2026-11-30T11:10", live:true, sieg:true, dmax:40}, {n:"Über live, Druck ≥ 70", a:["serie","live","zufluss"], ab:"2026-11-30T11:10", live:true, ax:"^over", dmin:70}]},
   {id:"T3P", t:"Top 3 · Polymarket live = „Spielbar“", seit:"30.11.", w:"Ein Top-3-Eintrag aus einem Polymarket-Markt, der live läuft, trägt auf der Startseite „✅ Spielbar (T3P)“. Am Public und an der Top-3-Wertung ändert sich nichts.", b:"Lucas 30.11. („wie schneiden die Sachen aus den Top 3 ab?“): Top 3 · Polymarket seit 23.10. 359 Tipps, 62 % getroffen bei 59 % erwartet, +10,1 % (Untergrenze +1,7), beide Hälften im Plus (+9 / +11 %); live 157 Tipps, 70 % bei 63 %, +15 % (Hälften +15 / +15 %). Zum Vergleich Top 3 Fußball 2.733 Tipps +1,2 %, Druck-Pushes 210 Tipps −1,9 %. Vom Potenzial-Scan gefunden, also nachträglich — darum vorwärts gemessen.", pr:"Prüfung T3P nach 100 neuen Tipps (Top 3 · Polymarket live): Rendite und Untergrenze über null? Dann Topf-Punkte oder eigener Public-Weg.", mess:[{n:"Top 3 · Polymarket live ab T3P", a:["top3p"], ab:"2026-11-30T10:50", live:true}, {n:"Rückblick: Top 3 · Polymarket live", a:["top3p"], live:true}, {n:"Rückblick: Top 3 · Polymarket vor Anpfiff", a:["top3p"], live:false}]},
   {id:"R46", t:"Polymarket-Wal: kein Public", seit:"30.11.", w:"Ein Wal-Einstieg auf Polymarket geht in keinem Fall mehr in den Public-Kanal (vorher ab $10.000, R36). Wal- und Profi-Pushes im Money-Channel und die Messung bleiben.", b:"Wal-Pushes über alles 442 Tipps, 51 % getroffen, −0,1 %; die im Public erlaubten (ab $10k, vor Anpfiff) 69 Tipps −6 %, in den letzten 15 Tagen −23 %. Lucas: „nehmen wir raus, sind sowieso wertlos“.", mess:[{n:"Wal-Pushes ab R46", a:["wal"], ab:"2026-11-30T10:45"}]},
   {id:"R45", t:"Betfair vor Anpfiff auf Über: kein Public", seit:"30.11.", w:"Betfair-Dauerzufluss und Zufluss vor Anpfiff auf Über gehen nicht mehr in den Public-Kanal. Live-Über bleibt erlaubt. Money-Channel und Messung bleiben.", b:"„Klopft an · wackelt“ zeigte Zufluss vor Anpfiff auf Über mit −28 % (27 Tipps, 30 Tage). Über alles: Zufluss vor Anpfiff Über 69 Tipps, 52 % getroffen bei 57 % erwartet, −11 %; Dauerzufluss vor Anpfiff Über 48 Tipps, 56 % bei 61 %, −10 %. Im Public waren es nur 4 Tipps. Lucas: „nimm's raus“.", mess:[{n:"Zufluss vor Anpfiff Über ab R45", a:["zufluss"], ab:"2026-11-30T10:35", live:false, ax:"^(over|über)"}, {n:"Dauerzufluss vor Anpfiff Über ab R45", a:["serie"], ab:"2026-11-30T10:35", live:false, ax:"^(over|über)"}]},
@@ -6729,7 +6751,7 @@ const REGELN = [
 ];
 function regelMess(alle, m){
   const rx = m.rx ? new RegExp(m.rx, "i") : null, ax = m.ax ? new RegExp(m.ax, "i") : null;
-  return stKennz(alle.filter(z=>m.a.includes(z[1]) && (!m.ab || z[0] >= m.ab) && (m.live==null || !!z[8]===m.live) && (m.top5==null || !!z[7]===m.top5)
+  return stKennz(alle.filter(z=>m.a.includes(z[1]) && (!m.ab || z[0] >= m.ab) && (m.live==null || !!z[8]===m.live) && (m.top5==null || !!z[7]===m.top5) && (m.dmin==null || (z[21]!=null && z[21] >= m.dmin)) && (m.dmax==null || (z[21]!=null && z[21] < m.dmax)) && (!m.sieg || z[22]!=null)
     && (!rx || rx.test(z[6]||"")) && (!ax || ax.test(String(z[10]||"").trim()))
     && (m.qmin==null || (z[4]||0) >= m.qmin) && (m.qmax==null || (z[4]!=null && z[4] < m.qmax))));
 }

@@ -49,6 +49,8 @@ REGISTER = [
      "arten": ["pserie"], "ab": "2026-11-28T19:00", "datum": "2026-12-28"},
     {"id": "ECHT1", "frage": "Polymarket-Test ($5 je Public-Tipp): echte Rendite vs. Papier (publicPoly) bei denselben Tipps — wie groß ist die Preis-Lücke, wie viele Käufe wurden ausgelassen? Danach: weiter, mehr Einsatz oder stoppen.",
      "arten": ["polyEcht"], "ab": "2026-11-30T23:00", "ziel": 100, "vergleich": ["publicPoly"]},
+    {"id": "GD1", "frage": "Betfair-Live-Push auf Sieg, wenn die gespielte Seite gleichzeitig drückt (Druck-Index ≥ 70 im Moment des Pushes): schlechter als Sieg-Pushes ohne Druck? Rückblick 30.11. (grob, Buch): mit Druck 233 Tipps −11 %, ohne 1.272 +5,4 %. Ja → Hinweis bleibt, ggf. Punktabzug im Topf; nein → Hinweis weg.",
+     "arten": ["serie", "live", "zufluss"], "filter": {"live": True, "druckMin": 70}, "ab": "2026-11-30T11:10", "ziel": 60, "vergleich": ["serie", "live", "zufluss"]},
     {"id": "LV1", "frage": "Live-Vorzug im Topf (Regel R4: ein Live-Kandidat zieht den nächsten Termin vor): schlechter als die zum Termin gesendeten Public-Tipps? Rückblick 30.11.: live vorgezogen 54 Tipps −6,7 % ±12,7, zum Termin 78 Tipps +11,8 % ±10,9. Wenn ja: Live-Vorzug abschaffen oder höhere Punkte-Schwelle.",
      "arten": ["public"], "filter": {"weg": ["live"]}, "ab": "2026-11-30T10:55", "ziel": 60, "vergleich": ["public"]},
     {"id": "SP1", "frage": "Verteilungs-Sperren R34/R35 (Seite braucht ≥ 70 % des Geldes im Markt): laufen die gesperrten Kandidaten schlechter als die gesendeten? Rückblick 30.11.: gesperrt R34 25 Tipps +7 %, R35 10 Tipps +28 % — kein erkennbarer Schutz. Wenn nicht schlechter: Sperren lockern oder zu Punktabzug machen.",
@@ -103,7 +105,8 @@ def stand(zeilen, jetzt=None):
         f = p.get("filter") or {}            # 30.11. PS1: nur live / nur ohne Top-5 (Statistik-Felder live, top5)
         weg = f.get("weg")                  # 30.11. LV1/SP1: Feld „weg" (Index 20) beginnt mit einem dieser Texte
         ok = lambda z: (("live" not in f or bool(z[8]) == f["live"]) and ("top5" not in f or bool(z[7]) == f["top5"])  # noqa: E731
-                        and (not weg or (len(z) > 20 and any(str(z[20] or "").startswith(w) for w in weg))))
+                        and (not weg or (len(z) > 20 and any(str(z[20] or "").startswith(w) for w in weg)))
+                        and ("druckMin" not in f or (len(z) > 22 and z[22] is not None and (z[21] or 0) >= f["druckMin"])))
         zahl = lambda arten, mit_f=False: sum(1 for z in zeilen if z[1] in arten and z[0] >= p["ab"] and z[2] is not None  # noqa: E731
                                               and not _void(z) and (not mit_f or ok(z)))
         n = zahl(p["arten"], True) if p["arten"] else None
