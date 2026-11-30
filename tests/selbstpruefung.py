@@ -384,6 +384,23 @@ def _():
     assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
 
 
+@pruefe("Dauerzufluss-Balken: neues Geld seit der letzten Meldung bzw. mit Bezugszeit (Lucas 30.11., Besiktas)")
+def _():
+    import push
+    from datetime import datetime, timezone
+    jetzt = datetime(2026, 11, 30, 17, 15, tzinfo=timezone.utc)
+    buch = [{"art": "serie", "id": "9", "markt": "Match Odds", "auswahl": "Besiktas", "eur": 50000, "ts": "2026-11-30T17:10:00+00:00",
+             "vt": {"Besiktas": 79000, "Galatasaray": 35000, "The Draw": 15000}}]
+    vh = push.serie_vorher("9", "Match Odds", "Besiktas", jetzt, buch)
+    assert vh and vh["zeit"] == "18:10" and vh["eur"] == 50000
+    fl = {"markt": "Match Odds", "auswahl": "Besiktas", "marktVerteilung": [["Besiktas", 86000, 2.18, 57000], ["Galatasaray", 36000, 3.4, 1000], ["The Draw", 15000, 3.9, 0]]}
+    t = push._geld_block(fl, 0, vorher=vh)
+    assert "(+€7,0k seit 18:10)" in t and "davon" not in t, t
+    t2 = push._geld_block(fl, 0, seit="17:53")
+    assert "(+€57k seit 17:53)" in t2, t2
+    assert push.serie_vorher("9", "Match Odds", "Besiktas", datetime(2026, 11, 30, 23, 0, tzinfo=timezone.utc), buch) is None
+
+
 @pruefe("GD1: Live-Push schreibt Druck beider Teams mit, Prüfung zählt nur Sieg mit Druck ≥ 70 (Lucas 30.11.)")
 def _():
     import push

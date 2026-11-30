@@ -1331,9 +1331,12 @@ def stake(d):
                 yield tp
 
 
-def _geld_block(fl, minuten):
+def _geld_block(fl, minuten, vorher=None, seit=None):
     """Lucas 18.10. („immer noch verwirrend"): statt drei Prozentzahlen EIN Bild — der ganze Markt je Auswahl
-    als Balken mit Betrag, das neue Geld dahinter. Die Auswahl mit dem Zufluss ist fett."""
+    als Balken mit Betrag, das neue Geld dahinter. Die Auswahl mit dem Zufluss ist fett.
+    30.11. (Lucas, Besiktas – Galatasaray: „davon €57k neu — das stimmt so nicht, es ist ja nicht neu zur Meldung davor"):
+    vorher = {auswahl: Stand} aus der letzten Meldung derselben Serie → „(+€7k seit 18:10)"; sonst mit Bezugszeit
+    „(+€57k seit 17:53)". Ohne beides bleibt „(davon … neu)"."""
     vt = fl.get("marktVerteilung") or []
     if not vt:
         return _anteil_balken(remis(_auswahl_de(fl.get("auswahl"))), fl.get("anteil"), " des neuen Geldes")
@@ -1344,7 +1347,13 @@ def _geld_block(fl, minuten):
         n = max(0, min(10, round(10 * vol / mg)))
         lab = remis(_auswahl_de(name))[:14].ljust(breite)
         # Lucas 22.10. („liegen 16k auf Über 2,5 oder 13k+12k?"): der Betrag ist der STAND, das neue Geld steckt darin
-        z = f"{lab} {'▓' * n}{'░' * (10 - n)} {geld(vol):>6}" + (f" (davon {geld(neu)} neu)" if neu >= 500 else "")
+        if vorher and vorher.get("vt") is not None:
+            plus = vol - (vorher["vt"].get(name) or 0)
+            z = f"{lab} {'▓' * n}{'░' * (10 - n)} {geld(vol):>6}" + (f" (+{geld(plus)} seit {vorher['zeit']})" if plus >= 500 else "")
+        elif seit:
+            z = f"{lab} {'▓' * n}{'░' * (10 - n)} {geld(vol):>6}" + (f" (+{geld(neu)} seit {seit})" if neu >= 500 else "")
+        else:
+            z = f"{lab} {'▓' * n}{'░' * (10 - n)} {geld(vol):>6}" + (f" (davon {geld(neu)} neu)" if neu >= 500 else "")
         zeilen.append(z)
     kopf = f"🏦 So liegt der <b>{e(_markt_de(fl.get('markt')))}</b> jetzt ({geld(mg)} im ganzen Markt):\n"
     return kopf + "<code>" + e("\n".join(zeilen)) + "</code>\n"
@@ -1585,6 +1594,26 @@ def _tor_zeile(x):
     return kopf + f"{geld(t['vorTor'])} kamen vorher, {geld(t['nachTor'])} danach\n"
 
 
+def serie_vorher(id_, markt, auswahl, jetzt=None, buch=None):
+    """30.11.: letzte gesendete Meldung derselben Betfair-Serie (Buch, ≤ 4 h) → {zeit HH:MM Wien, eur, vt}. REIN mit buch."""
+    jetzt = jetzt or JETZT
+    if buch is None:
+        if "buch" not in _VT_CACHE:
+            try:
+                import bilanz as _b
+                _VT_CACHE["buch"] = json.loads(_b.BUCH.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                _VT_CACHE["buch"] = []
+        buch = _VT_CACHE["buch"]
+    for b in reversed(buch):
+        if b.get("art") == "serie" and str(b.get("id")) == str(id_) and b.get("markt") == markt and b.get("auswahl") == auswahl:
+            t = ts(b.get("ts"))
+            if not t or (jetzt - t).total_seconds() > 4 * 3600:
+                return None
+            return {"zeit": t.astimezone(ZoneInfo("Europe/Vienna")).strftime("%H:%M"), "eur": b.get("eur"), "vt": b.get("vt")}
+    return None
+
+
 def _zeitlich(x) -> str:
     """Lucas 07.11. (Boca – Defensa 45', „€57k in 75 Min"): die Summe las sich wie gerade eben gekommen, kam aber großteils
     rund um den Anpfiff. Deshalb: wann das Geld kam — Beginn, die letzten 15 Min und der größte Abruf."""
@@ -1596,6 +1625,11 @@ def _zeitlich(x) -> str:
     if sp and sp[0]:
         teile.append(f"größter Schub {geld(sp[0])} um {wien(sp[1])}")
     return "⏱ " + " · ".join(teile) + "\n"
+
+
+def _wien_hm(i):
+    t = ts(i)
+    return t.astimezone(ZoneInfo("Europe/Vienna")).strftime("%H:%M") if t else None
 
 
 _GD = {}
@@ -1779,11 +1813,15 @@ def serie(d):
         lv = next((sp.get("live") for sp in (d.get("radar") or {}).get("spiele") or [] if sp.get("id") == x["id"]), None)
         uhr_zeile, uhr_drop = _uhr_drop({**x, "stand": (lv or {}).get("stand")}, q, q0 if q0 is not None else q_seit_tor, (lv or {}).get("min"))
         st = (f"🔴 {lv.get('min')}' · {(lv.get('stand') or [0, 0])[0]}:{(lv.get('stand') or [0, 0])[1]}" if lv else f"⏰ {anpfiff(x.get('anpfiff'))}")
+        vh_ = serie_vorher(x["id"], x["markt"], x["auswahl"])
+        plus_ = (x["eur"] - vh_["eur"]) if vh_ and isinstance(vh_.get("eur"), (int, float)) else None
         text = (f"🔁 <b>Dauerzufluss</b> · Betfair · <b>{x['n']}× in Folge</b>\n"
                 f"{flagge(x.get('land'))}<b>{e(x['heim'])} – {e(x['gast'])}</b>\n{e(x.get('liga'))} · {st}\n\n"
                 f"💶 <b>{geld(x['eur'])}</b> in {x['dauerMin']} Min auf <b>{e(remis(_auswahl_de(x['auswahl'])))}</b> @ <b>{q2(q)}</b>{richtung}\n"
                 f"<i>= im Schnitt {x.get('anteil')} % von allem, was je Abruf in diesem Markt neu kam</i>\n"
                 + _zeitlich(x)
+                + (f"➕ seit der letzten Meldung ({vh_['zeit']}): <b>{'+' + geld(plus_) if plus_ >= 500 else 'kaum neues Geld'}</b>\n"
+                   if plus_ is not None else "")
                 + drop
                 + uhr_zeile
                 + _geld_quote_zeile(qg_, q, live=bool(x.get("live")))
@@ -1791,7 +1829,8 @@ def serie(d):
                 + (stat_zeile(d, x["id"]) if x.get("live") else "")
                 + _tor_zeile(x)
                 + "\n"
-                + (_geld_block({"markt": x["markt"], "auswahl": x["auswahl"], "marktVerteilung": x["marktVerteilung"]}, 0)
+                + (_geld_block({"markt": x["markt"], "auswahl": x["auswahl"], "marktVerteilung": x["marktVerteilung"]}, 0,
+                               vorher=vh_, seit=(_wien_hm(x.get("seit")) if x.get("seit") else None))
                    if x.get("marktVerteilung") else "")
                 + (f"<code>{_balken(x['saeulen'][-24:])}</code> <i>letzte 2 h, je Säule 5 Min</i>\n" if any(x['saeulen'][-24:]) else "")
                 + liga_zeile(d, x.get("liga")))
@@ -1815,6 +1854,7 @@ def serie(d):
                                 "markt": x["markt"], "auswahl": x["auswahl"], "quote": q, "eur": x["eur"],
                                 "quoteStart": q0, "anteil": x.get("anteil"), "lay": lay_verdacht, "layUhr": bool(uhr_lay), "lay41": bool(r41), "qGeld": qg_,
                                 "n": x.get("n"), "dauerMin": x.get("dauerMin"),
+                                "vt": {str(v[0]): v[1] for v in x.get("marktVerteilung") or [] if isinstance(v, (list, tuple)) and len(v) > 1},
                                 **({"uhrDrop": uhr_drop, "regelD": "D1"} if uhr_drop is not None else {}),
                                 **({"klar": True, "regelT": "T1"} if klar else {})}, (None if klar else pub)
         if lay_verdacht:
