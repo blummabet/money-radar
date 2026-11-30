@@ -6005,7 +6005,7 @@ function seiteStake(D){
       ["Größter Ausreißer", top?.faktor ? `×${dez(top.faktor)}` : "–", top ? `${usd(top.usd)} auf ${esc(stakeAus(top))}` : ""],
       ["Letzte 24 h abgerechnet", erl.length ? `${erlG} : ${erlV}` : "–", "gewonnen : verloren"],
       bilanzKachel(D, "stake", "Stake-Meldungen 30 T")])}</div>
-    ${artReihe?`<div class="panel c12"><div class="ph"><h3>Welche Stake-Signale tragen</h3><span class="hint">alle abgerechneten Meldungen · belegt = die Untergrenze liegt über null</span></div><div class="sk-bil">${artReihe}</div></div>`:""}
+    ${artReihe?`<div class="panel c12"><div class="ph"><h3>Welche Stake-Signale tragen</h3><span class="hint">alle abgerechneten Meldungen, zur Quote des Wals · belegt = die Untergrenze liegt über null · Public: vor Anpfiff alle, live nur Burst (R44)</span></div><div class="sk-bil">${artReihe}</div></div>`:""}
     ${serLeer?"":`<div class="panel c12"><div class="ph"><h3>🔁 Dauerzufluss</h3><span class="hint">Einzelwetten ab $1000, 3 Abschnitte à 10 Min in Folge dieselbe Auswahl</span></div>${ser}</div>`}
     <div class="panel c12"><div class="ph"><h3>Große Wetten, offen</h3><span class="hint">oben nur Arten, die nachweislich tragen (✓) · Balken = wie weit über der üblichen Einsatzhöhe</span></div>
       ${offenGut.length?`<div class="sk-grid">${offenGut.map(x=>stakeKarte(x, max, bil)).join("")}</div>`:`<div class="leer">Gerade keine offene Wette einer belegten Art${offen.length?"":ligaModus==="ohne"?" (ohne Top-5)":ligaModus==="nur"?" (nur Top-5)":""}.</div>`}
