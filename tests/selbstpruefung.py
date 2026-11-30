@@ -367,6 +367,14 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("Statistik: Zeitraum-Filter wird nicht vom Ladezeitpunkt überschrieben, Überblick zuerst (Lucas 30.11.)")
+def _():
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "ST.zeit = Date.now()" not in html and "ST.geladenUm = Date.now()" in html, "ST.zeit ist der Zeitraum-Filter"
+    assert "function statUeberblick(alle)" in html and 'if(ST.ansicht!=="detail") return statUeberblick(alle);' in html
+    assert "new Set(katsDa.filter(k=>ST_PUSH.includes(k)))" in html, "Detail vorgewählt nur gepushte Arten"
+
+
 @pruefe("R44: Stake live nur mit Burst ins Public, vor Anpfiff weiter möglich (Lucas 30.11.)")
 def _():
     import public

@@ -2161,6 +2161,17 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .pf-wt b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-wt small{font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-wg{font-size:13px;font-weight:800;text-align:right}
+/* 30.11. Statistik-Überblick */
+.su-z{display:grid;grid-template-columns:minmax(0,1fr) 56px 70px 84px;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.su-k{border-top:0;font-size:11.5px;color:var(--text-3);font-weight:700;padding-top:0}
+.su-n{min-width:0;display:flex;flex-direction:column}
+.su-n b{font-size:13.5px;font-weight:700}
+.su-n small,.su-t small,.su-r small{display:block;font-size:11px;color:var(--text-3);font-weight:500}
+.su-t{text-align:right;font-size:13px;font-weight:600}
+.su-r{text-align:right;font-size:14px;font-weight:800}
+.su-mehr{text-align:center}
+.su-mehr .hint{margin-top:6px}
+.su-zurueck{margin:8px 0 2px;background:none;border:0;color:var(--text-2);font-weight:700;cursor:pointer;padding:4px 0}
 /* 30.11. PS1 Spielbar jetzt (Poly-Seite oben) */
 .sj-panel{border:1px solid color-mix(in srgb,var(--up) 45%,var(--line))}
 .sj-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
@@ -6223,12 +6234,14 @@ function topfPanel(){
 // EINMAL je geöffneter Seite geladen — wer die Seite (oder die App) offen ließ, sah den Stand vom Vorabend. Jetzt neu,
 // sobald ein neuer Datenstand da ist (Zeiger) oder spätestens nach 5 Min.
 async function statLaden(){
-  if(ST.laden || (ST.daten && ST.zeiger===ZEIGER && Date.now()-(ST.zeit||0) < 300000)) return; ST.laden = true;
+  // 30.11.: der Ladezeitpunkt stand in ST.zeit — demselben Feld wie der Zeitraum-Filter. Nach jedem Laden zeigte die
+  // Seite darum „Alles" (kein Knopf aktiv) statt 30 Tage. Jetzt eigenes Feld ST.geladenUm.
+  if(ST.laden || (ST.daten && ST.zeiger===ZEIGER && Date.now()-(ST.geladenUm||0) < 300000)) return; ST.laden = true;
   try{
     const quelle = ZEIGER ? ZEIGER.replace(/\.json$/, "-s.json") : null;
     let r = quelle ? await fetch(quelle) : null;
     if(!r || !r.ok) r = await fetch("statistik.json?t="+Date.now(), {cache:"no-store"});
-    ST.daten = await r.json(); ST.fehler = null; ST.zeiger = ZEIGER; ST.zeit = Date.now();
+    ST.daten = await r.json(); ST.fehler = null; ST.zeiger = ZEIGER; ST.geladenUm = Date.now();
   }catch(e){ ST.fehler = String(e.message||e); }
   ST.laden = false;
   try{ $("#s-statistik").innerHTML = seiteStatistik(); }catch(e){ console.error(e); }
@@ -6261,6 +6274,68 @@ function stKennz(Z){
 }
 const stVz = (v, n=1) => { if(v==null) return "–"; const r = +Number(v).toFixed(n); return (r>0?"+":r<0?"−":"")+dez(Math.abs(r), n); };
 const stFarbe = v => v==null ? "var(--text-3)" : v>0 ? "var(--up)" : v<0 ? "var(--down)" : "var(--text-2)";
+// ══ 30.11. Statistik-Überblick (Lucas: „das sind so viele Sachen, die wir messen … echt viel und wertlos so") ══
+// Oben nur: der Public-Kanal (das, was zählt) und je Signal EINE Zeile mit Rendite und Untergrenze — dieselben Arten,
+// die auch gepusht werden, jeweils der erste Push je Spiel und Auswahl. Alles andere unter „Alle Messungen".
+const ST_PUSH = ["serie","zufluss","live","pinn","pserie","wal","stake","hz"];
+function stUg(Z){ const ab = Z.filter(z=>z[2]!=null && !stVoid(z)), n = ab.length; if(n < 30) return null;
+  const m = ab.reduce((a,z)=>a+z[2],0)/n, v = ab.reduce((a,z)=>a+(z[2]-m)**2,0)/(n-1); return 100*(m - 1.645*Math.sqrt(v/n)); }
+function stKurveSvg(Z, zeit, mo){
+  const ab = Z.filter(z=>z[2]!=null); if(ab.length < 2) return `<div class="leer">Im gewählten Zeitraum ist noch nichts abgerechnet.</div>`;
+  const tage = {}; for(const z of ab){ const d = stLokal(z[0]).toLocaleDateString("sv-SE"); tage[d] = (tage[d]||0) + z[2]; }
+  const t0 = new Date(Object.keys(tage).sort()[0]), tl = []; let ende = new Date();
+  if(zeit==="vorwoche") ende = new Date(+mo - 864e5); else if(String(zeit)[0]==="m"){ const me = new Date(+zeit.slice(1,5), +zeit.slice(6,8), 0); if(me < ende) ende = me; }
+  for(let t=new Date(t0); t.toLocaleDateString("sv-SE")<=ende.toLocaleDateString("sv-SE"); t.setDate(t.getDate()+1)) tl.push(t.toLocaleDateString("sv-SE"));
+  let s = 0; const pkt = tl.map(d=>s += (tage[d]||0)); const lo = Math.min(0,...pkt), hi = Math.max(0,...pkt), sp = (hi-lo)||1, W = 1000, H = 200, n = pkt.length;
+  const x = i => n>1 ? i/(n-1)*W : W/2, y = v => H - (v-lo)/sp*H, pfad = pkt.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const f = pkt.at(-1) >= 0 ? "var(--up)" : "var(--down)", xl = [...new Set([0, Math.round((n-1)/2), n-1])];
+  return `<div class="st-kurve"><div class="st-ky"><span style="top:${(y(hi)/H*100).toFixed(1)}%">${stVz(hi,0)}</span><span style="top:${(y(0)/H*100).toFixed(1)}%">0</span>${lo<0?`<span style="top:${(y(lo)/H*100).toFixed(1)}%">${stVz(lo,0)}</span>`:""}</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="bc-null"/>
+    <path d="${pfad}L${x(n-1)},${y(0)}L0,${y(0)}Z" style="fill:${f};opacity:.12"/><path d="${pfad}" class="bc-l" style="stroke:${f}"/></svg>
+    <div class="st-kx">${xl.map(i=>`<span style="left:${(x(i)/W*100).toFixed(1)}%">${new Date(tl[i]).toLocaleDateString("de-AT",{day:"numeric",month:"short"})}</span>`).join("")}</div></div>`;
+}
+function statUeberblick(alle){
+  const {liste:zr, mo} = stZeitraeume(alle);
+  if(!zr.some(([v])=>v===ST.zeit)) ST.zeit = "30";
+  const im = alle.filter(z=>stImZeitraum(z, ST.zeit, mo));
+  const seg = (feld, opts) => `<div class="seg st-seg">${opts.map(([v,n])=>`<button class="${ST[feld]===v?"an":""}" data-st="${feld}" data-v="${v}">${n}</button>`).join("")}</div>`;
+  const P = im.filter(z=>z[1]==="public"), K = stKennz(P), ug = stUg(P);
+  const kpi = (wert, name, sub, farbe) => `<div class="st-kpi"><b style="color:${farbe||"var(--text)"}">${wert}</b><span>${name}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+  const kopf = `<div class="st-kpis">
+    ${kpi(stVz(K.einheiten,1), "Einheiten", "1 Einheit je Tipp", stFarbe(K.einheiten))}
+    ${kpi(K.roi==null?"–":stVz(K.roi)+" %", "Rendite", ug==null?"je Tipp":`vorsichtig ≥ ${stVz(ug)} %`, stFarbe(K.roi))}
+    ${kpi(K.treffer==null?"–":dez(K.treffer,0)+" %", "Treffer", K.erwartet!=null?`Quote sagte ${dez(K.erwartet,0)} %`:"", K.treffer!=null&&K.erwartet!=null?stFarbe(K.treffer-K.erwartet):null)}
+    ${kpi(String(K.n), "Tipps", K.offen?`${K.offen} offen`:"abgerechnet")}</div>`;
+  // je Signal: Status, wie es heute behandelt wird (Regeln PS1, R44 …)
+  const Z_ = k => im.filter(z=>z[1]===k);
+  const reihen = [
+    ["Betfair-Dauerzufluss", "Betfair", Z_("serie"), "📣", "darf in den Public"],
+    ["Betfair-Zufluss vor Anpfiff", "Betfair", Z_("zufluss"), "📣", "darf in den Public"],
+    ["Betfair-Live-Zufluss", "Betfair", Z_("live"), "ℹ️", "nur Money-Channel"],
+    ["Pinnacle + Geld", "Pinnacle", Z_("pinn"), "➕", "verstärkt Public-Kandidaten"],
+    ["Polymarket-Dauerzufluss live, ohne Top-5", "Polymarket", Z_("pserie").filter(z=>z[8] && !z[7]), "✅", "„Spielbar“ (PS1)"],
+    ["Polymarket-Dauerzufluss sonst", "Polymarket", Z_("pserie").filter(z=>!(z[8] && !z[7])), "ℹ️", "Info"],
+    ["Polymarket-Wal", "Polymarket", Z_("wal"), "ℹ️", "ab $10k in den Public (R36)"],
+    ["Stake-Push vor Anpfiff", "Stake", Z_("stake").filter(z=>!z[8]), "📣", "darf in den Public"],
+    ["Stake-Push live", "Stake", Z_("stake").filter(z=>z[8]), "📣", "nur mit Burst (R44)"],
+    ["HZ 0:0", "Halbzeit", Z_("hz"), "ℹ️", "nur Money-Channel"],
+    ["Polymarket echt ($5)", "echte Käufe", Z_("polyEcht"), "💵", "Test ab 1.12."]];
+  const tz = ([name, quelle, Z, ico, status]) => { const k = stKennz(Z), u = stUg(Z);
+    return `<div class="su-z"><span class="su-n"><b>${ico} ${esc(name)}</b><small>${esc(quelle)} · ${esc(status)}</small></span>
+      <span class="su-t">${k.n||"–"}${k.offen?`<small>+${k.offen} offen</small>`:""}</span>
+      <span class="su-t">${k.treffer==null?"–":dez(k.treffer,0)+" %"}<small>${k.erwartet==null?"":"Quote "+dez(k.erwartet,0)+" %"}</small></span>
+      <span class="su-r" style="color:${stFarbe(k.roi)}">${k.roi==null?"–":stVz(k.roi)+" %"}<small style="color:${u!=null&&u>0?"var(--up)":"var(--text-3)"}">${u==null?(k.n?"zu wenig":""):"≥ "+stVz(u)+" %"}</small></span></div>`; };
+  const tabelle = `<div class="su-z su-k"><span>Signal</span><span class="su-t">Tipps</span><span class="su-t">Treffer</span><span class="su-r">Rendite<small>vorsichtig</small></span></div>${reihen.map(tz).join("")}`;
+  return `<div class="grid">
+    <div class="panel c12 st-filter">${bereichSchalter()}${seg("zeit", zr)}</div>
+    <div class="panel c12"><div class="ph"><h3>📣 Public-Kanal</h3><span class="hint">alles, was wirklich im Kanal war · 1 Einheit je Tipp</span></div>${kopf}${stKurveSvg(P, ST.zeit, mo)}</div>
+    <div class="panel c12"><div class="ph"><h3>Welche Signale tragen</h3><span class="hint">erster Push je Spiel und Auswahl · „vorsichtig“ = Untergrenze, erst ab 30 Tipps; über null = belegt</span></div>${tabelle}</div>
+    ${pubGegenPushes(alle, mo)}
+    ${klopftAn(alle)}
+    <div class="panel c12 su-mehr"><button class="pf-mehr" data-st="ansicht" data-v="detail">Alle Messungen und Filter (${Object.keys(STAT_K).filter(k=>alle.some(z=>z[1]===k)).length} Arten)</button>
+      <div class="hint">Stille Messungen, Test-Pushes, beendete Versuche und alle Filter (Quote, Spielstand, Markt …). Achtung: dieselbe Wette steht dort oft in mehreren Arten.</div></div>
+  </div>`;
+}
 function seiteStatistik(){
   if(ST.bereich==="report") return seiteReport();
   if(ST.bereich==="regeln") return seiteRegeln();
@@ -6269,7 +6344,10 @@ function seiteStatistik(){
   if(!ST.daten){ statLaden(); return `<div class="panel"><div class="leer">${ST.fehler?`Statistik konnte nicht geladen werden (${esc(ST.fehler)}).`:"Statistik wird geladen …"}</div></div>`; }
   const alle = ST.daten.zeilen||[];
   const katsDa = Object.keys(STAT_K).filter(k=>alle.some(z=>z[1]===k));
-  if(!ST.kat) ST.kat = new Set(katsDa.filter(k=>!k.startsWith("public") && STAT_K[k][1]!=="Übersicht"));
+  // 30.11. (Lucas: „so viele Sachen … das ist wertlos"): vorgewählt nur noch die Arten, die tatsächlich gepusht werden.
+  // Vorher alle 63 — die Kopfzahl summierte stille Messungen und dieselbe Wette mehrfach (5.833 von 16.498 Zeilen doppelt).
+  if(!ST.kat) ST.kat = new Set(katsDa.filter(k=>ST_PUSH.includes(k)));
+  if(ST.ansicht!=="detail") return statUeberblick(alle);
   const {liste:zr, mo} = stZeitraeume(alle);
   const basis = alle.filter(z=>stImZeitraum(z, ST.zeit, mo) && (ST.wann==="alle" || (ST.wann==="live") === !!z[8]) && (ST.liga==="alle" || (ST.liga==="top5") === !!z[7]) && (ST.lage==="alle" || z[11]===ST.lage) && (ST.qg==="alle" || stQg(z)===ST.qg) && (ST.sp==="alle" || stSp(z)===ST.sp) && (ST.qb==="alle" || stQb(z)===ST.qb));
   const Z = basis.filter(z=>ST.kat.has(z[1]));
@@ -6335,6 +6413,7 @@ function seiteStatistik(){
   return `<div class="grid">
     <div class="panel c12 st-filter">
       ${bereichSchalter()}
+      <button class="su-zurueck" data-st="ansicht" data-v="kurz">← Überblick</button>
       ${katsDa.includes("public")?`<div class="seg st-seg st-modus"><button class="${pubModus||neinModus||polyModus?"":"an"}" data-stmodus="alle">Alle Pushes</button><button class="${pubModus?"an":""}" data-stmodus="public">📣 Public-Kanal</button>${katsDa.includes("publicNein")?`<button class="${neinModus?"an":""}" data-stmodus="publicNein">Nicht gesendet</button>`:""}<button class="${polyModus?"an":""}" data-stmodus="publicPoly">Polymarket</button></div>`:""}
       ${seg("zeit", zr)}
       <div class="st-reihe">${seg("wann", [["alle","Alle"],["vor","Vor Anpfiff"],["live","Live"]])}${seg("liga", [["alle","Alle Ligen"],["ohne","Ohne Top-5"],["top5","Nur Top-5"]])}${seg("lage", [["alle","Jeder Stand"],["vorn","Live: Auswahl führt"],["gleich","Live: gleich"],["hinten","Live: hinten"]])}${seg("qg", [["alle","Jede Quote"],["dagegen","Quote läuft gegen das Geld"],["neutral","Quote hält"],["mit","Quote zieht mit"]])}${seg("sp", [["alle","Jeder Markt"],["eng","Enger Markt (< 3 %)"],["mittel","Spanne 3–6 %"],["duenn","Dünner Markt (≥ 6 %)"]])}${seg("qb", [["alle","Jede Quotenhöhe"],["unter","Quote unter 1,50"],["band","Quote 1,50–3,00 (Public-Band)"],["ueber","Quote über 3,00"]])}</div>
