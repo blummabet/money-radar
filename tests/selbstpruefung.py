@@ -367,6 +367,32 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("Potenzial-Scan findet eine tragende Ecke und verwirft eine Strähne (Lucas 30.11.)")
+def _():
+    import potenzial
+    from datetime import datetime, timezone
+    jetzt = datetime(2026, 12, 20, tzinfo=timezone.utc)
+    z = []
+    for i in range(60):                       # live ohne Top-5: trägt in beiden Hälften
+        t = f"2026-12-{1 + i // 4:02d}T{10 + i % 4}:00"
+        z.append([t, "pserie", 1.0 if i % 5 != 0 else -1.0, 1 if i % 5 else 0, 2.0, None, "CS2", 0, 1, "A – B", "A"])
+    for i in range(60):                       # Strähne: erste Hälfte gewinnt alles, zweite verliert
+        t = f"2026-12-{1 + i // 4:02d}T{14 + i % 4}:00"
+        z.append([t, "zufluss", 1.0 if i < 30 else -1.0, 1 if i < 30 else 0, 2.0, None, "X", 0, 0, "C – D", "C"])
+    e = potenzial.scan(z, jetzt)
+    arten = {x["art"] for x in e["potenzial"]}
+    assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
+
+
+@pruefe("R45: Betfair vor Anpfiff auf Über nicht ins Public, live Über weiter (Lucas 30.11.)")
+def _():
+    import public
+    m = {"art": "zufluss", "liga": "Turkish Super Lig", "quote": 1.9, "auswahl": "Over 2.5 Goals", "spiel": "A – B"}
+    assert public.passt({**m, "live": False}) is False
+    assert public.passt({**m, "art": "serie", "live": False}) is False
+    assert public.passt({**m, "auswahl": "Galatasaray", "live": False}) is True
+
+
 @pruefe("Klopft an: auf Stand R44, nach Public-Erlaubnis getrennt, muss auch zuletzt tragen, Regel-Arten erst ab Regel (30.11.)")
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
