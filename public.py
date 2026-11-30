@@ -692,7 +692,7 @@ def auswahl(s, jetzt, aktuell=None, toepfe=None, quoten=None, info=None):
                                    "live": bool(m.get("live")), "regel": REGEL, "gesendet": False, "punkte": c.get("best"),
                                    "stake": stake(c, c.get("best")), "stakeRegel": STAKING_REGEL, "qInfo": m.get("qInfo"),
                                    "signale": len(c.get("ereignisse") or []), "p": c.get("bestTeile") or c.get("teile"),
-                                   "still": merkmale(c), "vt": c.get("vt")})
+                                   "still": merkmale(c), "vt": c.get("vt"), "ev": _ev_kurz(c.get("ereignisse"))})
             t.pop(k, None)
             continue
         if c.get("best") is None or p > c["best"]:
@@ -716,7 +716,7 @@ def auswahl(s, jetzt, aktuell=None, toepfe=None, quoten=None, info=None):
                                "auswahl": m.get("auswahlRoh") or m.get("auswahl"), "quote": m.get("quote"), "liga": m.get("liga"),
                                "live": bool(m.get("live")), "regel": REGEL, "gesendet": False, "punkte": p, "sperre": sperre,
                                "stake": stake(c, p), "stakeRegel": STAKING_REGEL, "qInfo": m.get("qInfo"), "signale": len(c.get("ereignisse") or []),
-                               "p": c.get("teile"), "still": merkmale(c), "vt": c.get("vt")})
+                               "p": c.get("teile"), "still": merkmale(c), "vt": c.get("vt"), "ev": _ev_kurz(c.get("ereignisse"))})
             _merken(s, m.get("spiel"))     # das Spiel heute nicht mehr
             t.pop(k, None)
             print(f"  public gesperrt: {m.get('spiel')} · {sperre}")
@@ -743,6 +743,7 @@ def auswahl(s, jetzt, aktuell=None, toepfe=None, quoten=None, info=None):
         gesendet += 1
         m["_stake"] = stake(c, p)
         m["_teile"], m["_still"], m["_vt"] = dict(c.get("teile") or {}), merkmale(c), c.get("vt")
+        m["_ev"] = _ev_kurz(c.get("ereignisse"))
         aus.append((m, (gesendet, f), p, grund))
         t.pop(k, None)
     return aus
@@ -784,9 +785,14 @@ def export(s, jetzt):
     kand.sort(key=lambda x: -x["punkte"])
     heute = [x for x in s.get("liste") or [] if x.get("zeit", "")[:10] == jetzt.strftime("%Y-%m-%d") and int((re.search(r"\d+", str(x.get("regel") or "")) or [0])[0] or 0) >= 4]
     return {"stand": jetzt.isoformat(), "regel": REGEL, "fenster": f"{v}–{b} Uhr", "gesendet": gesendet, "max": JE_FENSTER, "termine": termine,
+            "faktoren": {k: float(v) for k, v in (_topf_faktoren() or {}).items()},
             "schwellen": {"termin": MIN_PUNKTE, "sofort": EXPRESS, "live": LIVE_VORZIEHEN, "kurzVorAnpfiff": LETZTE_CHANCE, "nahStunden": NAH_H},
             "kandidaten": kand[:15], "heute": [{"zeit": x.get("zeit"), "spiel": x.get("spiel"), "auswahl": x.get("auswahl"), "quote": x.get("quote"),
-                                                 "punkte": x.get("punkte"), "grund": x.get("grund"), "gesendet": x.get("gesendet", True)} for x in heute][-20:]}
+                                                 "punkte": x.get("punkte"), "grund": x.get("grund"), "gesendet": x.get("gesendet", True),
+                                                 # 30.11. (Lucas: „Klicken und Details funktioniert nicht"): auch die Tagesliste antippbar
+                                                 "liga": LIGA_KURZ.get(x.get("liga"), x.get("liga")), "live": bool(x.get("live")), "art": x.get("art"),
+                                                 "sperre": x.get("sperre"), "stake": x.get("stake"), "signale": x.get("signale"),
+                                                 "teile": dict(x.get("p") or {}), "ereignisse": x.get("ev") or []} for x in heute][-20:]}
 
 
 def laden(jetzt):
@@ -823,6 +829,12 @@ def platz(s, m, jetzt):
     return (n, f) if n <= JE_FENSTER else None
 
 
+def _ev_kurz(ev):
+    """30.11.: die Signale eines Kandidaten kompakt für die Tagesliste (Details beim Antippen auf der Statistik-Seite)."""
+    return [{"art": e.get("art"), "zeit": e.get("zeit") or e.get("ts"), "eur": e.get("eur"), "n": e.get("n"),
+             "quote": e.get("quote"), "faktor": e.get("faktor")} for e in (ev or [])][-10:]
+
+
 def buchen(s, m, nr_f, jetzt, punkte=None, grund=None):
     n, f = nr_f
     s["fenster"][str(f)] = n
@@ -834,7 +846,7 @@ def buchen(s, m, nr_f, jetzt, punkte=None, grund=None):
                        "gesendet": True, "punkte": punkte, "grund": grund, "qInfo": m.get("qInfo"),
                        "stake": m.get("_stake"), "stakeRegel": STAKING_REGEL if m.get("_stake") else None,
                        "p": m.get("_teile"), "still": m.get("_still"), "vt": m.get("_vt"),
-                       "gegenWal": m.get("gegenWal")})   # R39 (24.11.): Public-Pick mit bewährtem Geld dagegen
+                       "gegenWal": m.get("gegenWal"), "ev": m.get("_ev")})   # R39 (24.11.): Public-Pick mit bewährtem Geld dagegen
 
 
 def _wann(iso, jetzt):

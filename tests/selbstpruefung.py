@@ -398,6 +398,21 @@ def _():
     assert "function topfKandDetail(" in html and "${topfPanel()}\n    ${pubGegenPushes(alle, mo)}" in html
 
 
+@pruefe("Topf: auch die Tagesliste (heute) hat Teile und Signale und ist antippbar (Lucas 30.11.: Klicken geht nicht)")
+def _():
+    import public
+    from datetime import datetime, timezone
+    j = datetime(2026, 11, 30, 18, 15, tzinfo=timezone.utc)
+    s = {"fenster": {}, "topf": {}, "liste": [{"zeit": "2026-11-30T17:15", "spiel": "Besiktas – Galatasaray", "auswahl": "Besiktas",
+         "quote": 2.18, "regel": "R46", "gesendet": False, "punkte": 11.2, "sperre": "R34", "p": {"geld": 4.5},
+         "ev": public._ev_kurz([{"art": "serie", "zeit": "2026-11-30T17:10", "eur": 7000, "n": 3}])}]}
+    e = public.export(s, j)
+    h = e["heute"][0]
+    assert h["teile"] == {"geld": 4.5} and h["ereignisse"][0]["art"] == "serie" and h["sperre"] == "R34" and "faktoren" in e, h
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert '<div class="tp-h" ${klick(' in html and "heuteDetail(h)" in html
+
+
 @pruefe("Dauerzufluss-Balken: neues Geld seit der letzten Meldung bzw. mit Bezugszeit (Lucas 30.11., Besiktas)")
 def _():
     import push
