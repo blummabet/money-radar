@@ -427,10 +427,14 @@ def _():
 
     class C:
         def get_tick_size(self, t): return "0.01"
-        def create_and_post_market_order(self, order_args, order_type):
-            kaeufe.append((order_args.token_id, order_args.amount, order_args.price, str(order_type)))
-            return {"success": True, "orderID": "o1", "status": "matched", "makingAmount": "5", "takingAmount": "8.0645"}
+    antwort = [{"success": True, "orderID": "o1", "status": "matched", "makingAmount": "5", "takingAmount": "8.0645"}]
+
+    def order(c, tok, betrag, grenze):           # ohne py-clob-client (CI): nur die Übergabe prüfen
+        kaeufe.append((tok, betrag, grenze, "FAK"))
+        return antwort[0]
+    alt_order = H._order_senden
     try:
+        H._order_senden = order
         H.SCHALTER, H.BUCH = tmp / "h.json", tmp / "b.json"
         H._client, H._gamma = (lambda: C()), (lambda slug: ev)
         konto = [150.0]
@@ -451,12 +455,13 @@ def _():
         e2 = H.kaufen({**pp, "key": "x-2026-12-01"}, m, jetzt, melden=gesendet.append)
         gleich(e2["status"], "stopp"); gleich(len(kaeufe), 1)
         konto[0] = 150.0
-        C.create_and_post_market_order = lambda self, order_args, order_type: {"success": True, "orderID": "o2", "makingAmount": "0", "takingAmount": "0"}
+        antwort[0] = {"success": True, "orderID": "o2", "makingAmount": "0", "takingAmount": "0"}
         gleich(H.kaufen({**pp, "key": "y-2026-12-01"}, m, jetzt)["status"], "ausgelassen")
         os.environ["POLY_HANDEL"] = "aus"
         assert H.kaufen({**pp, "key": "z-2026-12-01"}, m, jetzt) is None, "Notaus über Umgebung"
     finally:
         H.SCHALTER, H.BUCH, H._client, H._gamma, H.kontostand = alt[:5]
+        H._order_senden = alt_order
         os.environ.pop("POLY_HANDEL", None)
         if alt[5] is None:
             os.environ.pop("POLY_PRIVATE_KEY", None)

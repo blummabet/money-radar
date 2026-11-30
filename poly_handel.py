@@ -101,6 +101,13 @@ def _client():
     return c
 
 
+def _order_senden(c, tok, betrag, grenze):
+    """Fill-and-kill-Kauf: bis `betrag` USDC zu höchstens `grenze`, der Rest verfällt."""
+    from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
+    return c.create_and_post_market_order(
+        order_args=MarketOrderArgs(token_id=tok, amount=betrag, side=Side.BUY, price=grenze), order_type=OrderType.FAK)
+
+
 def kontostand(c) -> float | None:
     from py_clob_client_v2 import AssetType, BalanceAllowanceParams
     try:
@@ -145,10 +152,7 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
             tick = float(c.get_tick_size(tok) or 0.01)
             grenze = preisgrenze(pp.get("ask"), s["toleranz"], tick)
             e.update({"token": tok, "grenze": grenze})
-            from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
-            r = c.create_and_post_market_order(
-                order_args=MarketOrderArgs(token_id=tok, amount=s["einsatz"], side=Side.BUY, price=grenze),
-                order_type=OrderType.FAK)
+            r = _order_senden(c, tok, s["einsatz"], grenze)
             usdc = float(r.get("makingAmount") or 0) if isinstance(r, dict) else 0.0
             anteile = float(r.get("takingAmount") or 0) if isinstance(r, dict) else 0.0
             e.update({"orderId": (r or {}).get("orderID"), "antwort": (r or {}).get("status"),
