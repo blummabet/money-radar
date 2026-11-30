@@ -1047,7 +1047,9 @@ def _stake_team_push(b, gruppe):
             f"💵 <b>{geld(usd, '$')}</b> Stake-Highroller auf <b>{e(b.get('auswahl'))}</b> in mehreren Märkten"
             + (f" ({e(b.get('maerkte'))})" if b.get("maerkte") else "") + "\n"
             f"🎯 Als Sieg-Tipp: <b>{e(b.get('auswahl'))}</b> @ <b>{q2(q)}</b> (Betfair)\n"
-            f"<i>Bisher still gemessen: 38 Tipps, 71 % getroffen bei 51 % erwartet (Regel S7)</i>")
+            # 30.11. (Lucas „ja"): die „71 % getroffen" stammten aus der Strähne, aus der S7 entstand (45 Tipps +52 %);
+            # vorwärts seit 16.11. 50 Tipps, 58 % bei 57 % erwartet, +6 % — die Zahl weckte falsche Erwartungen
+            f"<i>Info, kein belegter Vorsprung (Regel S7)</i>")
     return f"tp|{b.get('id')}|{b.get('auswahl')}", text, 24, None
 
 

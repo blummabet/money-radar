@@ -367,6 +367,19 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("R44: Stake live nicht ins Public, vor Anpfiff weiter möglich; ST1 zählt nur vor Anpfiff (Lucas 30.11.)")
+def _():
+    import public
+    import pruefungen
+    m = {"art": "stake", "liga": "Turkish Super Lig", "quote": 1.9, "faktor": 3.0, "auswahl": "Galatasaray", "spiel": "Galatasaray – Trabzonspor"}
+    assert public.passt({**m, "live": True}) is False
+    assert public.passt({**m, "live": False}) is True, "Stake vor Anpfiff muss weiter durchgehen"
+    z = [["2026-12-01T10:00", "stake", 1.0, 1, 2.0, None, "X", 0, 0, "A – B", "A"],
+         ["2026-12-01T10:00", "stake", 1.0, 1, 2.0, None, "X", 0, 1, "A – B", "A"]]
+    st1 = next(x for x in pruefungen.stand(z) if x["id"] == "ST1")
+    assert st1["n"] == 1 and st1["vergleichN"] == 2
+
+
 @pruefe("PS1: Polymarket-Dauerzufluss live ohne Top-5 als „Spielbar“, Prüfung zählt nur diese Ecke (Lucas 30.11.)")
 def _():
     import push
