@@ -140,7 +140,8 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
         if konto is not None and konto < s["stopp"] + s["einsatz"]:
             e["status"] = "stopp"
             if not stopp and melden:
-                melden(f"🛑 <b>Polymarket-Test gestoppt</b> — Kontostand ${konto:.2f} unter ${s['stopp']:.0f}. Kein weiterer Kauf.")
+                melden(f"🛑 <b>Polymarket-Test pausiert</b> — Kontostand ${konto:.2f} reicht nicht für ${s['einsatz']:.0f}"
+                       + (f" über der Grenze von ${s['stopp']:.0f}" if s["stopp"] else "") + ". Kein weiterer Kauf.")
             buch.append(e)
             _schreiben(buch)
             return e
