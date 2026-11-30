@@ -774,7 +774,13 @@ def export(s, jetzt):
                      "sport": m.get("sport"), "quote": m.get("quote"), "live": bool(m.get("live")), "minute": m.get("minute"),
                      "anpfiff": m.get("anpfiff"), "punkte": p, "signale": len(ev), "quellen": sorted({QUELLE.get(e.get("art")) for e in ev} - {None}),
                      "arten": [e.get("art") for e in ev][-8:], "geld": round(sum(je_art.values())), "seit": c.get("erst"), "zuletzt": c.get("letzt"),
-                     "nah": bool(m.get("live") or (ko and (ko - jetzt).total_seconds() <= NAH_H * 3600))})
+                     "nah": bool(m.get("live") or (ko and (ko - jetzt).total_seconds() <= NAH_H * 3600)),
+                     # 30.11. (Lucas: „die Töpfe … Details dazu wären auch noch cool"): woraus die Punkte bestehen und welche
+                     # Signale den Kandidaten gefüttert haben
+                     "teile": dict(c.get("teile") or {}), "faktoren": {k: float(v) for k, v in (_topf_faktoren() or {}).items()},
+                     "stake": stake(c, p),
+                     "ereignisse": [{"art": e.get("art"), "zeit": e.get("zeit") or e.get("ts"), "eur": e.get("eur"), "n": e.get("n"),
+                                     "quote": e.get("quote"), "faktor": e.get("faktor")} for e in ev][-10:]})
     kand.sort(key=lambda x: -x["punkte"])
     heute = [x for x in s.get("liste") or [] if x.get("zeit", "")[:10] == jetzt.strftime("%Y-%m-%d") and int((re.search(r"\d+", str(x.get("regel") or "")) or [0])[0] or 0) >= 4]
     return {"stand": jetzt.isoformat(), "regel": REGEL, "fenster": f"{v}–{b} Uhr", "gesendet": gesendet, "max": JE_FENSTER, "termine": termine,

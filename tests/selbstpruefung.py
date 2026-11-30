@@ -384,6 +384,20 @@ def _():
     assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
 
 
+@pruefe("Topf: Export liefert Punkte-Teile und Signale je Kandidat, Überblick zeigt den Topf (Lucas 30.11.)")
+def _():
+    import public
+    from datetime import datetime, timezone, timedelta
+    j = datetime(2026, 11, 30, 17, 30, tzinfo=timezone.utc)
+    s = {"fenster": {}, "topf": {}, "liste": []}
+    public.sammeln(s, {"art": "serie", "spiel": "Besiktas – Galatasaray", "auswahl": "Besiktas", "markt": "Sieg", "liga": "Turkish Super League",
+                       "sport": "Fußball", "quote": 2.18, "live": False, "anpfiff": (j + timedelta(minutes=50)).isoformat(), "eur": 57000, "n": 5}, j)
+    k = public.export(s, j)["kandidaten"][0]
+    assert k["teile"].get("geld") and k["ereignisse"][0]["art"] == "serie" and k["stake"] in (1, 2, 3), k
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "function topfKandDetail(" in html and "${topfPanel()}\n    ${pubGegenPushes(alle, mo)}" in html
+
+
 @pruefe("Dauerzufluss-Balken: neues Geld seit der letzten Meldung bzw. mit Bezugszeit (Lucas 30.11., Besiktas)")
 def _():
     import push
