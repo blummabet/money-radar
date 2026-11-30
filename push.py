@@ -756,6 +756,10 @@ def wale(d):
     Balken, Betfair/Pinnacle-Quote daneben) und SIND ANDERE dabei (Geld der anderen Plattformen, weitere Wale)."""
     wallets = {w.get("wallet"): w for w in (d.get("poly") or {}).get("wallets") or []}
     for o in (d.get("poly") or {}).get("setzen") or []:
+        # 30.11.: „setzen" führt Profi-Einsätze schon ab $25 (für die Seite) — Wal-Pushes und ihre stillen Buchungen
+        # (walUnter, walKlein …) sehen weiter nur Positionen ab $500, wie vorher
+        if float(o.get("usd") or 0) < 500:
+            continue
         top5 = str(o.get("markt") or "").split("-")[0] in {"epl", "bun", "lal", "sea", "fl1", "lig1", "ucl", "unl"}
         grenze = WAL_MIN_USD_TOP5 if top5 else WAL_MIN_USD
         u0, sch0 = float(o.get("usd") or 0), float(o.get("schnittUsd") or 0)

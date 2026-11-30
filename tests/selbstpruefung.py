@@ -367,6 +367,19 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("Profi-Einsätze ab $25 auf der Seite, Wal-Pushes sehen weiter erst ab $500 (Lucas 30.11.)")
+def _():
+    import build
+    import push
+    assert build.PROFI_SETZEN_USD <= 25 and build.SETZEN_USD == 500
+    klein = {"markt": "rou1-ucc-din-2026-11-30", "seite": "Universitatea Craiova CS", "usd": 108, "preis": 0.51, "einstieg": 0.51,
+             "anpfiff": "2026-11-30T18:00:00+00:00", "wallet": "0xabc", "profi": True, "name": "testyeagles", "n": 300,
+             "renditeUg": 9, "flachUg": 9, "rendite": 13.7, "schnittUsd": 20, "sport": "Fußball", "spiel": "A vs B"}
+    assert list(push.wale({"poly": {"setzen": [klein], "wallets": [], "maerkte": []}})) == [], "kleiner Profi-Einsatz darf nichts buchen"
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "function profiJetzt(D)" in html and "${profiJetzt(D)}" in html and 'k:"profi"' in html
+
+
 @pruefe("Polymarket: nur Spiel-Slugs (mit Datum) zählen als unbekannte Liga, mit Beispiel (Wächter pro/spain/next 30.11.)")
 def _():
     import poly_profis as P

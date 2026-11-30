@@ -33,6 +33,9 @@ JETZT = datetime.now(timezone.utc)
 SPORTARTEN = {"Fußball", "E-Sport", "Tennis"}
 
 
+SETZEN_USD = 500          # belegte Wale: offene Position ab hier in „setzen" (Wal-Pushes, Board)
+PROFI_SETZEN_USD = 25     # 30.11.: Sport-Profis schon ab hier (Seite, Feed) — Pushes bleiben bei ihren eigenen Grenzen
+
 def sport_ok(sport) -> bool:
     return (sport or "Fußball") in SPORTARTEN
 
@@ -1287,7 +1290,9 @@ def poly(track, upcoming, whale_ledger, offen_maerkte=None, trades_ledger=None, 
         if not w.get("bewiesen"):
             continue
         for o in w["offen"]:
-            if float(o.get("usd") or 0) < 500 or not poly_key_ok(o.get("markt")) or not zukunft(o.get("anpfiff"), nach_h=0, bis_h=72) or not sport_ok(o.get("sport")):
+            # 30.11. (Lucas: „ich will die Profi-Einsätze und Spiele auf der Seite sehen"): Profis setzen meist $20–250 —
+            # mit der Wal-Grenze $500 fielen 7 von 10 offenen Profi-Wetten weg. Für Profis gilt PROFI_SETZEN_USD.
+            if float(o.get("usd") or 0) < (PROFI_SETZEN_USD if w.get("profi") else SETZEN_USD) or not poly_key_ok(o.get("markt")) or not zukunft(o.get("anpfiff"), nach_h=0, bis_h=72) or not sport_ok(o.get("sport")):
                 continue
             setzen.append({**o, "wallet": w["wallet"], "clv": w["fensterClv"], "clvUg": w["clvUg"],
                            "n": w["fensterN"], "pnl": w.get("pnl"), "schnittUsd": w.get("schnittUsd"),
@@ -1298,6 +1303,8 @@ def poly(track, upcoming, whale_ledger, offen_maerkte=None, trades_ledger=None, 
                            "rendite": w.get("rendite"), "renditeUg": w.get("renditeUg"), "flach": w.get("flach"), "flachUg": w.get("flachUg"), "gewinn": w.get("gewinn"),
                            "spiel": name_fuer(o["markt"]), "jetzt": ((quelle.get(o["markt"]) or {}).get("prices") or {}).get(o.get("seite"))})
     setzen.sort(key=lambda x: -float(x.get("usd") or 0))
+    # Ab $500 wie bisher die 20 größten (Wal-Pushes lesen nur diese); kleine Profi-Einsätze dahinter, eigene Obergrenze
+    setzen = [x for x in setzen if float(x.get("usd") or 0) >= SETZEN_USD][:20] + [x for x in setzen if float(x.get("usd") or 0) < SETZEN_USD][:40]
 
     # Wal-Pushes aus dem Trades-Channel (eigene Abrechnung im alten Projekt), letzte 36 h
     tp = []
@@ -1326,7 +1333,7 @@ def poly(track, upcoming, whale_ledger, offen_maerkte=None, trades_ledger=None, 
     wale.sort(key=lambda r: r["zeit"] or "", reverse=True)
     return {"wallets": wallets, "belegtListe": belegt_liste, "profis": [r for r in profis if r["belegt"]][:80] + [{k: v for k, v in r.items() if k not in ("kurve", "letzte")}
                                                             for r in profis if not r["belegt"]][:10],   # 24.11.: alle belegten (Seite „Alle zeigen")
-            "profiStand": profi_stand, "liveWallets": live_wallets, "gewinnListen": gewinn_listen, "maerkte": auswahl, "walPushes": wale[:20], "setzen": setzen[:20],
+            "profiStand": profi_stand, "liveWallets": live_wallets, "gewinnListen": gewinn_listen, "maerkte": auswahl, "walPushes": wale[:20], "setzen": setzen,
             "tradesPushes": tp[:40], "tradesBilanz": bil, "tradesSeit": (trades_record or {}).get("startAb"),
             "regel": {"minN": MIN_N, "minSchnittUsd": MIN_SCHNITT_USD, "minFenster": MIN_FENSTER}}
 
