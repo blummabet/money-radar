@@ -412,6 +412,19 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Wal/CM1: Pinnacle läuft dagegen wird angezeigt und gemessen (Espanyol – Getafe 30.11.)")
+def _():
+    import push
+    d = {"pinnAlle": [{"id": "1", "heim": "Espanyol", "gast": "Getafe", "live": False, "ausgaenge": [
+        {"name": "Espanyol", "quote": 2.19, "vorher": 2.03, "pp": -3.5}, {"name": "Remis", "quote": 3.29, "vorher": 3.35, "pp": 0.6},
+        {"name": "Getafe", "quote": 4.18, "vorher": 4.76, "pp": 2.9}]}]}
+    pg = push.pin_gegen(d, "RCD Espanyol de Barcelona vs. Getafe CF", "RCD Espanyol de Barcelona")
+    gleich(pg[0], -3.5)
+    assert "läuft dagegen" in push._pin_zeile(pg)
+    assert push._pin_zeile(push.pin_gegen(d, "Espanyol – Getafe", "Getafe CF")) is None, "Getafe läuft mit, keine Warnung"
+    gleich(push.pin_gegen(d, "Espanyol – Getafe", "Draw (Espanyol vs. Getafe)")[0], 0.6)
+
+
 @pruefe("Polymarket echt: Seite verbindet Kauf, Kontostand und Ergebnis aus dem Push-Buch")
 def _():
     import build

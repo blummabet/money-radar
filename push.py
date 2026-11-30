@@ -768,6 +768,7 @@ def wale(d):
         if w11:
             unter_w7 = False
         key = f"wal|{o.get('wallet')}|{o.get('markt')}|{o.get('seite')}"
+        pin_pp = None                                  # 30.11.: Pinnacle-Bewegung dieser Seite (Messung)
         w = wallets.get(o.get("wallet")) or {}
         g = _poly_topf(d, o.get("markt"))
         k = _seite_von(g, o) if g else None
@@ -839,6 +840,10 @@ def wale(d):
             if vgl:
                 besser = bq and preis and 1 / preis > bq * 1.01
                 zeilen.append("⚖️ " + " · ".join(vgl) + (" → Poly zahlt mehr" if besser else ""))
+            if po and isinstance(po.get("pp"), (int, float)) and not (pin or {}).get("live"):
+                pin_pp = po["pp"]
+                if _pin_zeile((po["pp"], po.get("vorher"), po.get("quote"), po.get("name"))):
+                    zeilen.append(_pin_zeile((po["pp"], po.get("vorher"), po.get("quote"), po.get("name"))))
         mgr = (((g or {}).get("q") or {}).get("poly") or {}).get("betrag") if not nebenmarkt else None
         if mgr and usd and float(mgr) > 0:              # heutige Marktgröße, nicht die beim Einstieg
             ant = round(100 * min(usd, float(mgr)) / float(mgr))
@@ -918,7 +923,7 @@ def wale(d):
                   "markt": "Polymarket", "auswahl": o.get("seite"), "anzeige": seite, "quote": round(1 / preis, 3),
                   "preis": preis, "usd": round(usd), "wallet": o.get("wallet"), "live": False,
                   "faktor": round(usd / float(schnitt), 2) if schnitt and usd else None,   # 02.11.: Einsatz ÷ üblicher Einsatz
-                  "top5": top5} if preis and 0 < preis < 1 else None)
+                  "top5": top5, "pinPp": pin_pp} if preis and 0 < preis < 1 else None)
         gr = []
         if pnl and pnl > 0:
             gr.append(f"🏆 Wallet mit +{geld(pnl, '$')} Gewinn")
@@ -2224,6 +2229,31 @@ def mm2_push(d):
                 yield (f"mab|{z.get('id')}|{lage}|{mk}|{aw}", None, None, beleg("mmABein", b, mk, aw, q))
 
 
+def pin_gegen(d, heim_gast, seite):
+    """30.11. (Lucas, Espanyol – Getafe: erst „Pinnacle-Drop Getafe 4,66 → 4,05", gleich danach Wal + CM1 auf Espanyol):
+    läuft Pinnacle gegen diese Seite? → (pp, vorher, jetzt, name) oder None. Nur Anzeige + Messung (Feld pinPp)."""
+    teile = re.split(r"\s+(?:[–-]|vs\.?)\s+", str(heim_gast or ""), maxsplit=1)
+    if len(teile) != 2 or not seite:
+        return None
+    for x in d.get("pinnAlle") or []:
+        if x.get("live") or not ((_team_gleich(teile[0], x.get("heim")) and _team_gleich(teile[1], x.get("gast")))
+                                 or (_team_gleich(teile[0], x.get("gast")) and _team_gleich(teile[1], x.get("heim")))):
+            continue
+        for a in x.get("ausgaenge") or []:
+            remis = bool(re.match(r"^(draw|remis)\b", str(seite), re.I))
+            if (remis and a.get("name") == "Remis") or (not remis and a.get("name") != "Remis" and _team_gleich(seite, a.get("name"))):
+                if isinstance(a.get("pp"), (int, float)):
+                    return a["pp"], a.get("vorher"), a.get("quote"), a.get("name")
+        return None
+    return None
+
+
+def _pin_zeile(pg):
+    if pg and pg[0] <= -2:
+        return f"⚠️ <b>Pinnacle läuft dagegen:</b> {e(pg[3])} {q2(pg[1])} → {q2(pg[2])} ({str(pg[0]).replace('.', ',')} pp)"
+    return None
+
+
 def cm1_push(d):
     """20.11. Regel CM1 „Claude-Master" (Lucas 19:13: „eine Push von dir … zum Testen"). Kriterien in build.cm1.
     Test-Push in den Money-Channel, nie Public, nie X. Je Markt höchstens einer (Sperre in main)."""
@@ -2251,6 +2281,9 @@ def cm1_push(d):
                      f"({geld(sum(y['usd'] for y in x['mit']), '$')})")
         if x.get("geldSeite") and x.get("geldAlle"):
             z.append(f"📊 {round(100 * x['geldSeite'] / x['geldAlle'])} % des Polymarket-Geldes auf dieser Seite")
+        pg = pin_gegen(d, x.get("titel"), x.get("seite"))
+        if _pin_zeile(pg):
+            z.append(_pin_zeile(pg))
         z += ["", "<i>Rückblick 20.10.–20.11.: genau diese Lage schlug den Schlusskurs im Schnitt um +4,8 % (87 Fälle) — "
                   "der ROI war dabei ±0. Darum Test: Urteil nach 60 Fällen.</i>", "",
               f'<a href="https://polymarket.com/event/{mk}">Markt öffnen</a> · '
@@ -2259,7 +2292,8 @@ def cm1_push(d):
                {"art": "cm1", "id": x["key"], "titel": x.get("titel"), "heim": None, "gast": None, "liga": x.get("liga"),
                 "sport": x.get("sport") or "Fußball", "anpfiff": x.get("anpfiff"), "markt": "Polymarket", "auswahl": x["seite"],
                 "anzeige": x["seite"], "quote": x["quote"], "preis": x["preis"], "usd": x["usd"], "faktor": x["faktor"],
-                "wallet": x["wallet"], "mitN": len(x.get("mit") or []), "gegenUsd": x.get("gegenUsd"), "live": False, "regel": "CM1"})
+                "wallet": x["wallet"], "mitN": len(x.get("mit") or []), "gegenUsd": x.get("gegenUsd"), "live": False, "regel": "CM1",
+                "pinPp": pg[0] if pg else None})
 
 
 def cpo_still(d):
