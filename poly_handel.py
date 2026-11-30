@@ -108,6 +108,32 @@ def _order_senden(c, tok, betrag, grenze):
         order_args=MarketOrderArgs(token_id=tok, amount=betrag, side=Side.BUY, price=grenze), order_type=OrderType.FAK)
 
 
+KONTO = BASIS / ".push_state" / "poly_konto.json"
+
+
+def konto_merken(konto, jetzt=None):
+    """Kontostand mit Zeit für die Seite (Statistik → Polymarket echt); Verlauf höchstens alle 30 Min ein Punkt."""
+    if konto is None:
+        return
+    jetzt = jetzt or datetime.now(timezone.utc)
+    try:
+        k = json.loads(KONTO.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        k = {}
+    v = k.get("verlauf") or []
+    if not v or (jetzt - datetime.fromisoformat(v[-1][0])).total_seconds() >= 1800 or abs(v[-1][1] - konto) >= 0.01:
+        v.append([jetzt.isoformat(), round(konto, 2)])
+    KONTO.parent.mkdir(parents=True, exist_ok=True)
+    KONTO.write_text(json.dumps({"ts": jetzt.isoformat(), "konto": round(konto, 2), "verlauf": v[-600:]}), encoding="utf-8")
+
+
+def konto_pruefen():
+    """Für den Workflow: anmelden, Kontostand ins Log und merken (nie einen Schlüssel ausgeben)."""
+    k = kontostand(_client())
+    konto_merken(k)
+    print("Polymarket-Konto: " + (f"${k:.2f}" if k is not None else "nicht lesbar"))
+
+
 def kontostand(c) -> float | None:
     from py_clob_client_v2 import AssetType, BalanceAllowanceParams
     try:
@@ -137,6 +163,7 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
         c = _client()
         konto = kontostand(c)
         e["konto"] = konto
+        konto_merken(konto, jetzt)
         if konto is not None and konto < s["stopp"] + s["einsatz"]:
             e["status"] = "stopp"
             if not stopp and melden:

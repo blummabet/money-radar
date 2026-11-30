@@ -120,6 +120,36 @@ main{padding:22px 28px 60px;min-width:0}
 .gs-info.an{color:var(--text)}
 .gs-b i{cursor:pointer}
 .gs-b i.gs-an{outline:2px solid var(--text);outline-offset:1px}
+/* 30.11. Polymarket echt */
+.pe-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pe-kurve{margin-top:4px}
+.pe-liste{display:flex;flex-direction:column}
+.pe-z{display:grid;grid-template-columns:110px minmax(0,1fr) 150px 150px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pe-z:first-child{border-top:0}
+.pe-z.pe-probe{opacity:.6}
+.pe-t{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.pe-s{display:flex;flex-direction:column;min-width:0}
+.pe-s b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe-s span{font-size:13px;color:var(--text-2)}
+.pe-q{font-variant-numeric:tabular-nums;display:flex;flex-direction:column}
+.pe-q small{font-size:11.5px;color:var(--text-3)}
+.pe-q span{white-space:nowrap}
+.pe-h{white-space:normal}
+.pe-e{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-variant-numeric:tabular-nums}
+.pe-c{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px}
+.pe-g{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}
+.pe-v{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down)}
+.pe-o{background:var(--panel-3);color:var(--text-2)}
+.pe-x{background:var(--panel-3);color:var(--text-3)}
+.pe-live{font-size:10.5px;font-weight:800;color:var(--down)}
+.pe-pl{font-size:10.5px;font-weight:700;color:var(--text-3)}
+@media (max-width:720px){
+  .pe-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pe-z{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+  .pe-t{grid-column:1/-1}
+  .pe-q{grid-column:1}
+  .pe-e{grid-column:2;grid-row:2 / span 2}
+}
 /* Wo am meisten liegt */
 .toepfe{display:grid;gap:10px}
 .mw-sch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -6157,6 +6187,7 @@ const stFarbe = v => v==null ? "var(--text-3)" : v>0 ? "var(--up)" : v<0 ? "var(
 function seiteStatistik(){
   if(ST.bereich==="report") return seiteReport();
   if(ST.bereich==="regeln") return seiteRegeln();
+  if(ST.bereich==="echt") return seiteEcht();
   if(ST.daten) statLaden();      // prüft selbst, ob ein neuer Stand fällig ist
   if(!ST.daten){ statLaden(); return `<div class="panel"><div class="leer">${ST.fehler?`Statistik konnte nicht geladen werden (${esc(ST.fehler)}).`:"Statistik wird geladen …"}</div></div>`; }
   const alle = ST.daten.zeilen||[];
@@ -6368,7 +6399,7 @@ const rpTag = t => new Date(t+"T12:00:00").toLocaleDateString("de-AT",{day:"nume
 const rpWahl = x => { const a = String(x.auswahl||""), m = String(x.markt||""); return /^(yes|no|ja|nein|over|under|draw|x)\b/i.test(a) && m ? `${m}: ${a}` : a; };
 const RP_KAT = {"Fußball":"⚽ Fußball","Tennis":"🎾 Tennis","E-Sport":"🎮 E-Sport"};
 function bereichSchalter(){
-  return `<div class="seg st-seg st-bereich"><button class="${!["report","regeln"].includes(ST.bereich)?"an":""}" data-stbereich="signale">Unsere Signale</button><button class="${ST.bereich==="report"?"an":""}" data-stbereich="report">📊 Report</button><button class="${ST.bereich==="regeln"?"an":""}" data-stbereich="regeln">📜 Regeln</button></div>`;
+  return `<div class="seg st-seg st-bereich"><button class="${!["report","regeln","echt"].includes(ST.bereich)?"an":""}" data-stbereich="signale">Unsere Signale</button><button class="${ST.bereich==="report"?"an":""}" data-stbereich="report">📊 Report</button><button class="${ST.bereich==="regeln"?"an":""}" data-stbereich="regeln">📜 Regeln</button><button class="${ST.bereich==="echt"?"an":""}" data-stbereich="echt">💵 Polymarket echt</button></div>`;
 }
 function rpSocial(z){
   const S = z.stake, B = z.betfair, P = z.poly, zeilen = [];
@@ -6569,6 +6600,44 @@ function seiteRegeln(){
     ${gruppen}</div>`;
 }
 
+// 30.11. (Lucas: „ein kleines Polymarket-Dashboard — Kontostand und die Wetten, wie sie wirklich gespielt wurden"):
+// der echte $5-Test (poly_handel.py). Gezählt wird ab 1.12.; Käufe davor stehen als „Probelauf" in der Liste.
+function seiteEcht(){
+  const H = D.handel || {}, K = H.kaeufe || [], ab = H.zaehltAb ? new Date(H.zaehltAb+"Z") : null;
+  const kopf = `<div class="panel c12 st-filter">${bereichSchalter()}</div>`;
+  const zaehlt = k => !ab || new Date(k.ts) >= ab;
+  const gek = K.filter(k=>k.status==="gekauft"), wert = gek.filter(zaehlt), ab_ = wert.filter(k=>["gewonnen","verloren"].includes(k.ergebnis));
+  const einsatz = ab_.reduce((a,k)=>a+(k.usd||0),0), gewinn = ab_.reduce((a,k)=>a+(k.gewinn||0),0);
+  const treffer = ab_.length ? 100*ab_.filter(k=>k.ergebnis==="gewonnen").length/ab_.length : null;
+  const offen = wert.filter(k=>k.ergebnis==="offen");
+  const luecke = wert.filter(k=>k.quote && k.quoteSignal), lk = luecke.length ? 100*(luecke.reduce((a,k)=>a+k.quote/k.quoteSignal,0)/luecke.length - 1) : null;
+  const aus = K.filter(k=>zaehlt(k) && k.status==="ausgelassen").length, fehl = K.filter(k=>zaehlt(k) && k.status==="fehler").length;
+  const V = (H.verlauf||[]).map(x=>x[1]), start = V.length ? V[0] : null;
+  const alt = H.kontoTs ? Math.round((Date.now()-new Date(H.kontoTs))/60000) : null;
+  const pm = v => v==null ? "–" : (v>=0?"+":"−")+"$"+dez(Math.abs(v),2);
+  const kpi = (wertTxt, name, sub, farbe) => `<div class="st-kpi"><b style="color:${farbe||"var(--text)"}">${wertTxt}</b><span>${name}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+  const kpis = `<div class="st-kpis pe-kpis">
+    ${kpi(H.konto!=null?"$"+dez(H.konto,2):"–", "Kontostand", alt!=null?(alt<2?"gerade eben":alt<90?`vor ${alt} Min`:`Stand ${new Date(H.kontoTs).toLocaleString("de-AT",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}`):"noch nicht gelesen")}
+    ${kpi(`${wert.length}<small style="font-size:14px;color:var(--text-3)"> / ${H.ziel||100}</small>`, "Käufe ab 1.12.", `${offen.length} offen · ${aus} ausgelassen${fehl?` · ${fehl} Fehler`:""}`)}
+    ${kpi(ab_.length?pm(gewinn):"–", "Gewinn / Verlust", ab_.length?`${ab_.length} abgerechnet · $${dez(einsatz,0)} Einsatz`:"noch nichts abgerechnet", stFarbe(gewinn))}
+    ${kpi(ab_.length?stVz(100*gewinn/einsatz)+" %":"–", "Rendite", treffer!=null?`${dez(treffer,0)} % getroffen`:"", stFarbe(gewinn))}
+    ${kpi(lk!=null?stVz(lk)+" %":"–", "Preis gegenüber Signal", lk!=null?(lk<0?"im Schnitt schlechter bekommen":"im Schnitt besser bekommen"):"Quote gekauft ÷ Quote beim Post", lk==null?null:lk<-1?"var(--down)":"var(--text)")}
+  </div>`;
+  const kurve = V.length>1 ? `<div class="pe-kurve">${profiKurve(V.map(v=>v-start), {w:640, h:90})}<div class="pf-axr"><span>Start $${dez(start,2)}</span><span>jetzt $${dez(V.at(-1),2)}</span></div></div>` : "";
+  const chip = k => k.status!=="gekauft" ? `<span class="pe-c pe-x">${k.status==="ausgelassen"?"ausgelassen":k.status==="stopp"?"pausiert":"Fehler"}</span>`
+    : {gewonnen:`<span class="pe-c pe-g">gewonnen</span>`, verloren:`<span class="pe-c pe-v">verloren</span>`, void:`<span class="pe-c pe-x">annulliert</span>`}[k.ergebnis] || `<span class="pe-c pe-o">offen</span>`;
+  const zeile = k => `<div class="pe-z${zaehlt(k)?"":" pe-probe"}">
+      <div class="pe-t">${new Date(k.ts).toLocaleString("de-AT",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}${k.live?` <span class="pe-live">live</span>`:""}${zaehlt(k)?"":` <span class="pe-pl">Probelauf</span>`}</div>
+      <div class="pe-s"><b>${esc(k.spiel||"")}</b><span>${esc(k.label||k.auswahl||"")}</span></div>
+      <div class="pe-q">${k.status==="gekauft"?`<span>$${dez(k.usd,2)} @ <b>${q2(k.quote)}</b></span>${k.quoteSignal?`<small>Signal ${q2(k.quoteSignal)}</small>`:""}`:`<small>${esc(k.fehler||"")}</small>`}</div>
+      <div class="pe-e">${chip(k)}${k.gewinn!=null && k.status==="gekauft"?`<b style="color:${stFarbe(k.gewinn)}">${pm(k.gewinn)}</b>`:""}</div>
+    </div>`;
+  const liste = K.length ? `<div class="pe-liste">${K.map(zeile).join("")}</div>` : `<div class="leer">Noch kein Kauf. Der erste Public-Tipp mit Polymarket-Markt wird automatisch mit $${H.einsatz||5} gekauft.</div>`;
+  return `<div class="grid">${kopf}
+    <div class="panel c12"><div class="ph"><h3 class="pe-h">💵 Polymarket echt · $${H.einsatz||5} je Public-Tipp</h3><span class="hint">${H.an?"läuft":"<b>ausgeschaltet</b>"} · höchstens 2 % schlechter als beim Post, sonst ausgelassen · Auswertung bei ${H.ziel||100} Käufen (Prüfung ECHT1)</span></div>
+      ${kpis}${kurve}</div>
+    <div class="panel c12"><div class="ph"><h3>Käufe</h3><span class="hint">neueste zuerst · Probelauf (30.11.) zählt nicht</span></div>${liste}</div></div>`;
+}
 function seiteReport(){
   rpLaden();
   const kopf = `<div class="panel c12 st-filter">${bereichSchalter()}</div>`;

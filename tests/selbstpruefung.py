@@ -412,6 +412,27 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Polymarket echt: Seite verbindet Kauf, Kontostand und Ergebnis aus dem Push-Buch")
+def _():
+    import build
+    alt = build.BASIS
+    try:
+        tmp = Path(tempfile.mkdtemp()); (tmp / ".push_state").mkdir()
+        (tmp / "handel.json").write_text(json.dumps({"an": True, "einsatz": 5}))
+        (tmp / ".push_state" / "poly_handel.json").write_text(json.dumps([
+            {"ts": "2026-12-01T10:00:00+00:00", "key": "k1", "label": "Boca Juniors", "spiel": "Boca – Gimnasia", "status": "gekauft",
+             "usd": 5.0, "quote": 1.61, "askSignal": 0.61},
+            {"ts": "2026-12-01T11:00:00+00:00", "key": "k2", "label": "Hearts", "status": "ausgelassen", "fehler": "zum Grenzpreis nichts zu haben"}]))
+        (tmp / ".push_state" / "poly_konto.json").write_text(json.dumps({"ts": "2026-12-01T11:00:00+00:00", "konto": 208.05, "verlauf": [["x", 210.0]]}))
+        (tmp / ".push_state" / "buch.json").write_text(json.dumps([{"art": "polyEcht", "id": "k1", "auswahl": "Boca Juniors", "status": "abgerechnet", "win": True, "r": 0.61}]))
+        build.BASIS = tmp
+        h = build.handel_daten()
+        gleich(h["konto"], 208.05); gleich(h["kaeufe"][1]["ergebnis"], "gewonnen"); gleich(h["kaeufe"][1]["gewinn"], 3.05)
+        gleich(h["kaeufe"][0]["status"], "ausgelassen"); assert abs(h["kaeufe"][1]["quoteSignal"] - 1.639) < 0.01
+    finally:
+        build.BASIS = alt
+
+
 @pruefe("Polymarket-Test: Preisgrenze, Schalter, Doppelkauf-Schutz, Stopp, Kauf/Auslassen")
 def _():
     import poly_handel as H

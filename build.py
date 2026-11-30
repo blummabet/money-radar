@@ -3486,6 +3486,40 @@ def top3_erst():
     return out
 
 
+def handel_daten():
+    """30.11. (Lucas: „ein kleines Polymarket-Dashboard — Kontostand, die Wetten, wie sie gespielt wurden"): der echte
+    $5-Test aus poly_handel.py — Kaufbuch, Kontostand (stündlich gemerkt) und je Kauf das Ergebnis aus dem Push-Buch."""
+    def lies(n, leer):
+        try:
+            return json.loads((BASIS / ".push_state" / n).read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            return leer
+    kaeufe, konto, buch = lies("poly_handel.json", []), lies("poly_konto.json", {}), lies("buch.json", [])
+    try:
+        schalter = json.loads((BASIS / "handel.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        schalter = {}
+    erg = {(str(b.get("id")), str(b.get("auswahl"))): b for b in buch if b.get("art") == "polyEcht"}
+    zeilen = []
+    for k in kaeufe:
+        z = {f: k.get(f) for f in ("ts", "spiel", "label", "auswahl", "usd", "quote", "quoteGemeldet", "askSignal", "status",
+                                     "fehler", "live", "liga", "anpfiff")}
+        if k.get("status") == "gekauft":
+            b = erg.get((str(k.get("key")), str(k.get("label")))) or {}
+            z["ergebnis"] = ("void" if b.get("status") == "nicht abrechenbar" else "gewonnen" if b.get("win") else "verloren"
+                             if b.get("status") == "abgerechnet" else "offen")
+            if b.get("status") == "abgerechnet" and isinstance(b.get("r"), (int, float)) and k.get("usd"):
+                z["gewinn"] = round(float(k["usd"]) * float(b["r"]), 2)
+            elif z["ergebnis"] == "void":
+                z["gewinn"] = 0.0
+            if k.get("askSignal"):
+                z["quoteSignal"] = round(1 / float(k["askSignal"]), 3)
+        zeilen.append(z)
+    return {"an": bool(schalter.get("an")), "einsatz": schalter.get("einsatz"), "ziel": 100, "zaehltAb": "2026-11-30T23:00",
+            "konto": konto.get("konto"), "kontoTs": konto.get("ts"), "verlauf": (konto.get("verlauf") or [])[-300:],
+            "kaeufe": zeilen[-200:][::-1]}
+
+
 def push_bilanz():
     """Auswertung der neuen Pushes (bilanz.py schreibt sie nach jedem Push-Lauf in den Cache)."""
     try:
@@ -4304,6 +4338,7 @@ def main() -> int:
         "halbzeit": halbzeit(prices),
         "bfHtPushes": bf_ht_pushes(prices, bf_norm),
         "pushBilanz": push_bilanz(),
+        "handel": handel_daten(),
         "top3Erst": top3_erst(),
         "ligaWert": liga_wert(lbz := liga_bilanz()),
         "verlauf": verlauf(push_bilanz(), burst, finder, tr_led),

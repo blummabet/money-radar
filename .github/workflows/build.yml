@@ -216,7 +216,7 @@ jobs:
             python3 -m pip install --break-system-packages --quiet "git+https://github.com/Polymarket/py-clob-client-v2.git@main" 2>&1 | tail -3; }
           python3 -c "from py_clob_client_v2.client import ClobClient; print('py-clob-client-v2 ok')"
           # Anmeldung prüfen (stündlich zur vollen Stunde): nur der Kontostand ins Log, nie ein Schlüssel
-          [ "$(date -u +%M)" -lt 5 ] && timeout 60 python3 -c "import poly_handel as H; print('Polymarket-Konto: $%.2f' % (H.kontostand(H._client()) or -1))" || true
+          M=$(date -u +%M); { [ "$M" -lt 5 ] || { [ "$M" -ge 30 ] && [ "$M" -lt 35 ]; }; } && timeout 60 python3 -c "import poly_handel as H; H.konto_pruefen()" || true
         env:
           POLY_PRIVATE_KEY: ${{ secrets.POLY_PRIVATE_KEY }}
           POLY_FUNDER_ADDRESS: ${{ secrets.POLY_FUNDER_ADDRESS }}
