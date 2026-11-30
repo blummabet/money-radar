@@ -384,6 +384,15 @@ def _():
     assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
 
 
+@pruefe("T3P: Top 3 · Polymarket live markiert und als Prüfung registriert (Lucas 30.11.)")
+def _():
+    import pruefungen
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert 'x.key.startsWith("pm|") && x.live' in html and 'id:"T3P"' in html
+    p = next(x for x in pruefungen.REGISTER if x["id"] == "T3P")
+    assert p["filter"] == {"live": True} and p["ziel"] == 100
+
+
 @pruefe("R46: Polymarket-Wal nie ins Public (Lucas 30.11.)")
 def _():
     import public

@@ -49,6 +49,8 @@ REGISTER = [
      "arten": ["pserie"], "ab": "2026-11-28T19:00", "datum": "2026-12-28"},
     {"id": "ECHT1", "frage": "Polymarket-Test ($5 je Public-Tipp): echte Rendite vs. Papier (publicPoly) bei denselben Tipps — wie groß ist die Preis-Lücke, wie viele Käufe wurden ausgelassen? Danach: weiter, mehr Einsatz oder stoppen.",
      "arten": ["polyEcht"], "ab": "2026-11-30T23:00", "ziel": 100, "vergleich": ["publicPoly"]},
+    {"id": "T3P", "frage": "Top 3 · Polymarket live („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 157 Tipps, 70 % bei 63 % erwartet, +15 %, beide Hälften +15 %)? Dann Topf-Punkte oder eigener Public-Weg; sonst Markierung weg.",
+     "arten": ["top3p"], "filter": {"live": True}, "ab": "2026-11-30T10:50", "ziel": 100, "vergleich": ["top3"]},
     {"id": "ST1", "frage": "Stake im Public nach R44 (vor Anpfiff alle, live nur mit Burst): über 60 neue Stake-Tipps Rendite über null mit Untergrenze über null? Rückblick 30.11.: vor Anpfiff 67 Tipps +20 %, live mit Burst 21 Tipps +24 %, live ohne Burst 60 Tipps −10 %. Ja → im Topf bevorzugen; nein → Stake ganz aus dem Public.",
      "arten": ["stake"], "ab": "2026-11-30T10:15", "ziel": 60},
     {"id": "PS1", "frage": "Polymarket-Dauerzufluss live ohne Top-5 („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 381 Tipps, Fußball +29 %, E-Sport +13 %)? Dann eigener Public-Weg ohne die Verteilungs-Regeln R34/R35; sonst Markierung wieder weg.",
