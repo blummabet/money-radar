@@ -3765,6 +3765,9 @@ def _pub_zeile(p, zeilen, buch, erg_pub, erg_poly, nz):
                            q_p, None, best[6], best[7], 1 if p.get("live") else 0, best[9],
                            str(p.get("auswahl") or "")[:40] or best[10], best[11] if len(best) > 11 else None])
             _vorko_anhaengen(zeilen[-1], t0, p.get("anpfiff") or (p.get("m") or {}).get("anpfiff"), p.get("live"))
+            # 30.11. (Lucas „ja", Prüfungen LV1 und SP1): Weg in den Kanal (live / Termin / sehr stark …) bzw. Sperr-Regel
+            # als Feld „weg" (Index 20)
+            _weg_anhaengen(zeilen[-1], p.get("grund") if p.get("gesendet") else (str(p.get("sperre") or "")[:4].rstrip(":") or None))
             # Lucas 08.11.: Polymarket-Schattenbuch — derselbe Tipp zum Polymarket-Preis im Moment des Posts.
             # „publicPoly": zur Poly-Quote abgerechnet, usd = Liquidität bis +2 Cent, faktor = gepostete Quote.
             # „publicPolyNein": gab es auf Polymarket nicht — Grund in Spalte „lage", Ergebnis zur geposteten Quote.
@@ -3857,6 +3860,14 @@ def _vorko_anhaengen(zeile, t0, anpfiff, live):
         return
     zeile.extend([None] * (19 - len(zeile)))
     zeile.append(int((k - t0).total_seconds() // 60))
+
+
+def _weg_anhaengen(zeile, weg):
+    """30.11.: Feld „weg" (Index 20) — bei Public der Weg in den Kanal, bei gesperrten die Regel (R34, R35 …)."""
+    if not weg:
+        return
+    zeile.extend([None] * (20 - len(zeile)))
+    zeile.append(str(weg)[:20])
 
 
 def _stat_archiv(buch_zeilen):
@@ -4057,7 +4068,7 @@ def statistik(burst, finder):
     except Exception as exc:  # noqa: BLE001
         print(f"  topf-dynamik: {exc}")
     zeilen.sort(key=lambda z: z[0])
-    (BASIS / "site" / "statistik.json").write_text(json.dumps({"stand": iso(JETZT), "felder": ["zeit", "art", "r", "w", "quote", "clv", "liga", "top5", "live", "titel", "auswahl", "lage", "usd", "faktor", "stake", "qg", "sp", "clvx", "ueb", "vorKo"], "zeilen": zeilen}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (BASIS / "site" / "statistik.json").write_text(json.dumps({"stand": iso(JETZT), "felder": ["zeit", "art", "r", "w", "quote", "clv", "liga", "top5", "live", "titel", "auswahl", "lage", "usd", "faktor", "stake", "qg", "sp", "clvx", "ueb", "vorKo", "weg"], "zeilen": zeilen}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     _sg = (BASIS / "site" / "statistik.json").stat().st_size
     if _sg > SPEICHER_GRENZEN["statistik"]:
         FEHLER.append(f"Speicher: statistik.json {_sg / 1e6:.1f} MB — ältere Monate verdichten")

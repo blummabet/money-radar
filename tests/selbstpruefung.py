@@ -384,6 +384,19 @@ def _():
     assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
 
 
+@pruefe("LV1/SP1: Public-Zeilen tragen den Weg (Index 20), Prüfungen filtern danach (Lucas 30.11.)")
+def _():
+    import build
+    import pruefungen
+    z = ["2026-12-01T10:00", "public", 1.0, 1, 2.0, None, "X", 0, 1, "A – B", "A", None]
+    build._weg_anhaengen(z, "live")
+    assert len(z) == 21 and z[20] == "live"
+    zs = [z, ["2026-12-01T10:00", "public", 1.0, 1, 2.0, None, "X", 0, 0, "C – D", "C"] + [None] * 9 + ["Termin"],
+          ["2026-12-01T10:00", "publicNL", -1.0, 0, 2.0, None, "X", 0, 0, "E – F", "E"] + [None] * 9 + ["R34"]]
+    st = {x["id"]: x for x in pruefungen.stand(zs)}
+    assert st["LV1"]["n"] == 1 and st["LV1"]["vergleichN"] == 2 and st["SP1"]["n"] == 1
+
+
 @pruefe("T3P: Top 3 · Polymarket live markiert und als Prüfung registriert (Lucas 30.11.)")
 def _():
     import pruefungen

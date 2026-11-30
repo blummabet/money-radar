@@ -49,6 +49,10 @@ REGISTER = [
      "arten": ["pserie"], "ab": "2026-11-28T19:00", "datum": "2026-12-28"},
     {"id": "ECHT1", "frage": "Polymarket-Test ($5 je Public-Tipp): echte Rendite vs. Papier (publicPoly) bei denselben Tipps — wie groß ist die Preis-Lücke, wie viele Käufe wurden ausgelassen? Danach: weiter, mehr Einsatz oder stoppen.",
      "arten": ["polyEcht"], "ab": "2026-11-30T23:00", "ziel": 100, "vergleich": ["publicPoly"]},
+    {"id": "LV1", "frage": "Live-Vorzug im Topf (Regel R4: ein Live-Kandidat zieht den nächsten Termin vor): schlechter als die zum Termin gesendeten Public-Tipps? Rückblick 30.11.: live vorgezogen 54 Tipps −6,7 % ±12,7, zum Termin 78 Tipps +11,8 % ±10,9. Wenn ja: Live-Vorzug abschaffen oder höhere Punkte-Schwelle.",
+     "arten": ["public"], "filter": {"weg": ["live"]}, "ab": "2026-11-30T10:55", "ziel": 60, "vergleich": ["public"]},
+    {"id": "SP1", "frage": "Verteilungs-Sperren R34/R35 (Seite braucht ≥ 70 % des Geldes im Markt): laufen die gesperrten Kandidaten schlechter als die gesendeten? Rückblick 30.11.: gesperrt R34 25 Tipps +7 %, R35 10 Tipps +28 % — kein erkennbarer Schutz. Wenn nicht schlechter: Sperren lockern oder zu Punktabzug machen.",
+     "arten": ["publicNL"], "filter": {"weg": ["R34", "R35"]}, "ab": "2026-11-30T10:55", "ziel": 50, "vergleich": ["public"]},
     {"id": "T3P", "frage": "Top 3 · Polymarket live („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 157 Tipps, 70 % bei 63 % erwartet, +15 %, beide Hälften +15 %)? Dann Topf-Punkte oder eigener Public-Weg; sonst Markierung weg.",
      "arten": ["top3p"], "filter": {"live": True}, "ab": "2026-11-30T10:50", "ziel": 100, "vergleich": ["top3"]},
     {"id": "ST1", "frage": "Stake im Public nach R44 (vor Anpfiff alle, live nur mit Burst): über 60 neue Stake-Tipps Rendite über null mit Untergrenze über null? Rückblick 30.11.: vor Anpfiff 67 Tipps +20 %, live mit Burst 21 Tipps +24 %, live ohne Burst 60 Tipps −10 %. Ja → im Topf bevorzugen; nein → Stake ganz aus dem Public.",
@@ -97,7 +101,9 @@ def stand(zeilen, jetzt=None):
     aus = []
     for p in REGISTER:
         f = p.get("filter") or {}            # 30.11. PS1: nur live / nur ohne Top-5 (Statistik-Felder live, top5)
-        ok = lambda z: ("live" not in f or bool(z[8]) == f["live"]) and ("top5" not in f or bool(z[7]) == f["top5"])  # noqa: E731
+        weg = f.get("weg")                  # 30.11. LV1/SP1: Feld „weg" (Index 20) beginnt mit einem dieser Texte
+        ok = lambda z: (("live" not in f or bool(z[8]) == f["live"]) and ("top5" not in f or bool(z[7]) == f["top5"])  # noqa: E731
+                        and (not weg or (len(z) > 20 and any(str(z[20] or "").startswith(w) for w in weg))))
         zahl = lambda arten, mit_f=False: sum(1 for z in zeilen if z[1] in arten and z[0] >= p["ab"] and z[2] is not None  # noqa: E731
                                               and not _void(z) and (not mit_f or ok(z)))
         n = zahl(p["arten"], True) if p["arten"] else None
