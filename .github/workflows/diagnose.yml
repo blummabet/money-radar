@@ -32,6 +32,12 @@ jobs:
             .rp
           key: diagnose-${{ github.run_id }}
           restore-keys: radar-
+      # 30.11.: auch das Stake-Gedächtnis (.st) lesbar machen (Lucas: „hätten wir dieses Spiel auf Stake gefunden?")
+      - uses: actions/cache/restore@v4
+        with:
+          path: .st
+          key: diagnose-st-${{ github.run_id }}
+          restore-keys: stake-
       - name: Lesen
         env:
           DATEI: ${{ inputs.datei }}
