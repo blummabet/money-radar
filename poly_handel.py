@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""
+poly_handel.py — Public-Tipps automatisch mit $5 auf Polymarket mitspielen. 30.11.2026.
+
+Lucas 30.11.: „Soll ich Polymarket nochmals 200 aufbuchen und wir spielen jeden Pick mal mit 5 Dollar ab morgen mit?"
+→ „nanan wenn dann automatisch". Die Regel „Trading/Auto-Bet bleibt aus" ist dafür bewusst und nur für DIESEN Test
+aufgehoben. Vorher: Papierbilanz „publicPoly" seit 9.11. 74 Tipps, +5 % (±18) — kein Beleg, darum ein Test, der vor
+allem misst, ob wir den gebuchten Preis live wirklich bekommen.
+
+Regeln (Lucas 30.11.: $5, ≤ 2 % schlechter, kein Tageslimit — „wir haben ja eh einen Signal-Cap pro Tag"):
+* Nur Public-Tipps, die tatsächlich im Kanal waren und zu denen poly_schatten einen Polymarket-Markt fand.
+* Jeder solche Tipp, ohne Auswahl. Einsatz EINSATZ_USD.
+* Preisgrenze: höchstens 2 % schlechter als der Polymarket-Ask im Moment des Posts (Quote ≥ gemeldet ÷ 1,02).
+  Fill-and-kill: was zu diesem Preis nicht da ist, wird nicht gekauft (kein Hinterherlaufen); „ausgelassen" wird
+  mitgeschrieben.
+* Stopp: Kontostand unter STOPP_USD → kein Kauf mehr (einmal Meldung).
+* Aus-Schalter: handel.json {"an": false} im Repo (auch im GitHub-Web änderbar) oder Umgebung POLY_HANDEL=aus.
+* Ziel: 100 echte Käufe, dann auswerten (Prüfung ECHT1).
+Buch: .push_state/poly_handel.json; jeder Kauf zusätzlich als „polyEcht" ins Push-Buch (Abrechnung wie publicErg).
+Geheimnisse nur aus der Umgebung (POLY_PRIVATE_KEY, POLY_FUNDER_ADDRESS) — nie loggen.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASIS = Path(__file__).resolve().parent
+SCHALTER = BASIS / "handel.json"
+BUCH = BASIS / ".push_state" / "poly_handel.json"
+CLOB = "https://clob.polymarket.com"
+GAMMA = "https://gamma-api.polymarket.com/events"
+CHAIN_ID = 137
+EINSATZ_USD = 5.0
+TOLERANZ = 0.02
+STOPP_USD = 100.0
+ZIEL_N = 100
+
+
+def einstellungen() -> dict:
+    try:
+        s = json.loads(SCHALTER.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        s = {}
+    return {"an": bool(s.get("an")) and os.environ.get("POLY_HANDEL", "").lower() != "aus",
+            "einsatz": float(s.get("einsatz") or EINSATZ_USD), "toleranz": float(s.get("toleranz") or TOLERANZ),
+            "stopp": float(s.get("stopp") if s.get("stopp") is not None else STOPP_USD),
+            "ab": s.get("ab")}
+
+
+def preisgrenze(ask_signal: float, toleranz: float, tick: float = 0.01) -> float | None:
+    """Höchster Preis, der noch ≤ toleranz schlechter ist (Quote ≥ Quote ÷ (1+toleranz)), abgerundet auf den Tick. REIN."""
+    if not isinstance(ask_signal, (int, float)) or not 0 < ask_signal < 1:
+        return None
+    roh = min(0.99, ask_signal * (1 + toleranz))
+    g = math.floor(roh / tick + 1e-9) * tick
+    return round(g, 4) if g >= ask_signal - 1e-9 else round(ask_signal, 4)
+
+
+def token_fuer(ev: dict, label: str) -> str | None:
+    """Ereignis (Gamma) + Seiten-Label aus poly_buch → CLOB-Token der JA-Seite. REIN."""
+    import poly_markt
+    for o in poly_markt.ausgaenge(ev or {}):
+        if str(o.get("label") or "").strip().lower() == str(label or "").strip().lower() and o.get("token"):
+            return str(o["token"])
+    return None
+
+
+def _laden():
+    try:
+        return json.loads(BUCH.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _schreiben(b):
+    BUCH.parent.mkdir(parents=True, exist_ok=True)
+    BUCH.write_text(json.dumps(b[-500:], ensure_ascii=False), encoding="utf-8")
+
+
+def _gamma(slug):
+    req = urllib.request.Request(f"{GAMMA}?slug={urllib.parse.quote(str(slug))}", headers={"User-Agent": "geldradar"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        d = json.loads(r.read())
+    return d[0] if isinstance(d, list) and d else None
+
+
+def _client():
+    from py_clob_client_v2.client import ClobClient
+    from py_clob_client_v2 import SignatureTypeV2
+    kw = dict(host=CLOB, key=os.environ["POLY_PRIVATE_KEY"].strip(), chain_id=CHAIN_ID, signature_type=SignatureTypeV2.POLY_PROXY)
+    f = os.environ.get("POLY_FUNDER_ADDRESS", "").strip()
+    if f:
+        kw["funder"] = f
+    c = ClobClient(**kw)
+    c.set_api_creds(c.create_or_derive_api_key())
+    return c
+
+
+def kontostand(c) -> float | None:
+    from py_clob_client_v2 import AssetType, BalanceAllowanceParams
+    try:
+        r = c.get_balance_allowance(BalanceAllowanceParams(asset_type=AssetType.COLLATERAL, signature_type=1))
+        return float(r.get("balance")) / 1e6
+    except Exception as exc:  # noqa: BLE001
+        print("  poly_handel: Kontostand", type(exc).__name__)
+        return None
+
+
+def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None) -> dict | None:
+    """Ein Public-Tipp mit Polymarket-Markt (pp aus push.poly_schatten). Gibt den Bucheintrag zurück oder None."""
+    s = einstellungen()
+    if not s["an"] or not os.environ.get("POLY_PRIVATE_KEY") or not pp or not pp.get("key") or not pp.get("label"):
+        return None
+    if s["ab"] and jetzt.isoformat() < str(s["ab"]):
+        return None
+    buch = _laden()
+    kennung = f"{pp['key']}|{pp.get('seite')}"
+    if any(e.get("kennung") == kennung for e in buch):
+        return None
+    e = {"ts": jetzt.isoformat(), "kennung": kennung, "spiel": m.get("spiel"), "auswahl": m.get("auswahl"),
+         "label": pp.get("label"), "key": pp["key"], "askSignal": pp.get("ask"), "quoteGemeldet": m.get("quote"),
+         "live": bool(m.get("live")), "liga": m.get("liga"), "anpfiff": pp.get("anpfiff") or m.get("anpfiff")}
+    try:
+        stopp = [x for x in buch if x.get("status") == "stopp"]
+        c = _client()
+        konto = kontostand(c)
+        e["konto"] = konto
+        if konto is not None and konto < s["stopp"] + s["einsatz"]:
+            e["status"] = "stopp"
+            if not stopp and melden:
+                melden(f"🛑 <b>Polymarket-Test gestoppt</b> — Kontostand ${konto:.2f} unter ${s['stopp']:.0f}. Kein weiterer Kauf.")
+            buch.append(e)
+            _schreiben(buch)
+            return e
+        ev = _gamma(pp["key"])
+        tok = token_fuer(ev, pp["label"])
+        if not tok:
+            e["status"], e["fehler"] = "ausgelassen", "Token nicht gefunden"
+        else:
+            tick = float(c.get_tick_size(tok) or 0.01)
+            grenze = preisgrenze(pp.get("ask"), s["toleranz"], tick)
+            e.update({"token": tok, "grenze": grenze})
+            from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
+            r = c.create_and_post_market_order(
+                order_args=MarketOrderArgs(token_id=tok, amount=s["einsatz"], side=Side.BUY, price=grenze),
+                order_type=OrderType.FAK)
+            usdc = float(r.get("makingAmount") or 0) if isinstance(r, dict) else 0.0
+            anteile = float(r.get("takingAmount") or 0) if isinstance(r, dict) else 0.0
+            e.update({"orderId": (r or {}).get("orderID"), "antwort": (r or {}).get("status"),
+                      "fehler": (r or {}).get("errorMsg") or None})
+            if usdc > 0 and anteile > 0:
+                e.update({"status": "gekauft", "usd": round(usdc, 4), "anteile": round(anteile, 4),
+                          "preis": round(usdc / anteile, 4), "quote": round(anteile / usdc, 3)})
+            else:
+                e["status"] = "ausgelassen"
+                e["fehler"] = e.get("fehler") or "zum Grenzpreis nichts zu haben"
+    except Exception as exc:  # noqa: BLE001
+        e["status"], e["fehler"] = "fehler", f"{type(exc).__name__}: {str(exc)[:160]}"
+    buch.append(e)
+    _schreiben(buch)
+    if e.get("status") == "gekauft":
+        if buch_eintragen:
+            buch_eintragen({"art": "polyEcht", "id": e["key"], "auswahl": e["label"], "quote": e["quote"], "usd": e["usd"],
+                            "anpfiff": e["anpfiff"], "spiel": e["spiel"], "liga": e.get("liga"),
+                            "faktor": round(e["quote"] / (1 / pp["ask"]), 4) if pp.get("ask") else None})
+        if melden:
+            n = sum(1 for x in buch if x.get("status") == "gekauft")
+            melden(f"💵 <b>Polymarket gekauft</b> {n}/{ZIEL_N} · {m.get('spiel')}\n{e['label']} · ${e['usd']:.2f} @ "
+                   f"{e['quote']:.2f} (gemeldet {1 / pp['ask']:.2f})".replace(".", ","))
+    elif e.get("status") in ("ausgelassen", "fehler") and melden:
+        melden(f"⏭ Polymarket nicht gekauft · {m.get('spiel')} · {e.get('fehler')}")
+    return e

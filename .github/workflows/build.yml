@@ -205,6 +205,21 @@ jobs:
         env:
           APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: timeout 60 python3 pin_vergleich.py || echo "Pinnacle-Vergleich fehlgeschlagen"
+      # 30.11. (Lucas: Public-Tipps automatisch mit $5 auf Polymarket): CLOB-Client nur nachziehen, wenn er fehlt
+      - name: Polymarket-Handelsclient (nur wenn handel.json an)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python3 -c "import json,sys; sys.exit(0 if json.load(open('handel.json')).get('an') else 1)" || { echo "Handel aus"; exit 0; }
+          python3 -c "from py_clob_client_v2.client import ClobClient" 2>/dev/null || {
+            python3 -m pip install --break-system-packages --quiet "git+https://github.com/Polymarket/py-clob-client-v2.git@main" 2>&1 | tail -3; }
+          python3 -c "from py_clob_client_v2.client import ClobClient; print('py-clob-client-v2 ok')"
+          # Anmeldung prüfen (stündlich zur vollen Stunde): nur der Kontostand ins Log, nie ein Schlüssel
+          [ "$(date -u +%M)" -lt 5 ] && timeout 60 python3 -c "import poly_handel as H; print('Polymarket-Konto: $%.2f' % (H.kontostand(H._client()) or -1))" || true
+        env:
+          POLY_PRIVATE_KEY: ${{ secrets.POLY_PRIVATE_KEY }}
+          POLY_FUNDER_ADDRESS: ${{ secrets.POLY_FUNDER_ADDRESS }}
       - name: Pushes (Test-Channel + Public-Signale an c0c0bet)
         if: github.event_name != 'push'
         continue-on-error: true   # ein Fehler beim Pushen darf die Seite nicht vom Veröffentlichen abhalten
@@ -221,6 +236,10 @@ jobs:
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          # 30.11. Polymarket-Test ($5 je Public-Tipp) — Werte nur aus Secrets, nie im Log
+          POLY_PRIVATE_KEY: ${{ secrets.POLY_PRIVATE_KEY }}
+          POLY_FUNDER_ADDRESS: ${{ secrets.POLY_FUNDER_ADDRESS }}
+          POLY_HANDEL: ${{ vars.POLY_HANDEL }}
         run: python3 push.py
       # 04.11. (Lucas: „Speicherthema … mach das, was am besten ist, ohne Aufwand für mich"): Die Bücher liegen sonst NUR
       # im Actions-Cache (letzte 8 Stände). Einmal am Tag eine Sicherung in den eigenen Zweig „daten" — getrennt vom Code,

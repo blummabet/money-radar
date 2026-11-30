@@ -6,6 +6,7 @@ Aufruf: python3 tests/selbstpruefung.py   (Ausgang 1 = mindestens eine Prüfung 
 """
 from __future__ import annotations
 
+import os
 import json
 import re
 import subprocess
@@ -409,6 +410,56 @@ def _():
     assert L.zuordnen(sp, [fx("Al-Qadisiyah FC", "Al-Fayha"), fx("Al-Qadisiyah", "Al Fayha FC")]) is None, "zwei Kandidaten = nicht raten"
     assert not paar_aehnlich("Al Nassr", "Al Hilal", "Al Nasr", "Al Ain"), "eine Seite allein reicht nicht"
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
+
+
+@pruefe("Polymarket-Test: Preisgrenze, Schalter, Doppelkauf-Schutz, Stopp, Kauf/Auslassen")
+def _():
+    import poly_handel as H
+    from datetime import datetime, timezone
+    gleich(H.preisgrenze(0.50, 0.02), 0.51); gleich(H.preisgrenze(0.66, 0.02), 0.67); gleich(H.preisgrenze(0.62, 0.02), 0.63)
+    gleich(H.preisgrenze(0.995, 0.02), 0.99 if 0.99 >= 0.995 else 0.995)
+    ev = {"markets": [{"groupItemTitle": "Boca Juniors", "outcomes": '["Yes","No"]', "outcomePrices": '["0.6","0.4"]', "clobTokenIds": '["t1","t2"]'},
+                      {"groupItemTitle": "Draw (Boca vs. Gimnasia)", "outcomes": '["Yes","No"]', "outcomePrices": '["0.25","0.75"]', "clobTokenIds": '["t3","t4"]'}]}
+    gleich(H.token_fuer(ev, "Boca Juniors"), "t1")
+    alt = (H.SCHALTER, H.BUCH, H._client, H._gamma, H.kontostand, os.environ.get("POLY_PRIVATE_KEY"))
+    tmp = Path(tempfile.mkdtemp())
+    gesendet, kaeufe = [], []
+
+    class C:
+        def get_tick_size(self, t): return "0.01"
+        def create_and_post_market_order(self, order_args, order_type):
+            kaeufe.append((order_args.token_id, order_args.amount, order_args.price, str(order_type)))
+            return {"success": True, "orderID": "o1", "status": "matched", "makingAmount": "5", "takingAmount": "8.0645"}
+    try:
+        H.SCHALTER, H.BUCH = tmp / "h.json", tmp / "b.json"
+        H._client, H._gamma = (lambda: C()), (lambda slug: ev)
+        konto = [150.0]
+        H.kontostand = lambda c: konto[0]
+        os.environ["POLY_PRIVATE_KEY"] = "test"
+        jetzt = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+        pp = {"key": "arg-boc-gim-2026-12-01", "seite": "heim", "label": "Boca Juniors", "ask": 0.61, "anpfiff": "2026-12-01T23:30:00Z"}
+        m = {"spiel": "Boca – Gimnasia", "auswahl": "Boca", "quote": 1.66, "live": False}
+        assert H.kaufen(pp, m, jetzt) is None, "ohne handel.json aus"
+        H.SCHALTER.write_text(json.dumps({"an": True, "ab": "2026-12-02T00:00:00+00:00"}))
+        assert H.kaufen(pp, m, jetzt) is None, "vor Startdatum"
+        H.SCHALTER.write_text(json.dumps({"an": True}))
+        e = H.kaufen(pp, m, jetzt, melden=gesendet.append, buch_eintragen=gesendet.append)
+        gleich(e["status"], "gekauft"); gleich(kaeufe[0][:3], ("t1", 5.0, 0.62)); assert "FAK" in kaeufe[0][3]
+        assert abs(e["quote"] - 1.613) < 0.01 and any(isinstance(x, dict) and x.get("art") == "polyEcht" for x in gesendet)
+        assert H.kaufen(pp, m, jetzt) is None and len(kaeufe) == 1, "derselbe Tipp zweimal gekauft"
+        konto[0] = 102.0
+        e2 = H.kaufen({**pp, "key": "x-2026-12-01"}, m, jetzt, melden=gesendet.append)
+        gleich(e2["status"], "stopp"); gleich(len(kaeufe), 1)
+        konto[0] = 150.0
+        C.create_and_post_market_order = lambda self, order_args, order_type: {"success": True, "orderID": "o2", "makingAmount": "0", "takingAmount": "0"}
+        gleich(H.kaufen({**pp, "key": "y-2026-12-01"}, m, jetzt)["status"], "ausgelassen")
+        os.environ["POLY_HANDEL"] = "aus"
+        assert H.kaufen({**pp, "key": "z-2026-12-01"}, m, jetzt) is None, "Notaus über Umgebung"
+    finally:
+        H.SCHALTER, H.BUCH, H._client, H._gamma, H.kontostand = alt[:5]
+        os.environ.pop("POLY_HANDEL", None)
+        if alt[5] is None:
+            os.environ.pop("POLY_PRIVATE_KEY", None)
 
 
 @pruefe("Verlängerung: Endstand nach 90 Min (Boca – Gimnasia 0:0 n. 90, 1:0 n. V.) und Nachkorrektur im Buch")

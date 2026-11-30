@@ -2843,6 +2843,16 @@ def main() -> int:
                                                       "spiel": m_.get("spiel"), "pubZeit": JETZT.strftime("%Y-%m-%dT%H:%M"),
                                                       "liga": m_.get("liga")}, JETZT)
                                 bilanz.schreiben(b_, JETZT)
+                            # 30.11. (Lucas: „wenn dann automatisch"): Public-Tipp mit $5 auf Polymarket mitspielen (Test)
+                            if pp_.get("key") and pp_.get("label") and not trocken and not os.environ.get("PUSH_TEST"):
+                                import poly_handel
+
+                                def _ins_buch(beleg_):
+                                    b2_ = bilanz.laden()
+                                    bilanz.eintragen(b2_, beleg_, JETZT)
+                                    bilanz.schreiben(b2_, JETZT)
+                                poly_handel.kaufen(pp_, m_, JETZT, melden=lambda t_: senden(token, chat, t_, link=False),
+                                                   buch_eintragen=_ins_buch)
                         except Exception as exc:  # noqa: BLE001
                             print(f"  poly-schatten: {exc}")
                     print(f"  public: {m_.get('spiel')} · {pkt_} Punkte · {grund_}")

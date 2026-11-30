@@ -47,6 +47,8 @@ REGISTER = [
      "arten": ["top3"], "ab": "2026-10-31T00:00", "datum": "2026-12-20"},
     {"id": "R43", "frage": "Polymarket-Dauerzufluss in den Top-5 (live, Team-Sieg): trägt er ab einer Betragsschwelle doch (Betrag seit 28.11. in der Statistik)? Wenn ja, ab dieser Schwelle wieder ins Public.",
      "arten": ["pserie"], "ab": "2026-11-28T19:00", "datum": "2026-12-28"},
+    {"id": "ECHT1", "frage": "Polymarket-Test ($5 je Public-Tipp): echte Rendite vs. Papier (publicPoly) bei denselben Tipps — wie groß ist die Preis-Lücke, wie viele Käufe wurden ausgelassen? Danach: weiter, mehr Einsatz oder stoppen.",
+     "arten": ["polyEcht"], "ab": "2026-11-30T23:00", "ziel": 100, "vergleich": ["publicPoly"]},
     {"id": "TP1", "frage": "Torprofil „torreich – erst ≤ 1 Tor“: Treffer über Quote und Rendite über Druck-Radar allein?",
      "arten": ["torHinweis"], "ab": "2026-11-22T18:00", "ziel": 100, "vergleich": ["druck"]},
     {"id": "CPO1", "frage": "CPO (Cash · Pressure · Odds): Rendite über Druck-Radar allein?",

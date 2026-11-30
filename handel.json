@@ -1,0 +1,8 @@
+{
+ "an": true,
+ "einsatz": 5,
+ "toleranz": 0.02,
+ "stopp": 100,
+ "ab": "2026-11-30T23:00:00+00:00",
+ "_hinweis": "Lucas 30.11.: Public-Tipps automatisch mit $5 auf Polymarket (Test bis 100 Käufe). Ausschalten: an auf false setzen."
+}
