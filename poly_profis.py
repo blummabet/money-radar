@@ -73,6 +73,13 @@ RAUS = ("will", "highest", "lowest", "temperature", "weather", "what", "how", "w
 # Polymarket-Basketball trägt „bk" + Liga („bknbl", „bkcba", „bkkbl" …) — als Familie raus, nicht je Liga nachtragen
 _RAUS_FAMILIE = ("bk",)
 _PRAEFIX = re.compile(r"^([a-z0-9]+)-")
+# 30.11. (Wächter: pro 446, spain 382, next 379): Spiel-Slugs tragen immer ein Datum („epl-ars-che-2026-11-01").
+# Ohne Datum = Langzeit-/Politik-/Spezialmarkt — der kann keine fehlende Liga sein und zählt nicht als „unbekannt".
+_SPIEL_DATUM = re.compile(r"-20\d\d-\d\d-\d\d(?:-|$)")
+
+
+def spiel_slug(slug):
+    return bool(_SPIEL_DATUM.search(str(slug or "").lower()))
 
 
 def praefix(slug):
@@ -102,7 +109,7 @@ def wertung(zeilen, fuss, ab_ts):
     """Positionen → {n, einsatz, gewinn, wins, uSum, uSq, bySport}. Je Bedingung (condition_id+outcome) einmal. REIN."""
     gesehen = set()
     out = {"n": 0, "einsatz": 0.0, "gewinn": 0.0, "wins": 0, "uSum": 0.0, "uSq": 0.0, "gSq": 0.0, "gc": 0.0, "cSq": 0.0,
-           "bySport": {}, "unplausibel": 0, "ohneFeld": 0, "unbekannt": {}}
+           "bySport": {}, "unplausibel": 0, "ohneFeld": 0, "unbekannt": {}, "unbekanntBsp": {}}
     wetten = []                                   # 24.11. Wallet-Seite: (Zeit, Einsatz, Gewinn, Sport, Titel, Seite, Ø Preis)
     for z in zeilen or []:
         if not isinstance(z, dict):
@@ -118,8 +125,10 @@ def wertung(zeilen, fuss, ab_ts):
         sp = sportart(slug, fuss)
         if not sp:
             pf = praefix(slug)
-            if pf and pf not in RAUS and not pf.startswith(_RAUS_FAMILIE) and not (isinstance(fuss, dict) and pf in fuss):
+            if pf and pf not in RAUS and not pf.startswith(_RAUS_FAMILIE) and not (isinstance(fuss, dict) and pf in fuss) \
+                    and spiel_slug(slug):
                 out["unbekannt"][pf] = out["unbekannt"].get(pf, 0) + 1
+                out["unbekanntBsp"].setdefault(pf, str(slug)[:60])
             continue
         # Einsatz = gekaufte Stück (gesamt) × Ø Einstieg. total_cost_usdc schrumpft bei Teilverkäufen (Rest-Basis) —
         # damit kam −537 % Rendite heraus, mehr Verlust als Einsatz geht nicht.
@@ -165,6 +174,7 @@ def wertung(zeilen, fuss, ab_ts):
     for k in ("einsatz", "gewinn", "uSum", "uSq", "gSq", "gc", "cSq"):
         out[k] = round(out[k], 3)
     out["unbekannt"] = dict(sorted(out["unbekannt"].items(), key=lambda kv: -kv[1])[:15])
+    out["unbekanntBsp"] = {k: v for k, v in out["unbekanntBsp"].items() if k in out["unbekannt"]}
     return out
 
 
@@ -326,6 +336,8 @@ def lauf(get, maerkte, stat, zeit_ok=lambda: True, lern=None):
             stat["profiBeispiele"].append(wt["beispiele"][0])
         for pf, c in wt["unbekannt"].items():
             stat.setdefault("profiUnbekannt", {})[pf] = stat.get("profiUnbekannt", {}).get(pf, 0) + c
+            if wt.get("unbekanntBsp", {}).get(pf):
+                stat.setdefault("profiUnbekanntBsp", {}).setdefault(pf, wt["unbekanntBsp"][pf])
         wallets[w] = {**wt, "v": VERSION, "ts": JETZT.isoformat(), "rendite": ren, "renditeUg": ug, "belegt": bel,
                       "pruefen": None if ok else grund, "hinweis": grund if ok else None, "gesichtet": sicht.get(w),
                       "name": (kand.get(w) or {}).get("name") or next((z.get("name") for z in zeilen if isinstance(z, dict) and z.get("name")), None), "board": {k: v for k, v in (kand.get(w) or {}).items() if k != "name"},

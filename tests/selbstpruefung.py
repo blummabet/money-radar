@@ -367,6 +367,18 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("Polymarket: nur Spiel-Slugs (mit Datum) zählen als unbekannte Liga, mit Beispiel (Wächter pro/spain/next 30.11.)")
+def _():
+    import poly_profis as P
+    zeilen = [{"condition_id": f"c{i}", "outcome_index": 0, "event_slug": sl, "total_size": 10, "avg_price": 0.5}
+              for i, sl in enumerate(["next-prime-minister-of-spain", "spain-la-liga-winner-2027", "pro-bowl-mvp",
+                                      "kab-xyz-abc-2026-11-29"])]
+    wt = P.wertung(zeilen, {}, 0)
+    assert wt["unbekannt"] == {"kab": 1}, wt["unbekannt"]
+    assert wt["unbekanntBsp"] == {"kab": "kab-xyz-abc-2026-11-29"}
+    assert P.spiel_slug("ned2-ven-waa-2026-11-27-draw") and not P.spiel_slug("next-pm-2026")
+
+
 @pruefe("Abgesagt: Polymarket ≥ 95 ¢ vor Anpfiff oder API-Football PST → markiert, Pushes lassen es aus")
 def _():
     import abgesagt as A

@@ -1045,7 +1045,8 @@ def main() -> int:
                    "profiGeprueft": _STAT.get("profiGeprueft", 0), "profiFehler": _STAT.get("profiFehler", 0),
                    "profiUnplausibel": _STAT.get("profiUnplausibel", 0), "profiOffenGesichtet": _STAT.get("profiOffenGesichtet", 0),
                    "profiLaeuft": "profiGeprueft" in _STAT,
-                   "profiUnbekannt": dict(sorted((_STAT.get("profiUnbekannt") or {}).items(), key=lambda kv: -kv[1])[:5])})
+                   "profiUnbekannt": dict(sorted((_STAT.get("profiUnbekannt") or {}).items(), key=lambda kv: -kv[1])[:5]),
+                   "profiUnbekanntBsp": dict(list((_STAT.get("profiUnbekanntBsp") or {}).items())[:15])})
         GESUND.write_text(json.dumps(gz[-150:], separators=(",", ":")), encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
         print(f"  poly_markt: Gesundheit: {exc}")

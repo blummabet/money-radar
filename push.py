@@ -2425,14 +2425,16 @@ def inhalt_pruefen(d):
     if len(gp) >= 12 and gp[-1].get("profiOffenGesichtet", 0) >= 60 and gp[-12].get("profiOffenGesichtet", 0) <= gp[-1]["profiOffenGesichtet"]:
         aus["pmProfiStau"] = ("Polymarket-Profi-Prüfung", f"{gp[-1]['profiOffenGesichtet']} gesichtete Wale ohne Wertung, Stau wird nicht kleiner")
     # Lernlücke: Slug-Präfixe, die keiner Sportart zugeordnet sind, aber viele Positionen haben (z. B. eine neue Liga)
-    unb = {}
+    unb, bsp = {}, {}
     for x in gp[-12:]:
         for k, v in (x.get("profiUnbekannt") or {}).items():
             unb[k] = unb.get(k, 0) + v
+        for k, v in (x.get("profiUnbekanntBsp") or {}).items():
+            bsp.setdefault(k, v)
     gross = sorted(((k, v) for k, v in unb.items() if v >= 300), key=lambda kv: -kv[1])
     if gross:
         aus["pmProfiLuecke"] = ("Polymarket-Sportart-Zuordnung", "unbekannte Slug-Präfixe mit vielen Positionen: "
-                                + ", ".join(f"{k} ({v})" for k, v in gross[:6]) + " — Sportart nachtragen, sonst fehlen sie in der Wertung")
+                                + ", ".join(f"{k} ({v}" + (f", z. B. {bsp[k]}" if bsp.get(k) else "") + ")" for k, v in gross[:6]) + " — Sportart nachtragen, sonst fehlen sie in der Wertung")
     # 26.11.: ein verschluckter Kommentar nahm build.poly „setzen"/„maerkte" weg — zwei Tage keine Wal-Pushes, niemand merkte es
     po = d.get("poly")
     if isinstance(po, dict) and po.get("wallets"):
