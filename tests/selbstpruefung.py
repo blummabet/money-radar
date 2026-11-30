@@ -384,6 +384,12 @@ def _():
     assert "pserie" in arten and "zufluss" not in arten, e["potenzial"]
 
 
+@pruefe("R46: Polymarket-Wal nie ins Public (Lucas 30.11.)")
+def _():
+    import public
+    assert public.passt({"art": "wal", "liga": "CS2", "quote": 1.9, "usd": 50000, "faktor": 5, "auswahl": "A", "spiel": "A – B"}) is False
+
+
 @pruefe("R45: Betfair vor Anpfiff auf Über nicht ins Public, live Über weiter (Lucas 30.11.)")
 def _():
     import public
@@ -396,7 +402,7 @@ def _():
 @pruefe("Klopft an: auf Stand R44, nach Public-Erlaubnis getrennt, muss auch zuletzt tragen, Regel-Arten erst ab Regel (30.11.)")
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
-    for teil in ('if(art==="pserie" && (!z[8] || m!=="Sieg" || z[7])) return false;', 'if(art==="wal" && !((z[12]||0) >= 10000)) return false;',
+    for teil in ('if(art==="pserie" && (!z[8] || m!=="Sieg" || z[7])) return false;', 'if(art==="wal") return false;',
                  'if(art==="stake" && z[8]) return false;', "const haelt = x => x.k2.n >= 10", 'stakeTeam:"2026-11-16T14:00"', "drin: x.ok}"):
         assert teil in html, teil
 
