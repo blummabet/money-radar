@@ -1290,13 +1290,15 @@ def stake(d):
             if pub:
                 pub["x"] = {"wetten": g.get("wetten"), "faktor": g.get("faktor")}
                 pub["faktor"] = g.get("faktor")                                                  # Public-Regel 37
+                pub["burst"] = "Burst" in arten         # R44 (30.11.): live nur mit einer sehr großen Einzelwette
             try:
                 beleg = _stake_beleg(g, mit_auswahl or g, auswahl, quote, radar)
             except Exception as exc:  # noqa: BLE001
                 print(f"  stake-beleg: {exc}")
                 beleg = None
             if beleg:
-                beleg.update(bfEur=round(bf_eur) if bf_eur else None, bfAnteil=bf_ant, spielBurst=spiel_burst)   # Regel S7
+                beleg.update(bfEur=round(bf_eur) if bf_eur else None, bfAnteil=bf_ant, spielBurst=spiel_burst,   # Regel S7
+                             burst="Burst" in arten)                                                          # R44
             regulaer = True
             yield key, text, None, beleg, pub
         if tm and not regulaer and not tm[3].get("live"):
