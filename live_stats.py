@@ -763,6 +763,12 @@ def main() -> int:
             print(f"live_stats: Torprofil {len(d.get('torprofil') or {})} Spiele · {ab} Abrufe")
     except Exception as exc:  # noqa: BLE001
         print("live_stats: Torprofil", exc)
+    try:                                         # 30.11. Verlängerung/Elfmeter: Endstand nach 90 Min (Boca – Gimnasia)
+        if os.environ.get("APISPORTS_KEY"):
+            import verlaengerung
+            verlaengerung.lauf(get, zuordnen)
+    except Exception as exc:  # noqa: BLE001
+        print("live_stats: verlaengerung", exc)
     try:                                         # 27.11. abgesagte/verlegte Spiele (Polymarket ≥ 95 ¢ / API-Football-Status)
         import abgesagt
         ab_n = abgesagt.lauf(d, get if os.environ.get("APISPORTS_KEY") else None, zuordnen)

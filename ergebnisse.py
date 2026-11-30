@@ -79,7 +79,7 @@ def ergebnisse_fortschreiben(jetzt, abfrage=None):
         if li.get("is_ht") or (isinstance(mi, (int, float)) and mi <= 45):
             e["ht"] = st                       # in der Pause oder bis zur 45. Minute: der Halbzeitstand (wird überschrieben bis zur Pause)
             e["htSicher"] = bool(li.get("is_ht")) or e.get("htSicher", False)
-        if li.get("finished"):
+        if li.get("finished") and e.get("q") != "apif90":     # 30.11.: 90-Min-Stand aus verlaengerung.py nicht überschreiben
             e["ft"], e["q"] = st, "live"
         elif isinstance(mi, (int, float)):
             e["zuletzt"] = [mi, st]
@@ -117,7 +117,7 @@ def ergebnisse_fortschreiben(jetzt, abfrage=None):
             antw = {}
         for mid, r in antw.items():
             st = _stand(r)
-            if st and (r.get("finished") is None or r.get("finished")) and mid in erg:
+            if st and (r.get("finished") is None or r.get("finished")) and mid in erg and erg[mid].get("q") != "apif90":
                 erg[mid]["ft"], erg[mid]["q"] = st, "results"
                 hs = [r.get("ht_v1"), r.get("ht_v2")]
                 if all(isinstance(x, (int, float)) for x in hs):

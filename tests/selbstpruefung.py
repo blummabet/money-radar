@@ -411,6 +411,34 @@ def _():
     assert not paar_aehnlich("Real Madrid", "Getafe", "Real Sociedad", "Girona")
 
 
+@pruefe("Verlängerung: Endstand nach 90 Min (Boca – Gimnasia 0:0 n. 90, 1:0 n. V.) und Nachkorrektur im Buch")
+def _():
+    import verlaengerung as V
+    import live_stats as L
+    import bilanz
+    from datetime import datetime, timezone
+    jetzt = datetime(2026, 11, 30, 7, 0, tzinfo=timezone.utc)
+    erg = {"36365852": {"h": "Boca Juniors", "a": "Gimnasia La Plata", "ko": "2026-11-29T23:30:00Z", "ht": [0, 0], "htSicher": True,
+                        "zuletzt": [90, [0, 0]], "ft": [1, 0], "q": "results"},
+           "1": {"h": "River Plate", "a": "Racing Club", "ko": "2026-11-29T21:00:00Z", "ft": [2, 1], "q": "results"}}
+    fx = [{"teams": {"home": {"name": "Boca Juniors"}, "away": {"name": "Gimnasia L.P."}},
+           "fixture": {"date": "2026-11-29T23:30:00+00:00", "status": {"short": "AET"}},
+           "score": {"fulltime": {"home": 0, "away": 0}, "extratime": {"home": 1, "away": 0}}}]
+    gleich(V.korrigieren(erg, fx, L.zuordnen, jetzt), ["36365852"])
+    gleich(erg["36365852"]["ft"], [0, 0]); gleich(erg["1"]["ft"], [2, 1])
+    alt = bilanz.ERGEBNISSE
+    try:
+        bilanz.ERGEBNISSE = Path(tempfile.mkdtemp()) / "e.json"
+        bilanz.ERGEBNISSE.write_text(json.dumps(erg))
+        b = {"id": "36365852", "art": "serie", "markt": "Match Odds", "auswahl": "Boca Juniors", "heim": "Boca Juniors",
+             "gast": "Gimnasia La Plata", "anpfiff": "2026-11-29T23:30:00Z", "quote": 1.51, "status": "abgerechnet",
+             "win": True, "r": 0.5, "ft": [1, 0], "ht": [0, 0]}
+        bilanz.aktualisieren([b], jetzt)
+        assert b["win"] is False and b["r"] == -1.0 and b.get("korrigiert"), "Boca nicht nachkorrigiert"
+    finally:
+        bilanz.ERGEBNISSE = alt
+
+
 @pruefe("Wal/Profi: Remis vor Anpfiff ab 74 ¢ (Quote < 1,35) = vermutlich abgesagt → kein Push")
 def _():
     import abgesagt as A

@@ -205,7 +205,7 @@ def _ergebnisse(noetig, nur_dienst=False):
     # 10.11.: dazu, ob der Halbzeitstand sicher ist (Pause gesehen oder vom Ergebnisdienst) — Halbzeit-Märkte warten
     # darauf (ergebnisse.py fragt dafür nach)
     return {mid: (e.get("ft"), e.get("ht"), bool(e.get("htSicher"))) for mid, e in erg.items()
-            if mid in noetig and e.get("ft") and (not nur_dienst or e.get("q") == "results")}
+            if mid in noetig and e.get("ft") and (not nur_dienst or e.get("q") in ("results", "apif90"))}
 
 
 def _hz_ungueltig(b):
