@@ -6485,36 +6485,52 @@ function pubGegenPushes(alle, mo){
     <div class="hint" style="margin-top:8px">Alle Pushes = Betfair-Dauerzufluss, Zufluss, Live-Zufluss, Stake, Wal, Polymarket-Dauerzufluss, Pinnacle + Geld — jeweils der erste Push je Spiel und Auswahl.</div></div>`;
 }
 // „Klopft an": Einstellungen, die NICHT in den Public dürfen, aber gut laufen — und Public-Einstellungen, die wackeln.
-// Bewusst grob nachgebaut aus public.passt(): Art, Quote 1,50–3,00, gesperrte Ligen, Polymarket nur live + Sieg, Unter nur vor Anpfiff.
+// Bewusst grob nachgebaut aus public.passt(). 30.11. auf Stand R44 gebracht (Lucas: „kontrollier, dass das aktuell ist"):
+// Polymarket-Dauerzufluss Top-5 raus (R43), Wal erst ab $10k (R36), Stake live nur mit Burst (R44 — die Statistik kennt
+// den Burst nicht, darum zählt Stake live hier als „nicht im Public"), Championship/PL/Freundschaft/Nations League raus.
 function pubErlaubt(z){
   const art = z[1], q = z[4], l = String(z[6]||""), m = stMarkt(z);
   if(!["serie","zufluss","stake","wal","pserie"].includes(art) || !(q>=1.5 && q<3)) return false;
   if(/^(English )?Premier League$|^EPL$|Championship$|friendl|nations\s*league/i.test(l.trim())) return false;
-  if(art==="pserie" && (!z[8] || m!=="Sieg")) return false;
-  if(["serie","zufluss"].includes(art) && z[8] && m==="Unter") return false;
+  if(art==="pserie" && (!z[8] || m!=="Sieg" || z[7])) return false;                 // R15 + R43
+  if(art==="wal" && !((z[12]||0) >= 10000)) return false;                            // R36
+  if(art==="stake" && z[8]) return false;                                            // R44 (Burst unbekannt)
+  if(["serie","zufluss"].includes(art) && z[8] && m==="Unter") return false;          // R7/R29
   return true;
 }
+// 30.11. (Lucas: „das macht sonst keinen Sinn"): das Stake-Paket stand mit +28 % drin — fast alles aus der Strähne, aus
+// der Regel S7 entstand (vorwärts +6 %). Jetzt muss es auch in der JÜNGEREN Hälfte der 30 Tage tragen: dort ≥ 10 Tipps,
+// Rendite über +5 % und mindestens 2 Punkte mehr Treffer als die Quote sagte. Beendete Versuche zählen nicht.
+const KA_BEENDET = ["ki","kiTop3"];
+// Arten, die aus einer Strähne zur Regel wurden: gezählt wird erst ab der Regel (vorwärts), sonst schönt die Strähne
+const KA_SEIT = {stakeTeam:"2026-11-16T14:00", profiEin:"2026-11-24T17:30", serieLang:"2026-11-24T12:55"};
 function klopftAn(alle){
   const ab = new Date(Date.now() - 30*864e5).toISOString().slice(0,16);
   const g = {};
   for(const z of alle){
-    if(z[0] < ab || !STAT_K[z[1]] || z[1].startsWith("public") || /Wdh$/.test(z[1]) || ["stakeWal","layGegen"].includes(z[1])) continue;
-    const k = `${z[1]}|${z[8]?"live":"vor"}|${stMarkt(z)}`; const x = (g[k] ||= {art:z[1], live:!!z[8], markt:stMarkt(z), z:[], ja:0});
-    x.z.push(z); if(pubErlaubt(z)) x.ja++;
+    if(z[0] < ab || !STAT_K[z[1]] || z[1].startsWith("public") || /Wdh$/.test(z[1]) || ["stakeWal","layGegen","polyEcht",...KA_BEENDET].includes(z[1])) continue;
+    if(KA_SEIT[z[1]] && z[0] < KA_SEIT[z[1]]) continue;
+    // 30.11.: getrennt nach „würde in den Public dürfen" — vorher entschied die Mehrheit, und „Stake vor Anpfiff" stand als
+    // „nicht im Public", weil die meisten Quoten außerhalb 1,50–3,00 lagen
+    const ok = pubErlaubt(z), k = `${z[1]}|${z[8]?"live":"vor"}|${stMarkt(z)}|${ok}`;
+    const x = (g[k] ||= {art:z[1], live:!!z[8], markt:stMarkt(z), z:[], ja:0, ok});
+    x.z.push(z); if(ok) x.ja++;
   }
   const S = Object.values(g).map(x=>{ const k = stKennz(x.z), r = x.z.filter(z=>z[2]!=null && !stVoid(z)).map(z=>z[2]);
       const mw = r.length ? r.reduce((a,b)=>a+b,0)/r.length : 0, sd = r.length>1 ? Math.sqrt(r.reduce((a,b)=>a+(b-mw)**2,0)/(r.length-1)) : 0;
-      return {...x, k, se: r.length ? 100*sd/Math.sqrt(r.length) : null, drin: x.ja >= x.z.length/2}; })
+      const mitte = new Date(Date.now() - 15*864e5).toISOString().slice(0,16), k2 = stKennz(x.z.filter(z=>z[0] >= mitte));
+      return {...x, k, k2, se: r.length ? 100*sd/Math.sqrt(r.length) : null, drin: x.ok}; })
     .filter(x=>x.k.n >= 20);
   const name = x => `${STAT_K[x.art][0]} · ${x.live?"live":"vor Anpfiff"} · ${x.markt}`;
-  const zeile = (x, ton) => `<div class="ka-z ${ton}"><span class="ka-n"><i style="background:${STAT_K[x.art][2]}"></i>${esc(name(x))}<small>${STAT_K[x.art][1]}${x.drin?" · im Public":" · nicht im Public"}</small></span>
+  const zeile = (x, ton) => `<div class="ka-z ${ton}"><span class="ka-n"><i style="background:${STAT_K[x.art][2]}"></i>${esc(name(x))}<small>${STAT_K[x.art][1]}${x.drin?" · im Public":["serie","zufluss","stake","wal","pserie"].includes(x.art)?" · außerhalb der Public-Regeln":" · nicht im Public"}${KA_SEIT[x.art]?" · gezählt ab der Regel":""}</small></span>
     <span>${x.k.n} Tipps<small>${dez(x.k.treffer,0)} % · Quote sagte ${dez(x.k.erwartet,0)} %</small></span>
-    <span style="color:${stFarbe(x.k.roi)}"><b>${stVz(x.k.roi)} %</b><small>± ${dez(x.se,0)}</small></span></div>`;
-  const klopft = S.filter(x=>!x.drin && x.k.roi>5 && x.k.treffer>x.k.erwartet).sort((a,b)=>(b.k.roi-b.se)-(a.k.roi-a.se)).slice(0,6);
+    <span style="color:${stFarbe(x.k.roi)}"><b>${stVz(x.k.roi)} %</b><small>± ${dez(x.se,0)}${x.k2.n?` · zuletzt ${stVz(x.k2.roi,0)} %`:""}</small></span></div>`;
+  const haelt = x => x.k2.n >= 10 && x.k2.roi > 5 && x.k2.treffer - x.k2.erwartet >= 2;
+  const klopft = S.filter(x=>!x.drin && x.k.roi>5 && x.k.treffer>x.k.erwartet && haelt(x)).sort((a,b)=>(b.k.roi-b.se)-(a.k.roi-a.se)).slice(0,6);
   const wackelt = S.filter(x=>x.drin && x.k.roi<-5).sort((a,b)=>a.k.roi-b.k.roi).slice(0,5);
   const traegt = S.filter(x=>x.drin && x.k.roi>=0).sort((a,b)=>b.k.roi-a.k.roi).slice(0,5);
   const block = (titel, sub, L, ton) => `<div class="ka-b"><div class="ka-t">${titel}<small>${sub}</small></div>${L.length?L.map(x=>zeile(x,ton)).join(""):`<div class="leer">gerade keine</div>`}</div>`;
-  return `<div class="panel c12"><div class="ph"><h3>Klopft an · wackelt</h3><span class="hint">letzte 30 Tage · ab 20 Tipps · ± = Spielraum der Rendite</span></div>
+  return `<div class="panel c12"><div class="ph"><h3>Klopft an · wackelt</h3><span class="hint">letzte 30 Tage · ab 20 Tipps · ± = Spielraum der Rendite · „zuletzt“ = die jüngeren 15 Tage — Klopft an muss auch dort tragen</span></div>
     <div class="ka">${block("🚪 Klopft an", "nicht im Public, läuft aber gut", klopft, "an")}
     ${block("⚠️ Wackelt", "im Public, läuft schlecht", wackelt, "wa")}
     ${block("✅ Trägt", "im Public und im Plus", traegt, "tr")}</div>

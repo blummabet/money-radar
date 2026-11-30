@@ -367,6 +367,14 @@ def _():
     assert P.sportart("bkcba-bj-sh-2026-11-27", {"bkcba": "Fußball"}) == "Fußball", "gelernte Fußball-Präfixe gewinnen"
 
 
+@pruefe("Klopft an: auf Stand R44, nach Public-Erlaubnis getrennt, muss auch zuletzt tragen, Regel-Arten erst ab Regel (30.11.)")
+def _():
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    for teil in ('if(art==="pserie" && (!z[8] || m!=="Sieg" || z[7])) return false;', 'if(art==="wal" && !((z[12]||0) >= 10000)) return false;',
+                 'if(art==="stake" && z[8]) return false;', "const haelt = x => x.k2.n >= 10", 'stakeTeam:"2026-11-16T14:00"', "drin: x.ok}"):
+        assert teil in html, teil
+
+
 @pruefe("Statistik: Zeitraum-Filter wird nicht vom Ladezeitpunkt überschrieben, Überblick zuerst (Lucas 30.11.)")
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
