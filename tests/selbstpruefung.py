@@ -738,10 +738,10 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
-@pruefe("Linien-Call ohne Lay-Quoten (Lucas 01.12. „Kürzen": Spanne ausgewertet, spart ~13k Credits/Tag)")
+@pruefe("Linien-Call ohne Lay-Quoten (Lucas 01.12. Kürzen: Spanne ausgewertet, spart ~13k Credits pro Tag)")
 def _():
     src = (Path(__file__).resolve().parent.parent / "pinnacle_konsens.py").read_text(encoding="utf-8")
-    url = src.split("def fetch_linien", 1)[1].split("try:", 1)[0]
+    url = src.split("def fetch_linien", 1)[1].split("url = (", 1)[1].split("try:", 1)[0]
     assert "h2h_lay" not in url and "smarkets" not in url and "bookmakers=pinnacle&" in url, "Lay-Abruf wieder drin"
 
 
