@@ -10,7 +10,8 @@ allem misst, ob wir den gebuchten Preis live wirklich bekommen.
 Regeln (Lucas 30.11.: $5, ≤ 2 % schlechter, kein Tageslimit — „wir haben ja eh einen Signal-Cap pro Tag"):
 * Nur Public-Tipps, die tatsächlich im Kanal waren und zu denen poly_schatten einen Polymarket-Markt fand.
 * Jeder solche Tipp, ohne Auswahl. Einsatz EINSATZ_USD.
-* Preisgrenze: höchstens 2 % schlechter als der Polymarket-Ask im Moment des Posts (Quote ≥ gemeldet ÷ 1,02).
+* Preisgrenze: höchstens toleranz schlechter als der Polymarket-Ask im Moment des Posts (Quote ≥ gemeldet ÷ (1+toleranz));
+  2 % bis 1.12., seit 1.12. 21:40 5 % (Lucas: „Hauptsache gespielt“), Wert in handel.json.
   Fill-and-kill: was zu diesem Preis nicht da ist, wird nicht gekauft (kein Hinterherlaufen); „ausgelassen" wird
   mitgeschrieben.
 * Stopp: Kontostand unter STOPP_USD → kein Kauf mehr (einmal Meldung).
@@ -197,8 +198,10 @@ def nachholen(c=None, buch_eintragen=None, melden=None):
     """Einträge „ausgelassen" mit Antwort „delayed" nachschlagen und, falls doch gefüllt, als Kauf nachtragen (inkl.
     polyEcht im Push-Buch). Läuft im Konto-Check (build.yml, halbstündlich) und vor jedem Kauf."""
     buch = _laden()
+    jetzt = datetime.now(timezone.utc)
+    jung = lambda e: (jetzt - datetime.fromisoformat(e["ts"])).total_seconds() < 3 * 3600  # noqa: E731
     offen = [e for e in buch if e.get("status") == "ausgelassen" and e.get("antwort") == "delayed" and e.get("orderId")
-             and not e.get("nachgeprueft")]
+             and (not e.get("nachgeprueft") or (str(e.get("orderStatus") or "").endswith("aktivitaet") and jung(e)))]
     if not offen:
         return 0
     c = c or _client()
@@ -211,7 +214,9 @@ def nachholen(c=None, buch_eintragen=None, melden=None):
                 continue
             f = (a[0], a[1], (f[2] if f else "") + "|aktivitaet")
         usd, anteile, st = f
-        e["nachgeprueft"], e["orderStatus"] = True, st
+        e["orderStatus"] = st
+        # „nichts gefunden" ist erst nach 3 h endgültig — die Aktivitätsliste hinkt nach
+        e["nachgeprueft"] = bool(usd > 0 and anteile > 0) or not jung(e)
         if usd > 0 and anteile > 0:
             _als_kauf(e, usd, anteile)
             e["nachgeholt"] = True
@@ -324,7 +329,9 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
                     f = (a[0], a[1], "aktivitaet") if a else f
                 if f:
                     usdc, anteile, e["orderStatus"] = f
-                    e["nachgeprueft"] = True
+                    # nur endgültig, wenn wirklich gefüllt — die Aktivitätsliste hinkt ein paar Minuten nach,
+                    # „nichts gefunden" direkt nach dem Kauf prüft der Konto-Check später noch einmal
+                    e["nachgeprueft"] = bool(usdc > 0 and anteile > 0)
             if usdc > 0 and anteile > 0:
                 _als_kauf(e, usdc, anteile)
             else:

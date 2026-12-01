@@ -1,7 +1,8 @@
 {
  "an": true,
  "einsatz": 5,
- "toleranz": 0.02,
+ "toleranz": 0.05,
  "stopp": 0,
- "_hinweis": "Lucas 30.11.: Public-Tipps automatisch mit $5 auf Polymarket (Test bis 100 Käufe). Läuft ab sofort; Statistik/Prüfung ECHT1 zählt ab 1.12. Keine Stoppgrenze (Lucas: sind 200 oben, weg ist weg) — Kauf nur, solange $5 da sind. Ausschalten: an auf false setzen."
+ "_hinweis": "Lucas 30.11.: Public-Tipps automatisch mit $5 auf Polymarket (Test bis 100 Käufe). Läuft ab sofort; Statistik/Prüfung ECHT1 zählt ab 1.12. Keine Stoppgrenze (Lucas: sind 200 oben, weg ist weg) — Kauf nur, solange $5 da sind. Ausschalten: an auf false setzen.",
+ "_toleranz": "Lucas 01.12. 19:09: „auf 5 % oder 10 % … Hauptsache gespielt“ — nach Barnet (21:28, nichts zu 0,62 bei Ask 0,61) auf 5 %."
 }
