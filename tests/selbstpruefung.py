@@ -758,8 +758,11 @@ def _():
 def _():
     import bilanz
     b = [{"art": "public", "heim": "Beijing Guoan", "gast": "Ratchaburi", "ts": "2026-12-01T12:35:59+00:00", "status": "offen", "r": None}]
+    b.append({"art": "polyEcht", "id": "acle-bjg-rat-2026-12-01", "spiel": "Beijing Guoan – Ratchaburi", "heim": "Beijing Guoan",
+              "gast": "Ratchaburi", "ts": "2026-12-01T12:35:59+00:00", "status": "offen", "r": None})
     bilanz.manuell_void(b)
     assert b[0].get("void") and b[0]["status"] == "nicht abrechenbar", b
+    assert not b[1].get("void"), "echter Kauf darf nicht void werden"
     src = (Path(__file__).resolve().parent.parent / "push.py").read_text(encoding="utf-8")
     assert 'for _x in (d.get("druck") or {}).get("spiele") or []:' in src and "sum(_st) > sum(_bf)" in src
 
