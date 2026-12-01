@@ -108,6 +108,82 @@ def _order_senden(c, tok, betrag, grenze):
         order_args=MarketOrderArgs(token_id=tok, amount=betrag, side=Side.BUY, price=grenze), order_type=OrderType.FAK)
 
 
+def _fill_holen(c, order_id, warten_s: float = 20.0):
+    """01.12. (Lucas: „wir kriegen fast keine Quote"): Live-Sportmärkte antworten auf eine Order mit status „delayed" —
+    sie wird ein paar Sekunden zurückgehalten und dann ausgeführt. makingAmount ist in der ersten Antwort 0, das Konto
+    war danach trotzdem $5 leichter. Darum die Order nachschlagen, bis sie entschieden ist.
+    → (usd, anteile, status) — (0, 0, status) wenn nichts gefüllt, None wenn noch offen/nicht lesbar."""
+    import time
+    ende = time.monotonic() + warten_s
+    while True:
+        try:
+            o = c.get_order(order_id) or {}
+        except Exception:  # noqa: BLE001
+            o = {}
+        st = str(o.get("status") or "").lower()
+        if st and st not in ("delayed", "live", "unmatched_delayed"):
+            anteile, usd = 0.0, 0.0
+            for tid in o.get("associate_trades") or []:
+                try:
+                    from py_clob_client_v2.clob_types import TradeParams
+                    for t in c.get_trades(TradeParams(id=tid), only_first_page=True) or []:
+                        if t.get("id") == tid:
+                            anteile += float(t.get("size") or 0)
+                            usd += float(t.get("size") or 0) * float(t.get("price") or 0)
+                except Exception:  # noqa: BLE001
+                    pass
+            if anteile <= 0:
+                anteile = float(o.get("size_matched") or 0)
+                usd = anteile * float(o.get("price") or 0)
+            return round(usd, 4), round(anteile, 4), st
+        if time.monotonic() >= ende:
+            return None
+        time.sleep(2)
+
+
+def _als_kauf(e, usd, anteile):
+    e.update({"status": "gekauft", "usd": round(usd, 4), "anteile": round(anteile, 4),
+              "preis": round(usd / anteile, 4), "quote": round(anteile / usd, 3)})
+    e.pop("fehler", None)
+
+
+def nachholen(c=None, buch_eintragen=None, melden=None):
+    """Einträge „ausgelassen" mit Antwort „delayed" nachschlagen und, falls doch gefüllt, als Kauf nachtragen (inkl.
+    polyEcht im Push-Buch). Läuft im Konto-Check (build.yml, halbstündlich) und vor jedem Kauf."""
+    buch = _laden()
+    offen = [e for e in buch if e.get("status") == "ausgelassen" and e.get("antwort") == "delayed" and e.get("orderId")
+             and not e.get("nachgeprueft")]
+    if not offen:
+        return 0
+    c = c or _client()
+    n = 0
+    for e in offen:
+        f = _fill_holen(c, e["orderId"], warten_s=0)
+        if f is None:
+            continue
+        usd, anteile, st = f
+        e["nachgeprueft"], e["orderStatus"] = True, st
+        if usd > 0 and anteile > 0:
+            _als_kauf(e, usd, anteile)
+            e["nachgeholt"] = True
+            n += 1
+            beleg = {"art": "polyEcht", "id": e["key"], "auswahl": e["label"], "quote": e["quote"], "usd": e["usd"],
+                     "anpfiff": e.get("anpfiff"), "spiel": e.get("spiel"), "liga": e.get("liga"),
+                     "faktor": round(e["quote"] * e["askSignal"], 4) if e.get("askSignal") else None}
+            if buch_eintragen:
+                buch_eintragen(beleg)
+            else:
+                import bilanz
+                b_ = bilanz.laden()
+                bilanz.eintragen(b_, beleg, datetime.fromisoformat(e["ts"]))
+                bilanz.schreiben(b_, datetime.now(timezone.utc))
+            if melden:
+                melden(f"💵 <b>Polymarket doch gekauft</b> (verzögert ausgeführt) · {e.get('spiel')}\n{e['label']} · "
+                       f"${e['usd']:.2f} @ {e['quote']:.2f}".replace(".", ","))
+    _schreiben(buch)
+    return n
+
+
 KONTO = BASIS / ".push_state" / "poly_konto.json"
 
 
@@ -129,7 +205,14 @@ def konto_merken(konto, jetzt=None):
 
 def konto_pruefen():
     """Für den Workflow: anmelden, Kontostand ins Log und merken (nie einen Schlüssel ausgeben)."""
-    k = kontostand(_client())
+    c = _client()
+    try:
+        n = nachholen(c)
+        if n:
+            print(f"Polymarket: {n} verzögerte Käufe nachgetragen")
+    except Exception as exc:  # noqa: BLE001
+        print("  poly_handel: nachholen", type(exc).__name__)
+    k = kontostand(c)
     konto_merken(k)
     print("Polymarket-Konto: " + (f"${k:.2f}" if k is not None else "nicht lesbar"))
 
@@ -185,9 +268,13 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
             anteile = float(r.get("takingAmount") or 0) if isinstance(r, dict) else 0.0
             e.update({"orderId": (r or {}).get("orderID"), "antwort": (r or {}).get("status"),
                       "fehler": (r or {}).get("errorMsg") or None})
+            if not (usdc > 0 and anteile > 0) and str((r or {}).get("status") or "").lower() == "delayed" and e.get("orderId"):
+                f = _fill_holen(c, e["orderId"])          # Live-Sport: Order kommt verzögert durch
+                if f:
+                    usdc, anteile, e["orderStatus"] = f
+                    e["nachgeprueft"] = True
             if usdc > 0 and anteile > 0:
-                e.update({"status": "gekauft", "usd": round(usdc, 4), "anteile": round(anteile, 4),
-                          "preis": round(usdc / anteile, 4), "quote": round(anteile / usdc, 3)})
+                _als_kauf(e, usdc, anteile)
             else:
                 e["status"] = "ausgelassen"
                 e["fehler"] = e.get("fehler") or "zum Grenzpreis nichts zu haben"

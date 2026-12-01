@@ -687,6 +687,22 @@ def _():
         konto[0] = 150.0
         antwort[0] = {"success": True, "orderID": "o2", "makingAmount": "0", "takingAmount": "0"}
         gleich(H.kaufen({**pp, "key": "y-2026-12-01"}, m, jetzt)["status"], "ausgelassen")
+        # 01.12.: Live-Sport antwortet „delayed" (makingAmount 0) — Order wird nachgeschlagen statt als ausgelassen gewertet
+        antwort[0] = {"success": True, "orderID": "o3", "status": "delayed", "makingAmount": "0", "takingAmount": "0"}
+        C.get_order = lambda self, oid: {"status": "MATCHED", "size_matched": "8", "price": "0.62", "associate_trades": ["t9"]}
+        C.get_trades = lambda self, p=None, only_first_page=False: [{"id": "t9", "size": "8.2", "price": "0.61"}]
+        e3 = H.kaufen({**pp, "key": "d-2026-12-01"}, m, jetzt)
+        gleich(e3["status"], "gekauft"); assert abs(e3["usd"] - 5.002) < 0.01 and abs(e3["quote"] - 1.639) < 0.01, e3
+        # alter Eintrag „ausgelassen/delayed" wird nachgetragen
+        b = json.loads(H.BUCH.read_text())
+        b.append({"ts": "2026-12-01T12:35:59+00:00", "key": "alt-2026-12-01", "label": "Beijing", "spiel": "B – R", "askSignal": 0.61,
+                  "orderId": "o0", "antwort": "delayed", "status": "ausgelassen", "fehler": "zum Grenzpreis nichts zu haben"})
+        H.BUCH.write_text(json.dumps(b))
+        nach = []
+        gleich(H.nachholen(C(), buch_eintragen=nach.append), 1)
+        x = [e for e in json.loads(H.BUCH.read_text()) if e.get("key") == "alt-2026-12-01"][0]
+        assert x["status"] == "gekauft" and x["nachgeholt"] and nach and nach[0]["art"] == "polyEcht", x
+        gleich(H.nachholen(C(), buch_eintragen=nach.append), 0)
         os.environ["POLY_HANDEL"] = "aus"
         assert H.kaufen({**pp, "key": "z-2026-12-01"}, m, jetzt) is None, "Notaus über Umgebung"
     finally:
