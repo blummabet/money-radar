@@ -118,7 +118,8 @@ def _fill_holen(c, order_id, warten_s: float = 20.0):
     while True:
         try:
             o = c.get_order(order_id) or {}
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            print("  poly_handel: get_order", type(exc).__name__)
             o = {}
         st = str(o.get("status") or "").lower()
         if st and st not in ("delayed", "live", "unmatched_delayed"):
@@ -141,6 +142,30 @@ def _fill_holen(c, order_id, warten_s: float = 20.0):
         time.sleep(2)
 
 
+def _aktivitaet(token, ab_iso, minuten=15):
+    """Rückfallweg (01.12.: get_order lieferte nichts): die öffentliche Aktivitätsliste des eigenen Kontos
+    (data-api, type TRADE) — Käufe dieses Tokens bis `minuten` nach dem Versuch. Adresse nur aus der Umgebung, nie loggen.
+    → (usd, anteile) oder None."""
+    adr = os.environ.get("POLY_FUNDER_ADDRESS", "").strip()
+    if not adr or not token:
+        return None
+    url = "https://data-api.polymarket.com/activity?" + urllib.parse.urlencode({"user": adr, "type": "TRADE", "limit": 200})
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "money-radar"}), timeout=20) as r:
+            akt = json.loads(r.read())
+    except Exception as exc:  # noqa: BLE001
+        print("  poly_handel: Aktivität", type(exc).__name__)
+        return None
+    t0 = datetime.fromisoformat(ab_iso).timestamp()
+    usd = anteile = 0.0
+    for a in akt or []:
+        ts = float(a.get("timestamp") or 0)
+        if str(a.get("asset")) == str(token) and str(a.get("side") or "").upper() == "BUY" and t0 - 60 <= ts <= t0 + minuten * 60:
+            anteile += float(a.get("size") or 0)
+            usd += float(a.get("usdcSize") or (float(a.get("size") or 0) * float(a.get("price") or 0)))
+    return (round(usd, 4), round(anteile, 4)) if anteile > 0 else (0.0, 0.0)
+
+
 def _als_kauf(e, usd, anteile):
     e.update({"status": "gekauft", "usd": round(usd, 4), "anteile": round(anteile, 4),
               "preis": round(usd / anteile, 4), "quote": round(anteile / usd, 3)})
@@ -159,8 +184,11 @@ def nachholen(c=None, buch_eintragen=None, melden=None):
     n = 0
     for e in offen:
         f = _fill_holen(c, e["orderId"], warten_s=0)
-        if f is None:
-            continue
+        if f is None or not f[1]:
+            a = _aktivitaet(e.get("token"), e["ts"])
+            if a is None:
+                continue
+            f = (a[0], a[1], (f[2] if f else "") + "|aktivitaet")
         usd, anteile, st = f
         e["nachgeprueft"], e["orderStatus"] = True, st
         if usd > 0 and anteile > 0:
@@ -270,6 +298,9 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
                       "fehler": (r or {}).get("errorMsg") or None})
             if not (usdc > 0 and anteile > 0) and str((r or {}).get("status") or "").lower() == "delayed" and e.get("orderId"):
                 f = _fill_holen(c, e["orderId"])          # Live-Sport: Order kommt verzögert durch
+                if not f or not f[1]:
+                    a = _aktivitaet(tok, e["ts"])
+                    f = (a[0], a[1], "aktivitaet") if a else f
                 if f:
                     usdc, anteile, e["orderStatus"] = f
                     e["nachgeprueft"] = True
