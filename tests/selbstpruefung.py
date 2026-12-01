@@ -763,6 +763,9 @@ def _():
     bilanz.manuell_void(b)
     assert b[0].get("void") and b[0]["status"] == "nicht abrechenbar", b
     assert not b[1].get("void"), "echter Kauf darf nicht void werden"
+    b[1].update({"status": "nicht abrechenbar", "void": True, "voidManuell": True, "voidGrund": "Tor fiel vor dem Push (Betfair-Stand veraltet)"})
+    bilanz.manuell_void(b)
+    assert b[1]["status"] == "offen" and not b[1]["void"], "schon gesetztes Void beim echten Kauf nicht zurückgenommen"
     src = (Path(__file__).resolve().parent.parent / "push.py").read_text(encoding="utf-8")
     assert 'for _x in (d.get("druck") or {}).get("spiele") or []:' in src and "sum(_st) > sum(_bf)" in src
 

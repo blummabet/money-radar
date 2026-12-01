@@ -625,10 +625,14 @@ def manuell_void(buch):
     for b in buch:
         t = _ts(b.get("ts"))
         for mid, von, bis, grund, *arten in VOID_MANUELL:
-            if arten and b.get("art") not in arten[0]:
-                continue
             treffer = (str(b.get("id")) == mid or f"{b.get('heim')} – {b.get('gast')}" == mid
                        or (len(mid) > 12 and mid in f"{b.get('titel') or ''} {b.get('spiel') or ''} {b.get('heim') or ''}"))
+            if arten and b.get("art") not in arten[0]:
+                # 01.12.: Art nachträglich ausgenommen (echter Kauf) → ein schon gesetztes Void zurücknehmen
+                if treffer and b.get("voidManuell") and b.get("voidGrund") == grund:
+                    b["status"], b["void"], b["voidManuell"] = "offen", False, False
+                    b.pop("voidGrund", None)
+                continue
             if treffer and t and _ts(von) <= t <= _ts(bis) and not b.get("voidManuell"):
                 b["status"], b["void"], b["voidManuell"], b["voidGrund"] = "nicht abrechenbar", True, True, grund
                 b["win"], b["r"] = None, None
