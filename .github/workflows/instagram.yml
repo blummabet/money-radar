@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: 'morgen, abend, wal, woche_test, x_bilder, x_test, monat oder monat_test'
+        description: 'morgen, abend, wal, woche_test, x_bilder, x_test, monat, monat_test oder monat_ig'
         default: 'morgen'
       trocken:
         description: 'nur Bild bauen, nicht posten'
@@ -27,7 +27,7 @@ on:
         type: boolean
         default: false
       text:
-        description: 'nur monat/monat_test: der Text nach dem Bild (HTML)'
+        description: 'nur monat/monat_test/monat_ig: der Text nach dem Bild (HTML)'
         default: ''
       woche_ab:
         description: 'nur woche_test: so tun, als wäre es dieser Montag (z. B. 2026-11-09T09:00)'

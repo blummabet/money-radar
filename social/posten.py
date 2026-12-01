@@ -486,6 +486,32 @@ def main(modus):
             W = datetime.fromisoformat(os.environ["WOCHE_AB"]).replace(tzinfo=WIEN)
         woche_posten(gepostet, os.environ.get("TELEGRAM_TEST_CHAT_ID", "").strip(), nur_tg=True)
         return 0
+    if modus == "monat_ig":
+        # Lucas 01.12. 09:44: derselbe Monatsrückblick auf Instagram — Feed-Post mit Text (MONAT_TEXT, ohne HTML) + Story
+        vor = (W.replace(day=1) - timedelta(days=1))
+        d = statistik()
+        F = d["felder"]
+        sig = [{"zeit": r["zeit"], "spiel": r["titel"], "auswahl": r["auswahl"], "quote": r["quote"], "r": r["r"], "w": r["w"],
+                "live": r.get("live")} for r in (dict(zip(F, z)) for z in d["zeilen"] if z[1] == "public")
+               if (lambda t: (t.year, t.month) == (vor.year, vor.month))(datetime.fromisoformat(r["zeit"] + "+00:00").astimezone(WIEN))]
+        html_m = grafik.monat(vor.year, vor.month, sig)
+        text = re.sub(r"<[^>]+>", "", os.environ.get("MONAT_TEXT", "")).strip()
+        text = (text + "\n\nDie Signale kommen live im Telegram-Kanal: t.me/c0c0bet (Link in Bio)\n\n"
+                "18+ · Keine Wettempfehlung · Glücksspiel kann süchtig machen.\n\n" + TAGS)
+        k_feed, k_story = f"monatIg|{vor:%Y-%m}", f"monatStory|{vor:%Y-%m}"
+        erz = os.environ.get("ERZWINGEN")
+        if not gepostet.get(k_feed) or erz:
+            _veroeffentlichen(gepostet, k_feed, html_m, text)
+        else:
+            print("Monat schon im Feed:", gepostet[k_feed])
+        if not gepostet.get(k_story) or erz:
+            roh = ARBEIT.parent / "monat-feed.jpg"
+            roh.parent.mkdir(parents=True, exist_ok=True)
+            grafik.rendern(html_m, roh)
+            _veroeffentlichen(gepostet, k_story, grafik.story_huelle(roh), "", story=True)
+        else:
+            print("Monat schon in der Story:", gepostet[k_story])
+        return 0
     if modus in ("monat", "monat_test"):
         # Lucas 01.12. 09:39: Monatsrückblick in den Public-Kanal — erst das Bild, danach der Text (MONAT_TEXT, von Lucas
         # freigegeben). monat_test → Testkanal. Je Monat und Kanal nur einmal.
