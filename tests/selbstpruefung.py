@@ -738,6 +738,16 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Wächter Wallet-Wertung: ruhige Nacht ohne Auflösungen ist kein Alarm (Fehlalarm 01.12.)")
+def _():
+    import push
+    j = push.JETZT
+    g = lambda e: [{"ts": (j - timedelta(minutes=5 * i)).isoformat(), "entschieden": e if i % 10 == 0 else 0, "gewertet": 0} for i in range(80)]  # noqa: E731
+    assert "pmWertung" not in push.inhalt_pruefen({"polyGesund": g(0) + []}), "Nacht ohne Auflösungen darf nicht alarmieren"
+    assert "pmWertung" not in push.inhalt_pruefen({"polyGesund": g(1)})
+    assert "pmWertung" in push.inhalt_pruefen({"polyGesund": g(2)}), "16 Auflösungen ohne Wertung muss alarmieren"
+
+
 @pruefe("Wächter Live-Statistik: Ligen ohne API-Statistik lösen keinen Alarm aus")
 def _():
     import push

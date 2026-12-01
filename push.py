@@ -2479,9 +2479,13 @@ def inhalt_pruefen(d):
     h12 = letzte(12)
     if len(h12) >= 30 and sum(x.get("faellig", 0) for x in h12) >= 100 and sum(x.get("entschieden", 0) for x in h12) == 0:
         aus["pmAufl"] = ("Polymarket-Auflösung", "12 h lang kein Spiel aufgelöst, obwohl welche fällig sind — die Wallet-Wertung steht")
+    # 01.12. (Fehlalarm 08:19): die Seite bekommt nur die letzten 80 Läufe (≈ 6½ h), nicht 24 h — nachts wurden darin
+    # 2 Spiele aufgelöst, beide ohne Wal-Position. Alarm nur noch, wenn genug Spiele aufgelöst wurden und trotzdem
+    # keine Wette gewertet wurde; das ist der eigentliche Fehler (14.11.).
     h24 = letzte(24)
-    if len(h24) >= 60 and sum(x.get("gewertet", 0) for x in h24) == 0:
-        aus["pmWertung"] = ("Polymarket-Wallet-Wertung", "24 h keine einzige Wette gewertet — die Rangliste bekommt keine Daten")
+    aufg = sum(x.get("entschieden", 0) for x in h24)
+    if len(h24) >= 60 and aufg >= 10 and sum(x.get("gewertet", 0) for x in h24) == 0:
+        aus["pmWertung"] = ("Polymarket-Wallet-Wertung", f"{aufg} Spiele aufgelöst, aber keine einzige Wette gewertet — die Rangliste bekommt keine Daten")
     if g and g[-1].get("verfallen", 0) >= 50:
         aus["pmVerfall"] = ("Polymarket-Positionen", f"{g[-1]['verfallen']} Positionen ohne Ergebnis verworfen — sie fehlen in der Wertung")
     h3 = letzte(3)
