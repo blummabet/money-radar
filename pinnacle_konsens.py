@@ -1728,8 +1728,11 @@ def parse_linien(ev):
 def fetch_linien(sport_key):
     if not ODDS_KEY:
         return []
-    # 17.11.: dazu die Lay-Quoten der Betfair-Börse (h2h_lay) — 3 Märkte × 1 „Region" (≤ 10 Bücher) = 3 Credits
-    url = ("%s/sports/%s/odds?apiKey=%s&bookmakers=pinnacle,betfair_ex_uk,betfair_ex_eu,smarkets,matchbook&markets=spreads,totals,h2h_lay"
+    # 17.11.: dazu die Lay-Quoten der Betfair-Börse (h2h_lay) — 3 Märkte × 1 „Region" (≤ 10 Bücher) = 3 Credits.
+    # 01.12. (Lucas „Kürzen"): Back/Lay-Spanne nach zwei Wochen ausgewertet — vor Anpfiff Rauschen (Muster drehte sich),
+    # live je Quotenbereich in Gegenrichtung. h2h_lay und Smarkets/Matchbook raus, spart ~13k Credits am Tag.
+    # Folge: Feld sp in der Statistik bleibt leer, der Hinweis „Dünner Markt" im Push entfällt.
+    url = ("%s/sports/%s/odds?apiKey=%s&bookmakers=pinnacle&markets=spreads,totals"
            "&oddsFormat=decimal&dateFormat=iso" % (ODDS_BASE, sport_key, ODDS_KEY))
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "cocobet-consensus"})
