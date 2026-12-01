@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -143,27 +144,47 @@ def _fill_holen(c, order_id, warten_s: float = 20.0):
 
 
 def _aktivitaet(token, ab_iso, minuten=15):
-    """Rückfallweg (01.12.: get_order lieferte nichts): die öffentliche Aktivitätsliste des eigenen Kontos
-    (data-api, type TRADE) — Käufe dieses Tokens bis `minuten` nach dem Versuch. Adresse nur aus der Umgebung, nie loggen.
-    → (usd, anteile) oder None."""
+    """Rückfallweg (01.12.: get_order lieferte nichts): Data API v2 des eigenen Kontos — erst „trades" (Käufe dieses
+    Tokens bis `minuten` nach dem Versuch), sonst „positions" (Menge + Einstandswert; wir kaufen je Token nur einmal).
+    v1 (/activity) ist seit 02.11. abgeschaltet. Adresse nur aus der Umgebung, nie loggen. → (usd, anteile) oder None."""
+    import gzip
+    import poly_v2
     adr = os.environ.get("POLY_FUNDER_ADDRESS", "").strip()
+
+    def _get(u):                                  # eigener Abruf: die URL enthält die Adresse — nie loggen
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": "Geldradar/1.0", "Accept": "application/json",
+                                                     "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                raw = r.read()
+                return json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+        except urllib.error.HTTPError as exc:
+            print("  poly_handel: Data API HTTP", exc.code)
+        except Exception as exc:  # noqa: BLE001
+            print("  poly_handel: Data API", type(exc).__name__)
+        return None
     if not adr or not token:
         return None
-    url = "https://data-api.polymarket.com/activity?" + urllib.parse.urlencode({"user": adr, "type": "TRADE", "limit": 200})
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "money-radar"}), timeout=20) as r:
-            akt = json.loads(r.read())
-    except Exception as exc:  # noqa: BLE001
-        print("  poly_handel: Aktivität", type(exc).__name__)
-        return None
     t0 = datetime.fromisoformat(ab_iso).timestamp()
-    usd = anteile = 0.0
-    for a in akt or []:
-        ts = float(a.get("timestamp") or 0)
-        if str(a.get("asset")) == str(token) and str(a.get("side") or "").upper() == "BUY" and t0 - 60 <= ts <= t0 + minuten * 60:
-            anteile += float(a.get("size") or 0)
-            usd += float(a.get("usdcSize") or (float(a.get("size") or 0) * float(a.get("price") or 0)))
-    return (round(usd, 4), round(anteile, 4)) if anteile > 0 else (0.0, 0.0)
+    tr = poly_v2.seiten(_get, "trades", 2, user=adr, limit=200)
+    if tr:
+        usd = anteile = 0.0
+        for a in tr:
+            ts = float(a.get("timestamp") or 0)
+            ts = ts / 1000 if ts > 1e12 else ts
+            if str(a.get("asset")) == str(token) and str(a.get("side") or "").upper() == "BUY" and t0 - 60 <= ts <= t0 + minuten * 60:
+                anteile += float(a.get("size") or 0)
+                usd += float(a.get("size") or 0) * float(a.get("price") or 0)
+        if anteile > 0:
+            return round(usd, 4), round(anteile, 4)
+    pos = poly_v2.seiten(_get, "positions", 2, user=adr, limit=500)
+    if pos is None and tr is None:
+        print("  poly_handel: Aktivität nicht lesbar")
+        return None
+    for p_ in pos or []:
+        if str(p_.get("asset")) == str(token) and float(p_.get("size") or 0) > 0:
+            return round(float(p_.get("initialValue") or 0), 4), round(float(p_.get("size") or 0), 4)
+    return (0.0, 0.0) if tr is not None else None
 
 
 def _als_kauf(e, usd, anteile):
