@@ -2933,6 +2933,17 @@ def main() -> int:
         try:                         # Public-Regel 4: zu den Terminen den besten Kandidaten aus dem Topf
             _jetzt_live = {public._norm(f"{x.get('heim')} – {x.get('gast')}"): (x.get("live") or {}).get("stand")
                            for x in (d.get("radar") or {}).get("spiele") or [] if x.get("live")}
+            # 01.12. (Lucas: Beijing Guoan – Ratchaburi „muss void sein, war 0:1 bevor Pick in public kam"): Betfair stand
+            # noch auf 18' 0:0, die API-Football-Statistik (Druck) im selben Lauf schon auf 21' 0:1. Hat die Statistik mehr
+            # Tore als Betfair, gilt ihr Stand — dann greift Regel 9 (Tor seit dem Signal) und der Kandidat bleibt draußen.
+            for _x in (d.get("druck") or {}).get("spiele") or []:
+                _st = _x.get("stand")
+                if not (isinstance(_st, (list, tuple)) and len(_st) == 2):
+                    continue
+                _k = public._norm(f"{_x.get('heim')} – {_x.get('gast')}")
+                _bf = _jetzt_live.get(_k)
+                if _k in _jetzt_live and (not _bf or sum(_st) > sum(_bf)):
+                    _jetzt_live[_k] = list(_st)
             # 27.11.: Kandidaten aus abgesagten Spielen raus, bevor gewählt wird
             _ab = set()
             for _s in (d.get("radar") or {}).get("spiele") or []:

@@ -738,6 +738,16 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Public live: Druck-Stand mit mehr Toren schlägt veralteten Betfair-Stand (Beijing Guoan 01.12. void)")
+def _():
+    import bilanz
+    b = [{"art": "public", "heim": "Beijing Guoan", "gast": "Ratchaburi", "ts": "2026-12-01T12:35:59+00:00", "status": "offen", "r": None}]
+    bilanz.manuell_void(b)
+    assert b[0].get("void") and b[0]["status"] == "nicht abrechenbar", b
+    src = (Path(__file__).resolve().parent.parent / "push.py").read_text(encoding="utf-8")
+    assert 'for _x in (d.get("druck") or {}).get("spiele") or []:' in src and "sum(_st) > sum(_bf)" in src
+
+
 @pruefe("Linien-Call ohne Lay-Quoten (Lucas 01.12. Kürzen: Spanne ausgewertet, spart ~13k Credits pro Tag)")
 def _():
     src = (Path(__file__).resolve().parent.parent / "pinnacle_konsens.py").read_text(encoding="utf-8")

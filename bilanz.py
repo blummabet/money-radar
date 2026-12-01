@@ -613,6 +613,9 @@ VOID_MANUELL = [
     ("Germany U19 – Sweden U19", "2026-11-12T14:24:00+00:00", "2026-11-12T14:36:00+00:00", "Tor fiel vor dem Push"),
     # 19.11. Corinthians – Botafogo, Public „26' 0:0" Corinthians @ 1,59 — das 1:0 fiel genau beim Push (Lucas: „bitte auf void")
     ("Corinthians – Botafogo FR", "2026-11-19T00:30:00+00:00", "2026-11-19T01:30:00+00:00", "Tor fiel beim Push", {"publicErg", "top3p", "public"}),
+    # 01.12. Beijing Guoan – Ratchaburi, Public 13:35 „18' 0:0" Beijing @ 1,62 — es stand schon 0:1, Betfair-Stand und
+    # -Quote waren veraltet (Lucas: „muss void sein"). Alle Arten: die 1,62 gab es nach dem 0:1 nicht mehr.
+    ("Beijing Guoan – Ratchaburi", "2026-12-01T12:30:00+00:00", "2026-12-01T12:45:00+00:00", "Tor fiel vor dem Push (Betfair-Stand veraltet)"),
 ]
 
 
