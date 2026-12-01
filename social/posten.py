@@ -486,6 +486,38 @@ def main(modus):
             W = datetime.fromisoformat(os.environ["WOCHE_AB"]).replace(tzinfo=WIEN)
         woche_posten(gepostet, os.environ.get("TELEGRAM_TEST_CHAT_ID", "").strip(), nur_tg=True)
         return 0
+    if modus in ("monat", "monat_test"):
+        # Lucas 01.12. 09:39: Monatsrückblick in den Public-Kanal — erst das Bild, danach der Text (MONAT_TEXT, von Lucas
+        # freigegeben). monat_test → Testkanal. Je Monat und Kanal nur einmal.
+        vor = (W.replace(day=1) - timedelta(days=1))
+        d = statistik()
+        F = d["felder"]
+        rows = [dict(zip(F, z)) for z in d["zeilen"] if z[1] == "public"]
+        sig = [{"zeit": r["zeit"], "spiel": r["titel"], "auswahl": r["auswahl"], "quote": r["quote"], "r": r["r"], "w": r["w"],
+                "live": r.get("live")} for r in rows
+               if (lambda t: (t.year, t.month) == (vor.year, vor.month))(datetime.fromisoformat(r["zeit"] + "+00:00").astimezone(WIEN))]
+        bild = ARBEIT / f"monat-{vor:%Y%m}.jpg"
+        bild.parent.mkdir(parents=True, exist_ok=True)
+        grafik.rendern(grafik.monat(vor.year, vor.month, sig), bild)
+        chat = os.environ.get("TELEGRAM_TEST_CHAT_ID" if modus == "monat_test" else "PUBLIC_CHAT_ID", "").strip()
+        text = os.environ.get("MONAT_TEXT", "").strip()
+        schl = f"monatTg|{vor:%Y-%m}|{chat}"
+        if gepostet.get(schl) and not os.environ.get("ERZWINGEN"):
+            print("Monat schon im Kanal:", gepostet[schl])
+            return 0
+        if os.environ.get("TROCKEN"):
+            print(f"TROCKEN — Monat {vor:%Y-%m}: {len(sig)} Signale, Text {len(text)} Zeichen")
+            return 0
+        if not telegram_foto(bild, "", chat):
+            return 1
+        if text:
+            tok = os.environ.get("TELEGRAM_TOKEN", "").strip()
+            body = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"}).encode()
+            with urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", body, timeout=20) as r:
+                print("Text:", "gesendet" if json.loads(r.read()).get("ok") else "nicht ok")
+        gepostet[schl] = {"zeit": W.isoformat()}
+        bilder_sichern(gepostet)
+        return 0
     if modus == "reddit":                       # nur der Reddit-Text, ohne Instagram
         reddit_senden(gepostet)
         return 0

@@ -400,6 +400,89 @@ def woche(montag: datetime, signale: list[dict]) -> str:
     return _html(body, css)
 
 
+def monat(jahr: int, mon: int, signale: list[dict]) -> str:
+    """Lucas 01.12.: Monatsrückblick (Telegram-Public + Instagram). signale: [{zeit (UTC ISO), spiel, auswahl, quote, r, w, live}]
+    — nur die gesendeten Public-Signale des Monats. Kurve = Einheiten aufsummiert je Wiener Kalendertag.
+    Höchste getroffene Quoten ohne „Über 0,5" (live spät im Spiel — sieht nach Spielstand aus, nicht nach Treffer)."""
+    import calendar
+    ab = [s for s in signale if s.get("r") is not None and not (s["r"] == 0 and s.get("w") != 1)]
+    n = len(ab)
+    gew = sum(1 for s in ab if s.get("w") == 1)
+    ein = sum(s["r"] for s in ab)
+    erw = sum(1 / s["quote"] for s in ab if s.get("quote")) / max(1, n)
+    tage = calendar.monthrange(jahr, mon)[1]
+    je = [0.0] * tage
+    for s in ab:
+        t = datetime.fromisoformat(str(s["zeit"]) + ("" if "+" in str(s["zeit"]) else "+00:00")).astimezone(WIEN)
+        if t.year == jahr and t.month == mon:
+            je[t.day - 1] += s["r"]
+    kum, c = [], 0.0
+    for x in je:
+        c += x
+        kum.append(c)
+    B, H, pl, pr, pt, pb = 892, 400, 70, 20, 30, 44
+    lo, hi = min(0.0, min(kum)) - 2, max(0.0, max(kum)) + 3
+    X = lambda i: pl + i * (B - pl - pr) / max(1, tage - 1)  # noqa: E731
+    Y = lambda v: pt + (hi - v) * (H - pt - pb) / (hi - lo)  # noqa: E731
+    pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(kum))
+    flaeche = f"{X(0):.1f},{Y(0):.1f} {pts} {X(tage - 1):.1f},{Y(0):.1f}"
+    schritt = 5 if hi - lo <= 40 else 10
+    stufen = [v for v in range(int(lo // schritt) * schritt, int(hi) + 1, schritt) if lo <= v <= hi]
+    gitter = "".join(f"<line x1='{pl}' x2='{B - pr}' y1='{Y(v):.1f}' y2='{Y(v):.1f}' stroke='#EDEFF2' stroke-width='2'/>"
+                     f"<text x='{pl - 14}' y='{Y(v) + 8:.1f}' text-anchor='end' font-size='22' fill='#5E6672'>{'+' if v > 0 else ''}{v}</text>"
+                     for v in stufen)
+    xl = "".join(f"<text x='{X(i - 1):.1f}' y='{H - 10}' text-anchor='middle' font-size='22' fill='#5E6672'>{i}.</text>"
+                 for i in (1, 8, 15, 22, tage))
+    gipfel = max(range(tage), key=lambda i: kum[i])
+    vor = max(range(tage), key=lambda i: kum[i] if i < gipfel or gipfel == tage - 1 else -1e9)
+    tief = min(range(vor, tage), key=lambda i: kum[i])
+    farbe = "#0F7A47" if ein >= 0 else "#C0392B"
+    marke = f"<circle cx='{X(tage - 1):.1f}' cy='{Y(kum[-1]):.1f}' r='11' fill='{farbe}' stroke='#fff' stroke-width='4'/>"
+    if kum[tief] < kum[vor] - 3:
+        marke += (f"<circle cx='{X(tief):.1f}' cy='{Y(kum[tief]):.1f}' r='8' fill='#C0392B' stroke='#fff' stroke-width='3'/>"
+                  f"<text x='{X(tief):.1f}' y='{Y(kum[tief]) + 38:.1f}' text-anchor='middle' font-size='21' fill='#C0392B' font-weight='600'>Tief {tief + 1}.{mon}.</text>")
+    svg = (f"<svg viewBox='0 0 {B} {H}' width='{B}' height='{H}' font-family='Inter'>{gitter}"
+           f"<line x1='{pl}' x2='{B - pr}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='#0B0B0B' stroke-width='3'/>"
+           f"<polygon points='{flaeche}' fill='{farbe}' fill-opacity='.10'/>"
+           f"<polyline points='{pts}' fill='none' stroke='{farbe}' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'/>{marke}{xl}</svg>")
+    tr = sorted((s for s in ab if s.get("w") == 1 and not str(s.get("auswahl") or "").lower().startswith(("over 0.5", "über 0,5"))),
+                key=lambda s: -(s.get("quote") or 0))[:4]
+    hl = "".join(f"<div class='h'><b>{e(auswahl_de(s.get('auswahl'), s.get('spiel')))}</b>"
+                 f"<small>{e(str(s.get('spiel') or '').replace(' - ', ' – '))}{' · live' if s.get('live') else ''}</small>"
+                 f"<span>{q2(s['quote'])}</span></div>" for s in tr)
+    vz = "+" if ein > 0 else "−" if ein < 0 else "±"
+    yld = str(round(100 * abs(ein) / max(1, n), 1)).replace(".", ",")
+    name = MONATE[mon - 1]
+    body = (f"<div class='seite'>{_kopf(f'Der {name} im Kanal', f'1. bis {tage}. {name} {jahr}')}"
+            f"<div class='gross'><div class='ein {'plus' if ein >= 0 else 'minus'}'>{vz}{str(round(abs(ein), 1)).replace('.', ',')}</div>"
+            f"<div class='el'>Einheiten<br>bei {n} Signalen</div></div>"
+            f"<div class='kacheln'><div class='k'><b>{gew}<i>–</i>{n - gew}</b><span>getroffen – daneben</span></div>"
+            f"<div class='k'><b class='{'gp' if ein >= 0 else 'gm'}'>{vz}{yld} %</b><span>Yield je Einsatz</span></div>"
+            f"<div class='k'><b>{round(100 * gew / max(1, n))} %</b><span>Treffer · erwartet {round(100 * erw)} %</span></div></div>"
+            f"<div class='karte'><div class='kt'>Verlauf über den Monat, in Einheiten</div>{svg}</div>"
+            + (f"<div class='hls'><div class='ht'>Höchste Quoten getroffen</div>{hl}</div>" if hl else "")
+            + f"{FUSS}</div>")
+    css = """
+.gross{display:flex;align-items:flex-end;gap:28px;margin:34px 0 24px}
+.ein{font-family:'Barlow Condensed';font-weight:800;font-size:200px;line-height:.78;letter-spacing:-3px}
+.ein.plus{color:var(--gewinn)}.ein.minus{color:var(--verlust)}
+.el{font-size:30px;color:var(--grau);line-height:1.3;padding-bottom:8px;font-weight:500}
+.kacheln{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.k{background:var(--karte);border-radius:24px;padding:20px 26px}
+.k b{display:block;font-family:'Barlow Condensed';font-weight:700;font-size:60px;line-height:1}
+.k b i{font-style:normal;color:var(--hell);margin:0 4px}.k b.gp{color:var(--gewinn)}.k b.gm{color:var(--verlust)}
+.k span{font-size:21px;color:var(--grau)}
+.karte{background:var(--karte);border-radius:28px;padding:22px 30px 10px;margin-top:16px}
+.kt{font-size:22px;color:var(--grau);font-weight:600;margin-bottom:4px}
+.hls{background:var(--tinte);color:#fff;border-radius:24px;padding:16px 28px 8px;margin:16px 0 22px}
+.ht{font-size:21px;color:#B9BEC5;margin-bottom:2px}
+.h{display:flex;align-items:baseline;gap:14px;height:44px;white-space:nowrap;overflow:hidden}
+.h b{font-size:26px;font-weight:600}.h small{font-size:20px;color:#B9BEC5;overflow:hidden;text-overflow:ellipsis}
+.h span{margin-left:auto;font-family:'Barlow Condensed';font-weight:800;font-size:38px;color:var(--gelb)}
+"""
+    return _html(body, css)
+
+
 def rendern(html_text: str, ziel: Path, hoehe: int = 1350, breite: int = 1080, schaerfe: int = 1):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:

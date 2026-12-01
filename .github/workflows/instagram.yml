@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: 'morgen, abend, wal, woche_test, x_bilder oder x_test'
+        description: 'morgen, abend, wal, woche_test, x_bilder, x_test, monat oder monat_test'
         default: 'morgen'
       trocken:
         description: 'nur Bild bauen, nicht posten'
@@ -26,6 +26,9 @@ on:
         description: 'auch wenn heute schon gepostet'
         type: boolean
         default: false
+      text:
+        description: 'nur monat/monat_test: der Text nach dem Bild (HTML)'
+        default: ''
       woche_ab:
         description: 'nur woche_test: so tun, als wäre es dieser Montag (z. B. 2026-11-09T09:00)'
         default: ''
@@ -59,6 +62,7 @@ jobs:
           TELEGRAM_TEST_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID }}
           PUBLIC_CHAT_ID: "-1003819239615"
           WOCHE_AB: ${{ inputs.woche_ab }}
+          MONAT_TEXT: ${{ inputs.text }}
           GH_TOKEN: ${{ github.token }}
           X_LIVE: ${{ vars.X_LIVE }}
           X_API_KEY: ${{ secrets.X_API_KEY }}

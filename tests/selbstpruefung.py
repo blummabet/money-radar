@@ -738,6 +738,18 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Monatsrückblick: Summe, Yield, Höchste Quoten ohne Über 0,5 (Lucas 01.12.)")
+def _():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "social"))
+    import grafik
+    sig = [{"zeit": "2026-11-03T18:00", "spiel": "A – B", "auswahl": "A", "quote": 2.5, "r": 1.5, "w": 1, "live": True},
+           {"zeit": "2026-11-04T18:00", "spiel": "C – D", "auswahl": "Over 0.5 Goals", "quote": 2.9, "r": 1.9, "w": 1, "live": True},
+           {"zeit": "2026-11-05T18:00", "spiel": "E – F", "auswahl": "E", "quote": 1.8, "r": -1, "w": 0},
+           {"zeit": "2026-11-06T18:00", "spiel": "G – H", "auswahl": "G", "quote": 1.8, "r": None, "w": None}]
+    h = grafik.monat(2026, 11, sig)
+    assert "Der November im Kanal" in h and "+2,4" in h and "bei 3 Signalen" in h and "2,50" in h and "2,90" not in h, "Monatsgrafik falsch"
+
+
 @pruefe("Wächter Wallet-Wertung: ruhige Nacht ohne Auflösungen ist kein Alarm (Fehlalarm 01.12.)")
 def _():
     import push
