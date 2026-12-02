@@ -94,6 +94,20 @@ def _en(a):
     return a.strip()
 
 
+_HALB = re.compile(r"first half|1st half|half[- ]?time|\bHT\b|halbzeit|1\. ?hz|\bHZ\b", re.I)
+
+
+def _mit_markt(sel, markt):
+    """02.12. (Lucas: „Over 1.5 @ 2.74 … müsste HT gewesen sein, sieht aber aus wie FT"): Bei Über/Unter fiel der Markt
+    ganz weg — auch die Halbzeit. Halbzeit-Märkte immer kennzeichnen, sonst wie bisher."""
+    m = str(markt or "")
+    if m and _HALB.search(m) and not re.search(r"full[- ]?time", m, re.I) and not _HALB.search(sel):
+        return f"1st half {sel}"
+    if m and m not in ("Match Odds", "Sieg-Markt", "Polymarket") and not re.search(r"over|under|goals", sel, re.I):
+        return f"{sel} ({_en(m)})"
+    return sel
+
+
 def merken(art, d, key, jetzt):
     """Ein in Cocobet Money gesendeter Push wird X-Kandidat. d = pub (Public-Daten) oder Beleg."""
     if not d or art in ARTEN_AUS:
@@ -185,9 +199,7 @@ def text(k, jetzt) -> str:
         t = _ts(k["anpfiff"])
         if t and t > jetzt:
             ko = f" · KO {t.astimezone(WIEN):%H:%M} CET"
-    sel = _en(k["auswahl"])
-    if k.get("markt") and not re.search(r"over|under|goals", sel, re.I):
-        sel += f" ({_en(k['markt'])})"
+    sel = _mit_markt(_en(k["auswahl"]), k.get("markt"))
     s = v.format(sel=sel, at=f" @ {q:.2f}" if isinstance(q, (int, float)) else "", spiel=k["spiel"].replace(" – ", " vs "),
                  liga=k.get("liga") or k.get("sport") or "", betrag=_geld(k.get("betrag"), k.get("waehrung") or "€"), ko=ko,
                  min=f"{k['minute']}' " if k.get("minute") else "LIVE ", min2=f" · {k['minute']}'" if k.get("minute") else " · live")
@@ -265,9 +277,7 @@ def text_neu(k, jetzt) -> str | None:
     emo, titel, quelle, farbe = KOPF[art]
     x = k.get("x") or {}
     q = k.get("quote")
-    sel = _en(k["auswahl"])
-    if k.get("markt") and k["markt"] not in ("Match Odds", "Sieg-Markt", "Polymarket") and not re.search(r"over|under|goals", sel, re.I):
-        sel += f" ({_en(k['markt'])})"
+    sel = _mit_markt(_en(k["auswahl"]), k.get("markt"))
     spiel = k["spiel"].replace(" – ", " vs ")
     geld = _geld(k.get("betrag"), k.get("waehrung") or "€")
     kopf = f"{emo} {titel} · {quelle}"

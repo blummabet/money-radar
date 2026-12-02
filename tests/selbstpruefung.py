@@ -754,6 +754,17 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("X-Post: Halbzeit-Markt wird gekennzeichnet (Lucas 02.12.: Over 1.5 sah aus wie FT)")
+def _():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "social"))
+    import x_post as X
+    gleich(X._mit_markt(X._en("Over 1.5 Goals"), "First Half Goals 1.5"), "1st half Over 1.5 goals")
+    gleich(X._mit_markt(X._en("Over 2.5 Goals"), "Over/Under 2.5 Goals"), "Over 2.5 goals")
+    gleich(X._mit_markt("Barcelona", "Half Time"), "1st half Barcelona")
+    gleich(X._mit_markt("Draw/Barcelona", "Half Time/Full Time"), "Draw/Barcelona (Half Time/Full Time)")
+    gleich(X._mit_markt("Barcelona", "Match Odds"), "Barcelona")
+
+
 @pruefe("Public live: Druck-Stand mit mehr Toren schlägt veralteten Betfair-Stand (Beijing Guoan 01.12. void)")
 def _():
     import bilanz
