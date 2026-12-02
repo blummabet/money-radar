@@ -754,6 +754,19 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("R47: E-Sport mit Tier-1-Team zählt als Top-5, Nachwuchs und Fußball unverändert (Lucas 02.12.)")
+def _():
+    import build
+    assert build.poly_top5("cs2-vit-g2-2026-12-02", "Counter-Strike: Vitality vs G2 (BO3) - IEM")
+    assert build.poly_top5("cs2-mglz-navi-2026-12-01", "TheMongolz", "Natus Vincere")
+    assert not build.poly_top5("cs2-leo-spa-2026-12-01", "Leo Team vs Spirit Academy")
+    assert not build.poly_top5("cs2-withou-mars-2026-11-30", "Without a Roof vs Marsborne")
+    assert not build.poly_top5("el2-bar-rot-2026-12-01", "Liquid FC vs Barnet")           # Fußball: nur Liga zählt
+    assert build.poly_top5("epl-ars-che-2026-12-02") and not build.poly_top5("isr-mac-hap-2026-12-02")
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "D.esTier1Rx" in html and "POLY_TOP5_JS(o.markt)" not in html
+
+
 @pruefe("X-Post: Halbzeit-Markt wird gekennzeichnet (Lucas 02.12.: Over 1.5 sah aus wie FT)")
 def _():
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "social"))

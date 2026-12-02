@@ -3155,7 +3155,13 @@ function klickSpiel(x){ const sp = spielInfo(x); return sp ? klick(esc(x.heim)+"
 // ── Feed als Geschichten (Lucas 21.10.: „knackiger, mehr Mehrwert, stylischer") ─────────────────────────────
 // Jedes Ereignis bekommt eine eigene Form (Perlenkette, Anteil-Balken, Kurve, Wal …), alles zu EINEM Spiel steht
 // auf EINER Karte, und neben jedem Ereignis steht, wie diese Art Signal bei uns bisher abgeschnitten hat.
-const POLY_TOP5_JS = key => ["epl","bun","lal","sea","fl1","lig1","ucl"].includes(String(key||"").split("-")[0]);   // wie POLY_TOP5 in build.py
+// wie poly_top5 in build.py — seit 02.12. (R47) auch E-Sport mit Tier-1-Team; die Team-Liste kommt aus den Daten (esTier1Rx)
+let _esRx = null;
+const POLY_TOP5_JS = (key, name) => { const pre = String(key||"").split("-")[0];
+  if(["epl","bun","lal","sea","fl1","lig1","ucl","unl"].includes(pre)) return true;
+  if(!["cs2","csgo","dota2","dota","lol","val","valorant"].includes(pre) || !name) return false;
+  try{ _esRx = _esRx || (typeof D!=="undefined" && D && D.esTier1Rx ? new RegExp(D.esTier1Rx, "i") : null); }catch(e){ _esRx = null; }
+  return !!(_esRx && _esRx.test(String(name))); };
 const FEED_STOP = new Set(["al","el","fc","sc","cf","ac","as","ud","cd","sk","fk","club","de","la","le","the","real","cd","ca","ss","us","sv","vfb","vfl","tsg","1","u19","u21","u23","w","team","esports","gaming","academy"]);
 const feedNorm = n => String(n||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\(.*?\)/g," ").split(/[^a-z0-9]+/).filter(w=>w.length>=3 && !FEED_STOP.has(w));
 const feedTeam = n => feedNorm(n)[0] || String(n||"").toLowerCase().trim();
@@ -3229,10 +3235,10 @@ function feedEreignisse(D){
     E.push({heim:x.heim, gast:x.gast, liga:ligaName(x.liga), land:x.land, live:{min:x.min, stand:x.stand}, anpfiff:x.anpfiff, sp, q:"betfair", k:"uhr",
       aus:auswahlDe(x.auswahl), quote:x.quote, markt:marktDe(x.markt), unter:x.unter, drop:[x.q0, x.quote], wert:x.neu>0?x.neu:0, b:x.neu>0?"+"+eur(x.neu):"", zeit:bfZeit, gewicht:(x.unter||0)*1500}); }
   for(const p of lf(D.bfPushes.liste||[])) E.push({heim:p.heim, gast:p.gast, liga:ligaName(p.liga), q:p.quelle||"betfair", k:"push", bil:PUSH_ART[p.art], pushArt:p.art, aus:auswahlDe(p.auf), quote:p.quote, markt:marktDe(p.markt||""), wert:p.eur, b:eur(p.eur), zeit:p.zeit, status:p.status, gewicht:p.eur||0});
-  for(const w of D.poly.tradesPushes||[]){ const mk = (D.poly.maerkte||[]).find(m=>m.key===w.markt); if(!top5Ok({top5:POLY_TOP5_JS(w.markt)})) continue; const [h,g] = feedTeams(mk?.spiel || (D.polyFluss?.maerkte||[]).find(m=>m.key===w.markt)?.titel || w.spiel);
+  for(const w of D.poly.tradesPushes||[]){ const mk = (D.poly.maerkte||[]).find(m=>m.key===w.markt); const _sp = mk?.spiel || (D.polyFluss?.maerkte||[]).find(m=>m.key===w.markt)?.titel || w.spiel; if(!top5Ok({top5:POLY_TOP5_JS(w.markt, _sp)})) continue; const [h,g] = feedTeams(_sp);
     E.push({heim:h, gast:g, liga:mk?ligaName(mk.liga):"", sport:w.sport, q:"poly", k:"wal", bil:"wal", typ:w.typ, aus:nm(/^draw/i.test(w.seite)?"Draw":w.seite), preis:w.preis, wallet:w.wallet, wert:w.usd, b:usd(w.usd), zeit:w.zeit, status:w.status, gewicht:w.usd}); }
   // 30.11.: Profi-Einsätze (ab $25) als eigene Feed-Einträge, Zeit = Einstieg; ab $500 kommen sie ohnehin als Wal-Push
-  for(const o of profiOffen(D)){ if(!o.einTs || !top5Ok({top5:POLY_TOP5_JS(o.markt)})) continue; const [h,g] = feedTeams(o.spiel);
+  for(const o of profiOffen(D)){ if(!o.einTs || !top5Ok({top5:POLY_TOP5_JS(o.markt, o.spiel)})) continue; const [h,g] = feedTeams(o.spiel);
     const t = String(o.einTs).replace(/(\.\d{3})\d+/, "$1");
     E.push({heim:h, gast:g, liga:"", sport:o.sport, anpfiff:o.anpfiff, q:"poly", k:"profi", aus:pmLabel(o.seite, o.spiel, o.sport), preis:o.einstieg??o.preis, wallet:o.wallet,
       wer:o.name, rendite:o.rendite, wert:o.usd, b:usd(o.usd), zeit:t, gewicht:Math.max(400, o.usd*(o.schnittUsd>0?Math.min(4, o.usd/o.schnittUsd):1))}); }
@@ -4122,7 +4128,7 @@ function profiDetail(w){
 // belegter Profis in unseren Märkten (ab $25), je Spiel, nach Anpfiff. Vorher fielen sie unter der Wal-Grenze $500 weg.
 function profiOffen(D){ return (D.poly?.setzen||[]).filter(o=>o.profi && o.markt && Math.max(o.jetzt||0, o.preis||0) < 0.90); }
 function profiJetzt(D){
-  const alle = profiOffen(D), zeig = alle.filter(o=>top5Ok({top5:POLY_TOP5_JS(o.markt)}));
+  const alle = profiOffen(D), zeig = alle.filter(o=>top5Ok({top5:POLY_TOP5_JS(o.markt, o.spiel)}));
   if(!alle.length) return `<div class="pj"><div class="pj-k">🎯 Profis setzen gerade <small>keine offene Position in unseren Märkten</small></div></div>`;
   const G = new Map();
   for(const o of zeig){ if(!G.has(o.markt)) G.set(o.markt, {key:o.markt, spiel:pmTitel(o.spiel||o.markt).replace(/\s+vs\.?\s+/i," – "), sport:o.sport, anpfiff:o.anpfiff, l:[]}); G.get(o.markt).l.push(o); }

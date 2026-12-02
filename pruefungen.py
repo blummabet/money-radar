@@ -59,7 +59,7 @@ REGISTER = [
      "arten": ["top3p"], "filter": {"live": True}, "ab": "2026-11-30T10:50", "ziel": 100, "vergleich": ["top3"]},
     {"id": "ST1", "frage": "Stake im Public nach R44 (vor Anpfiff alle, live nur mit Burst): über 60 neue Stake-Tipps Rendite über null mit Untergrenze über null? Rückblick 30.11.: vor Anpfiff 67 Tipps +20 %, live mit Burst 21 Tipps +24 %, live ohne Burst 60 Tipps −10 %. Ja → im Topf bevorzugen; nein → Stake ganz aus dem Public.",
      "arten": ["stake"], "ab": "2026-11-30T10:15", "ziel": 60},
-    {"id": "PS1", "frage": "Polymarket-Dauerzufluss live ohne Top-5 („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 381 Tipps, Fußball +29 %, E-Sport +13 %)? Dann eigener Public-Weg ohne die Verteilungs-Regeln R34/R35; sonst Markierung wieder weg.",
+    {"id": "PS1", "frage": "Polymarket-Dauerzufluss live ohne Top-5 („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 381 Tipps, Fußball +29 %, E-Sport +13 %)? Dann eigener Public-Weg ohne die Verteilungs-Regeln R34/R35; sonst Markierung wieder weg. Seit 02.12. (R47) zählen E-Sport-Spiele mit Tier-1-Team als Top-5 und damit nicht mehr hier mit; frühere Tipps behalten ihre Einordnung.",
      "arten": ["pserie"], "filter": {"live": True, "top5": False}, "ab": "2026-11-30T10:00", "ziel": 100, "vergleich": ["pserie"]},
     {"id": "PG1", "frage": "Wal- und CM1-Pushes, bei denen Pinnacle gegen die Seite lief (Buch-Feld pinPp ≤ −2 pp): schlechter als die übrigen? Wenn klar ja: Warnung zur Sperre machen.",
      "arten": ["wal", "cm1"], "ab": "2026-11-30T09:00", "datum": "2027-01-04"},

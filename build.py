@@ -1005,6 +1005,16 @@ LIVE_ZEIGEN_N, LIVE_MIN_N, LIVE_Z = 10, 30, 1.645    # Regel WL1 (21.11.)
 POLY_TOP5 = {"epl", "bun", "lal", "sea", "fl1", "lig1", "ucl", "unl"}   # 12.11. (Lucas): Nations League wie Top-5   # 19.10. (Lucas): Champions League zählt zu den Top-5     # Polymarket-Schlüssel-Präfixe der Top-5-Ligen
 
 
+def poly_top5(key, *namen) -> bool:
+    """Top-5 bei Polymarket: Fußball-Top-Ligen nach Schlüssel-Präfix; seit 02.12. (Regel R47, Lucas) auch E-Sport-Spiele
+    mit mindestens einem Tier-1-Team (Vitality, NaVi, Spirit, FURIA, G2 …) — esport_tier1.py."""
+    pre = str(key or "").split("-")[0]
+    if pre in POLY_TOP5:
+        return True
+    import esport_tier1
+    return esport_tier1.ist_esport_key(key) and esport_tier1.tier1(*namen)
+
+
 def zeitraum_bilanz(s, tage):
     """Gewinn, Einsatz, Treffer der letzten `tage` Tage aus dem Tages-Gedächtnis einer Wallet (+ Nachtrag des alten
     Projekts). None, wenn nichts dasteht. Unterstellt Halten bis zur Auflösung."""
@@ -1246,7 +1256,7 @@ def poly(track, upcoming, whale_ledger, offen_maerkte=None, trades_ledger=None, 
         preise = m.get("prices") or {}
         teams = [n for n in preise if not str(n).lower().startswith("draw")]
         maerkte.append({"key": key, "liga": m.get("league"), "sport": m.get("sport"),
-                        "top5": key.split("-")[0] in POLY_TOP5,
+                        "top5": poly_top5(key, *teams[:2], m.get("title"), m.get("titel")),
                         "spiel": " vs ".join(teams[:2]) if teams else key,
                         "usd": round(float(m.get("totalUsd") or 0)), "anpfiff": m.get("koTs"),
                         "preise": {n: p for n, p in preise.items()},
@@ -3090,7 +3100,7 @@ def geld_toepfe(radar, poly_alle, hr, pf=None, belegt=None):
         g = finden(h, gst, m.get("koTs"))
         if not g:
             g = {"id": "pm:" + key, "heim": h, "gast": gst, "liga": m.get("league"), "land": None,
-                 "anpfiff": m.get("koTs"), "live": None, "top5": key.split("-")[0] in POLY_TOP5,
+                 "anpfiff": m.get("koTs"), "live": None, "top5": poly_top5(key, h, gst),
                  "sport": m.get("sport") or "Fußball", "q": {}}
             spiele.append(g)
         betrag = float(m.get("totalUsd") or 0) + mm_vol.get(key, 0)
@@ -3547,8 +3557,8 @@ def poly_fluss():
         return {"stand": d.get("generatedAt"), "maerkte": [], "alt": True}
     rows = []
     for m in d.get("maerkte") or []:
-        pre = str(m.get("key") or "").split("-")[0]
-        m["top5"] = pre in POLY_TOP5
+        m["top5"] = poly_top5(m.get("key"), m.get("titel"), *(m.get("seiten") or {}).keys()) if isinstance(m.get("seiten"), dict) \
+            else poly_top5(m.get("key"), m.get("titel"))
         rows.append(m)
     return {"stand": d.get("generatedAt"), "maerkte": rows, "seitenAlle": d.get("seitenAlle") or {}}
 
@@ -4347,6 +4357,7 @@ def main() -> int:
         "zufluss30": zufluss_liste(radar, consensus),
         "liveZufluss": fluss_uhr(live_zufluss(md_uhr(radar, prices, bf_hist)), prices, bf_hist),   # 22.11. CPO1: Uhr-Erwartung je Auswahl
         "mmAngriff": mm2_angriff(radar),           # 20.11. Regel MM2
+        "esTier1Rx": __import__("esport_tier1")._RX.pattern,   # R47: dieselbe Team-Liste für die Seite
         "polyFluss": (pfl := poly_fluss()),
         "serien": serien((takt_ := takt_fortschreiben(bf_hist)), radar),
         "phasen": phasen(takt_, radar),
