@@ -2511,8 +2511,18 @@ function saeulenSvg(werte, farbe, w=260, h=42, schritt=5, tore=[]){
 }
 const serieVon = (D, id) => (D.serien||[]).find(x=>x.id===id);
 const serieTag = x => x ? `<span class="serie-tag" title="${x.n} Abrufe in Folge Geld auf dieselbe Auswahl">🔁 ${x.n}×</span>` : "";
+// 02.12. (Lucas: „Eintracht führt gegen Dortmund, jetzt kommt Geld auf Eintracht … macht das Sinn?"): Geld auf das
+// führende Team folgt nur dem Spielstand — Top-3 live Sieg auf den Führenden 214 Tipps, ohne einen Ausreißer −0,9 %,
+// Treffer 61 % bei 60,5 % laut Quote. Auf der Übersicht ausgeblendet, auf der Betfair-Seite bleibt es (Lucas).
+function folgtStand(x){
+  if(!x || !["Match Odds","Half Time"].includes(x.markt)) return false;
+  const lv = spielInfo(x)?.live, st = lv && lv.stand;
+  if(!st || st[0]==null || st[1]==null) return false;
+  const sd = seiteVon(x, x.auswahl);
+  return sd==="h" ? st[0] > st[1] : sd==="g" ? st[1] > st[0] : false;
+}
 function serienKarten(D, max, quelle){
-  const bf = quelle==="poly"||quelle==="stake" ? [] : lf(D.serien||[]);
+  const bf = quelle==="poly"||quelle==="stake" ? [] : lf(D.serien||[]).filter(x=>quelle==="betfair" || !folgtStand(x));
   const pm = quelle==="betfair"||quelle==="stake" ? [] : (D.polySerien||[]).filter(top5Ok);
   const st = quelle==="betfair"||quelle==="poly" ? [] : (D.stakeSerien||[]).filter(top5Ok);
   const alle = [...bf, ...pm, ...st].sort((a,b)=>(b.n-a.n)||((b.eur||b.usd)-(a.eur||a.usd))).slice(0,max);
@@ -4746,7 +4756,8 @@ function t10Gruende(p, live, anpfiff, markt, lage){
   if(!["serie","druck","stake","poly"].some(k=>p[k])) g.push("nur Geld, keine Bestätigung");
   const bis = anpfiff ? new Date(anpfiff) - Date.now() : null;
   if(!live && bis!=null && bis >= 0 && bis < 36e5) g.push("letzte Stunde vor Anpfiff");
-  if(live && (markt==="Match Odds" || markt==="Half Time") && (lage==="gleich" || lage==="hinten")) g.push("live Sieg bei " + (lage==="gleich"?"Gleichstand":"Rückstand"));
+  // Regel 11 (02.12., Lucas „bei Top 3 auf jeden Fall ausblenden"): auch bei Führung nicht — das Geld folgt dem Spielstand
+  if(live && (markt==="Match Odds" || markt==="Half Time") && (lage==="gleich" || lage==="hinten" || lage==="vorn")) g.push("live Sieg bei " + (lage==="gleich"?"Gleichstand":lage==="vorn"?"Führung (folgt dem Spielstand)":"Rückstand"));
   return g;
 }
 // 23.10. abends (Lucas: „inhaltlich top, optisch muss das richtig geil werden"): jedes Spiel als Radar-Scheibe —
@@ -5244,7 +5255,7 @@ function kiBox(D){
 }
 function seiteStart(D){
   // Lucas 18.10.: Dauerzufluss ist sein wichtigster KPI → läuft eine Serie, steht sie direkt unter „Gerade passiert"
-  const serienDa = lf(D.serien||[]).length + (D.polySerien||[]).filter(top5Ok).length + (D.stakeSerien||[]).filter(top5Ok).length > 0;
+  const serienDa = lf(D.serien||[]).filter(x=>!folgtStand(x)).length + (D.polySerien||[]).filter(top5Ok).length + (D.stakeSerien||[]).filter(top5Ok).length > 0;
   const serienPanel = `<div class="panel c12 serien-panel"><div class="ph"><h3>🔁 Dauerzufluss</h3><span class="hint">immer wieder Geld auf dieselbe Auswahl</span></div>${serienKarten(D,4)}</div>`;
   const mobil = window.innerWidth < 860;
   return `<div class="grid">

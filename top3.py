@@ -131,8 +131,11 @@ def t10_gruende(p, live, ko, jetzt, markt=None, lage=None):
         g.append("nur Geld, keine Bestätigung")
     if not live and ko and timedelta(0) <= ko - jetzt < timedelta(hours=1):
         g.append("letzte Stunde vor Anpfiff")
-    if live and markt in ("Match Odds", "Half Time") and lage in ("gleich", "hinten"):
-        g.append("live Sieg bei " + ("Gleichstand" if lage == "gleich" else "Rückstand"))
+    # Regel 11 (02.12., Lucas „bei Top 3 auf jeden Fall ausblenden"): auch bei Führung nicht — Geld auf den Führenden folgt
+    # nur dem Spielstand (214 Tipps live Sieg vorn: ohne einen Quote-34-Ausreißer −0,9 %, Treffer 61 % bei 60,5 % laut Quote).
+    # Die herausgefilterten laufen weiter als top3Aus mit.
+    if live and markt in ("Match Odds", "Half Time") and lage in ("gleich", "hinten", "vorn"):
+        g.append("live Sieg bei " + {"gleich": "Gleichstand", "vorn": "Führung (folgt dem Spielstand)"}.get(lage, "Rückstand"))
     return g
 
 
@@ -337,7 +340,7 @@ def eintragen(d, buch, jetzt):
         k = (x["id"], x["markt"], x["auswahl"])
         if k in schon_aus or k in offen:
             continue
-        buch.append({**x, "art": "top3Aus" if x["art"] == "top3" else "top3pAus", "artT3": x["art"], "ts": jetzt.isoformat(), "status": "offen", "regel": 10})
+        buch.append({**x, "art": "top3Aus" if x["art"] == "top3" else "top3pAus", "artT3": x["art"], "ts": jetzt.isoformat(), "status": "offen", "regel": 11})
         schon_aus.add(k)
     for rang, x in enumerate(gut[:3], 1):
         k = (x["id"], x["markt"], x["auswahl"])
@@ -347,7 +350,7 @@ def eintragen(d, buch, jetzt):
             b["bestPunkte"] = max(b.get("bestPunkte") or 0, x["punkte"])
             continue
         b = {**x, "rang": rang, "bestRang": rang, "bestPunkte": x["punkte"], "ts": jetzt.isoformat(), "status": "offen",
-             "regel": 10}   # Regel 10 ab 24.11. ~13:20: nur mit Bestätigung, nicht in der letzten Stunde vor Anpfiff, live kein Sieg bei Gleichstand/Rückstand · Regel 9 ab 24.11. ~13 Uhr: Mehrere Märkte und Liga gut ohne Punkte (still) · Regel 6 ab 17.11. ~14 Uhr: Liga-Norm keine Punkte, Stake 3/2 statt 2/1; Regel 5 ab 10.11. ~9:30: Polymarket-/Stake-Punkt (1) nur bei Geld auf dieselbe Seite; Regel 4 ab 05.11.: + „pinnMit" (still); Regel 2 ab 25.10.: + „mehrere Märkte gleichgerichtet"; Regel 3 ab 25.10. 15 Uhr: + „Druck stützt"
+             "regel": 11}   # Regel 11 ab 02.12. ~22 Uhr: live auch kein Sieg bei Führung · Regel 10 ab 24.11. ~13:20: nur mit Bestätigung, nicht in der letzten Stunde vor Anpfiff, live kein Sieg bei Gleichstand/Rückstand · Regel 9 ab 24.11. ~13 Uhr: Mehrere Märkte und Liga gut ohne Punkte (still) · Regel 6 ab 17.11. ~14 Uhr: Liga-Norm keine Punkte, Stake 3/2 statt 2/1; Regel 5 ab 10.11. ~9:30: Polymarket-/Stake-Punkt (1) nur bei Geld auf dieselbe Seite; Regel 4 ab 05.11.: + „pinnMit" (still); Regel 2 ab 25.10.: + „mehrere Märkte gleichgerichtet"; Regel 3 ab 25.10. 15 Uhr: + „Druck stützt"
         buch.append(b)
         offen[k] = b
         neu += 1

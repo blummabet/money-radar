@@ -247,6 +247,10 @@ def _():
     gleich(top3.t10_gruende({"neu": 3, "druck": 2}, True, None, j, "Match Odds", "gleich"), ["live Sieg bei Gleichstand"])
     gleich(top3.t10_gruende({"neu": 3, "druck": 2}, True, None, j, "Over/Under 2.5 Goals", "gleich"), [])
     gleich(top3.t10_gruende({"neu": 3, "stake": 3}, False, j + timedelta(hours=3), j), [])
+    # Regel 11 (02.12.): auch bei Führung nicht — folgt dem Spielstand
+    gleich(top3.t10_gruende({"neu": 3, "druck": 2}, True, None, j, "Match Odds", "vorn"), ["live Sieg bei Führung (folgt dem Spielstand)"])
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert 'lage==="vorn"' in html and "function folgtStand(" in html and 'quelle==="betfair" || !folgtStand(x)' in html
 
 
 @pruefe("Prüfungs-Register: zählt abgerechnete Fälle ab Start, Datum macht reif")
