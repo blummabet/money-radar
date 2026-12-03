@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import html
+import re
 import json
 import sys
 from datetime import datetime
@@ -85,6 +86,17 @@ def _html(body, css):
 def _kopf(titel, unter):
     return (f"<div class='kopf'><img src='data:image/png;base64,{_b64('logo.png')}' alt=''>"
             f"<div><div class='t'>{e(titel)}</div><div class='u'>{e(unter)}</div></div></div>")
+
+
+MONATE_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+FUSS_EN = ("<div class='fuss'><div class='l'>t.me/<b>c0c0bet</b></div>"
+           "<div class='r'>Where the big money flows<br>18+ · not betting advice</div></div>")
+
+
+def _sel_en(a):
+    a = str(a or "").strip()
+    m = re.match(r"(?i)^(over|under)\s+([\d.]+)", a)
+    return f"{m.group(1).capitalize()} {m.group(2)} goals" if m else re.sub(r"(?i)^the draw$", "Draw", a)
 
 
 FUSS = ("<div class='fuss'><div class='l'>t.me/<b>c0c0bet</b></div>"
@@ -400,10 +412,12 @@ def woche(montag: datetime, signale: list[dict]) -> str:
     return _html(body, css)
 
 
-def monat(jahr: int, mon: int, signale: list[dict]) -> str:
+def monat(jahr: int, mon: int, signale: list[dict], en: bool = False) -> str:
     """Lucas 01.12.: Monatsrückblick (Telegram-Public + Instagram). signale: [{zeit (UTC ISO), spiel, auswahl, quote, r, w, live}]
     — nur die gesendeten Public-Signale des Monats. Kurve = Einheiten aufsummiert je Wiener Kalendertag.
-    Höchste getroffene Quoten ohne „Über 0,5" (live spät im Spiel — sieht nach Spielstand aus, nicht nach Treffer)."""
+    Höchste getroffene Quoten ohne „Über 0,5" (live spät im Spiel — sieht nach Spielstand aus, nicht nach Treffer).
+    en=True (03.12., Lucas: Rückblick auch auf X): englische Texte, Dezimalpunkt, englische Fußzeile."""
+    dz = (lambda t: t) if en else (lambda t: t.replace(".", ","))
     import calendar
     ab = [s for s in signale if s.get("r") is not None and not (s["r"] == 0 and s.get("w") != 1)]
     n = len(ab)
@@ -440,28 +454,29 @@ def monat(jahr: int, mon: int, signale: list[dict]) -> str:
     marke = f"<circle cx='{X(tage - 1):.1f}' cy='{Y(kum[-1]):.1f}' r='11' fill='{farbe}' stroke='#fff' stroke-width='4'/>"
     if kum[tief] < kum[vor] - 3:
         marke += (f"<circle cx='{X(tief):.1f}' cy='{Y(kum[tief]):.1f}' r='8' fill='#C0392B' stroke='#fff' stroke-width='3'/>"
-                  f"<text x='{X(tief):.1f}' y='{Y(kum[tief]) + 38:.1f}' text-anchor='middle' font-size='21' fill='#C0392B' font-weight='600'>Tief {tief + 1}.{mon}.</text>")
+                  f"<text x='{X(tief):.1f}' y='{Y(kum[tief]) + 38:.1f}' text-anchor='middle' font-size='21' fill='#C0392B' font-weight='600'>{f'low {MONATE_EN[mon - 1][:3]} {tief + 1}' if en else f'Tief {tief + 1}.{mon}.'}</text>")
     svg = (f"<svg viewBox='0 0 {B} {H}' width='{B}' height='{H}' font-family='Inter'>{gitter}"
            f"<line x1='{pl}' x2='{B - pr}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='#0B0B0B' stroke-width='3'/>"
            f"<polygon points='{flaeche}' fill='{farbe}' fill-opacity='.10'/>"
            f"<polyline points='{pts}' fill='none' stroke='{farbe}' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'/>{marke}{xl}</svg>")
     tr = sorted((s for s in ab if s.get("w") == 1 and not str(s.get("auswahl") or "").lower().startswith(("over 0.5", "über 0,5"))),
                 key=lambda s: -(s.get("quote") or 0))[:4]
-    hl = "".join(f"<div class='h'><b>{e(auswahl_de(s.get('auswahl'), s.get('spiel')))}</b>"
+    hl = "".join(f"<div class='h'><b>{e(_sel_en(s.get('auswahl')) if en else auswahl_de(s.get('auswahl'), s.get('spiel')))}</b>"
                  f"<small>{e(str(s.get('spiel') or '').replace(' - ', ' – '))}{' · live' if s.get('live') else ''}</small>"
-                 f"<span>{q2(s['quote'])}</span></div>" for s in tr)
+                 f"<span>{dz(format(s['quote'], '.2f'))}</span></div>" for s in tr)
     vz = "+" if ein > 0 else "−" if ein < 0 else "±"
-    yld = str(round(100 * abs(ein) / max(1, n), 1)).replace(".", ",")
-    name = MONATE[mon - 1]
-    body = (f"<div class='seite'>{_kopf(f'Der {name} im Kanal', f'1. bis {tage}. {name} {jahr}')}"
-            f"<div class='gross'><div class='ein {'plus' if ein >= 0 else 'minus'}'>{vz}{str(round(abs(ein), 1)).replace('.', ',')}</div>"
-            f"<div class='el'>Einheiten<br>bei {n} Signalen</div></div>"
-            f"<div class='kacheln'><div class='k'><b>{gew}<i>–</i>{n - gew}</b><span>getroffen – daneben</span></div>"
-            f"<div class='k'><b class='{'gp' if ein >= 0 else 'gm'}'>{vz}{yld} %</b><span>Yield je Einsatz</span></div>"
-            f"<div class='k'><b>{round(100 * gew / max(1, n))} %</b><span>Treffer · erwartet {round(100 * erw)} %</span></div></div>"
-            f"<div class='karte'><div class='kt'>Verlauf über den Monat, in Einheiten</div>{svg}</div>"
-            + (f"<div class='hls'><div class='ht'>Höchste Quoten getroffen</div>{hl}</div>" if hl else "")
-            + f"{FUSS}</div>")
+    yld = dz(str(round(100 * abs(ein) / max(1, n), 1)))
+    name = MONATE_EN[mon - 1] if en else MONATE[mon - 1]
+    T = (lambda de_, en_: en_) if en else (lambda de_, en_: de_)
+    body = (f"<div class='seite'>{_kopf(T(f'Der {name} im Kanal', f'{name} in the channel'), T(f'1. bis {tage}. {name} {jahr}', f'{name} 1–{tage}, {jahr} · every signal counted'))}"
+            f"<div class='gross'><div class='ein {'plus' if ein >= 0 else 'minus'}'>{vz}{dz(str(round(abs(ein), 1)))}</div>"
+            f"<div class='el'>{T('Einheiten<br>bei', 'units<br>from')} {n} {T('Signalen', 'signals')}</div></div>"
+            f"<div class='kacheln'><div class='k'><b>{gew}<i>–</i>{n - gew}</b><span>{T('getroffen – daneben', 'won – lost')}</span></div>"
+            f"<div class='k'><b class='{'gp' if ein >= 0 else 'gm'}'>{vz}{yld}{T(' %', '%')}</b><span>{T('Yield je Einsatz', 'yield per stake')}</span></div>"
+            f"<div class='k'><b>{round(100 * gew / max(1, n))}{T(' %', '%')}</b><span>{T('Treffer · erwartet', 'hit rate · odds implied')} {round(100 * erw)}{T(' %', '%')}</span></div></div>"
+            f"<div class='karte'><div class='kt'>{T('Verlauf über den Monat, in Einheiten', 'Running total over the month, in units')}</div>{svg}</div>"
+            + (f"<div class='hls'><div class='ht'>{T('Höchste Quoten getroffen', 'Highest odds that won')}</div>{hl}</div>" if hl else "")
+            + f"{FUSS_EN if en else FUSS}</div>")
     css = """
 .gross{display:flex;align-items:flex-end;gap:28px;margin:34px 0 24px}
 .ein{font-family:'Barlow Condensed';font-weight:800;font-size:200px;line-height:.78;letter-spacing:-3px}

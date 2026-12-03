@@ -97,9 +97,13 @@ jobs:
       # 17.11. (Rundum-Check): Das Push-Buch hält ~12 Tage, ältere Pushes fielen still aus der Statistik. Einmalig alle
       # Tagessicherungen zu einem Alt-Buch zusammenführen (nur Einträge, die im laufenden Buch fehlen); danach hält das
       # Monats-Archiv (.push_state/stat_archiv) die Statistik-Zeilen selbst. Läuft nur, solange buch_alt.json fehlt.
-      - name: Alt-Buch aus den Tagessicherungen (einmalig)
+      # 03.12. (November-Rückblick: 3 Public-Tipps verloren ihr Ergebnis): „einmalig" ließ eine wachsende Lücke zwischen
+      # Alt-Buch (bis 17.11.) und laufendem Buch (6000 Einträge, ~6 Tage) — die Polymarket-Abrechnungen der Public-Tipps
+      # (publicErg) fielen still heraus. Jetzt einmal am Tag: alle Sicherungen + bisheriges Alt-Buch, neuester Stand je Eintrag.
+      - name: Alt-Buch aus den Tagessicherungen (täglich)
         run: |
-          [ -s .push_state/buch_alt.json ] && { echo "Alt-Buch schon da"; exit 0; }
+          TAG=$(date -u +%F)
+          [ -s .push_state/buch_alt.json ] && [ "$(cat .push_state/buch_alt_tag 2>/dev/null)" = "$TAG" ] && { echo "Alt-Buch heute schon ergänzt"; exit 0; }
           git fetch -q --depth=1 origin daten 2>/dev/null || { echo "keine Sicherung"; exit 0; }
           mkdir -p /tmp/altbuch && rm -f /tmp/altbuch/*.json
           for f in $(git ls-tree --name-only origin/daten | grep '^sicherung-.*\.tar\.gz$' | sort); do
@@ -107,16 +111,18 @@ jobs:
           done
           python3 - <<'PY'
           import json, glob, pathlib
-          seen, alle = set(), []
-          for f in sorted(glob.glob("/tmp/altbuch/*.json")):
+          alle = {}
+          quellen = [".push_state/buch_alt.json"] + sorted(glob.glob("/tmp/altbuch/*.json"))   # später = neuerer Stand
+          for f in quellen:
               try:
                   for x in json.loads(pathlib.Path(f).read_text()):
+                      if not isinstance(x, dict):
+                          continue
                       k = (str(x.get("ts"))[:16], x.get("art"), str(x.get("id")), x.get("markt"), x.get("auswahl"))
-                      if k not in seen:
-                          seen.add(k); alle.append(x)
+                      alle[k] = x
               except Exception as e:
-                  print("übersprungen", f, e)
-          alle.sort(key=lambda x: str(x.get("ts")))
+                  print("übersprungen", f, type(e).__name__)
+          alle = sorted(alle.values(), key=lambda x: str(x.get("ts")))
           for x in alle:                                  # schwere Felder weg, die Statistik braucht sie nicht
               for k in ("verlauf", "kurve", "saeulen", "reihe", "nach5", "nach10", "vor0", "vor15", "vor30"):
                   x.pop(k, None)
@@ -124,6 +130,7 @@ jobs:
           pathlib.Path(".push_state/buch_alt.json").write_text(json.dumps(alle, ensure_ascii=False, separators=(",", ":")))
           print("Alt-Buch:", len(alle), "Einträge", alle[0]["ts"][:10] if alle else "-", "bis", alle[-1]["ts"][:10] if alle else "-")
           PY
+          echo "$TAG" > .push_state/buch_alt_tag
       # 25.10. (Lucas: „neues Projekt sauber halten"): keine Startwerte mehr aus dem alten Projekt. Geht der Cache
       # verloren, fängt das Gedächtnis leer an und lernt in wenigen Tagen neu — besser als alte, anders gerechnete Stände.
       # 20.10.2026 (Lucas: „muss autonom im neuen Projekt laufen"): Stake und Polymarket laufen in DIESEM Repo auf dem
