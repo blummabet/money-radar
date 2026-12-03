@@ -276,7 +276,7 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          TAG="$(date -u +%F) v2"   # v2 (03.12.): + Ergebnis-Archiv — läuft heute noch einmal
+          TAG=$(date -u +%F)
           W=$RUNNER_TEMP/daten; rm -rf "$W"; mkdir -p "$W"
           if git fetch -q --depth=1 origin daten 2>/dev/null; then
             [ "$(git show origin/daten:LETZTE 2>/dev/null)" = "$TAG" ] && { echo "heute schon gesichert"; exit 0; }
