@@ -102,13 +102,33 @@ jobs:
       # (publicErg) fielen still heraus. Jetzt einmal am Tag: alle Sicherungen + bisheriges Alt-Buch, neuester Stand je Eintrag.
       - name: Alt-Buch aus den Tagessicherungen (täglich)
         run: |
-          TAG=$(date -u +%F)
+          TAG="$(date -u +%F) v2"   # v2 (03.12.): + Ergebnis-Archiv — läuft heute noch einmal
           [ -s .push_state/buch_alt.json ] && [ "$(cat .push_state/buch_alt_tag 2>/dev/null)" = "$TAG" ] && { echo "Alt-Buch heute schon ergänzt"; exit 0; }
           git fetch -q --depth=1 origin daten 2>/dev/null || { echo "keine Sicherung"; exit 0; }
           mkdir -p /tmp/altbuch && rm -f /tmp/altbuch/*.json
+          mkdir -p /tmp/alterg && rm -f /tmp/alterg/*.json
           for f in $(git ls-tree --name-only origin/daten | grep '^sicherung-.*\.tar\.gz$' | sort); do
             git show "origin/daten:$f" | tar xzO .push_state/buch.json > "/tmp/altbuch/${f%.tar.gz}.json" 2>/dev/null || true
+            git show "origin/daten:$f" | tar xzO .bf/ergebnisse.json > "/tmp/alterg/${f%.tar.gz}.json" 2>/dev/null || true
           done
+          # 03.12.: Ergebnis-Archiv — fertige Spiele aus allen Sicherungen (das Ergebnisbuch selbst hält nur 30 Tage)
+          python3 - <<'PY'
+          import json, glob, pathlib
+          ziel = pathlib.Path(".push_state/ergebnisse_alt.json")
+          try:
+              alle = json.loads(ziel.read_text())
+          except Exception:
+              alle = {}
+          for f in sorted(glob.glob("/tmp/alterg/*.json")):
+              try:
+                  for k, v in json.loads(pathlib.Path(f).read_text()).items():
+                      if isinstance(v, dict) and v.get("ft"):
+                          alle[k] = {x: v.get(x) for x in ("h", "a", "l", "ko", "ht", "ft", "q")}
+              except Exception as e:
+                  print("übersprungen", f, type(e).__name__)
+          ziel.write_text(json.dumps(alle, ensure_ascii=False, separators=(",", ":")))
+          print("Ergebnis-Archiv:", len(alle), "Spiele")
+          PY
           python3 - <<'PY'
           import json, glob, pathlib
           alle = {}
@@ -256,7 +276,7 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          TAG=$(date -u +%F)
+          TAG="$(date -u +%F) v2"   # v2 (03.12.): + Ergebnis-Archiv — läuft heute noch einmal
           W=$RUNNER_TEMP/daten; rm -rf "$W"; mkdir -p "$W"
           if git fetch -q --depth=1 origin daten 2>/dev/null; then
             [ "$(git show origin/daten:LETZTE 2>/dev/null)" = "$TAG" ] && { echo "heute schon gesichert"; exit 0; }

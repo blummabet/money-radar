@@ -3640,7 +3640,15 @@ def _public_ergebnisse():
     try:
         erg = json.loads((BASIS / ".bf" / "ergebnisse.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
-        return []
+        erg = {}
+    # 03.12. (November-Rückblick): das Ergebnisbuch hält 30 Tage — danach verloren Public-Tipps vom Monatsanfang ihr
+    # Ergebnis (offen oder über eine fremde Nachbarzeile abgerechnet). Ältere fertige Spiele aus dem Ergebnis-Archiv
+    # (.push_state/ergebnisse_alt.json, täglich aus den Tagessicherungen, build.yml) — das laufende Buch geht vor.
+    try:
+        alt = json.loads((BASIS / ".push_state" / "ergebnisse_alt.json").read_text(encoding="utf-8"))
+        erg = {**{k: v for k, v in alt.items() if isinstance(v, dict) and v.get("ft")}, **erg}
+    except Exception:  # noqa: BLE001
+        pass
     import bilanz as _b
     return [(_b._team(e.get("h")), _b._team(e.get("a")), ts(e.get("ko")), e.get("ft"), e.get("h"), e.get("a"))
             for e in erg.values() if isinstance(e, dict) and e.get("ft") and ts(e.get("ko"))]
