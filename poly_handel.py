@@ -126,9 +126,12 @@ def _fill_holen(c, order_id, warten_s: float = 20.0):
         st = str(o.get("status") or "").lower()
         if st and st not in ("delayed", "live", "unmatched_delayed"):
             anteile, usd = 0.0, 0.0
+            try:
+                from py_clob_client_v2.clob_types import TradeParams
+            except ImportError:                       # Selbstprüfung ohne Bibliothek (03.12.)
+                TradeParams = lambda **k: k  # noqa: E731
             for tid in o.get("associate_trades") or []:
                 try:
-                    from py_clob_client_v2.clob_types import TradeParams
                     for t in c.get_trades(TradeParams(id=tid), only_first_page=True) or []:
                         if t.get("id") == tid:
                             anteile += float(t.get("size") or 0)
