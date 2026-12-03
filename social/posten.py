@@ -486,6 +486,33 @@ def main(modus):
             W = datetime.fromisoformat(os.environ["WOCHE_AB"]).replace(tzinfo=WIEN)
         woche_posten(gepostet, os.environ.get("TELEGRAM_TEST_CHAT_ID", "").strip(), nur_tg=True)
         return 0
+    if modus == "monat_x":
+        # Lucas 03.12. 09:10: Monatsrückblick auch auf X — englische Grafik + MONAT_TEXT, je Monat einmal
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import x_post
+        vor = (W.replace(day=1) - timedelta(days=1))
+        d = statistik()
+        F = d["felder"]
+        sig = [{"zeit": r["zeit"], "spiel": r["titel"], "auswahl": r["auswahl"], "quote": r["quote"], "r": r["r"], "w": r["w"],
+                "live": r.get("live")} for r in (dict(zip(F, z)) for z in d["zeilen"] if z[1] == "public")
+               if (lambda t: (t.year, t.month) == (vor.year, vor.month))(datetime.fromisoformat(r["zeit"] + "+00:00").astimezone(WIEN))]
+        bild = ARBEIT / f"monat-{vor:%Y%m}-en.jpg"
+        bild.parent.mkdir(parents=True, exist_ok=True)
+        grafik.rendern(grafik.monat(vor.year, vor.month, sig, en=True), bild)
+        schl = f"monatX|{vor:%Y-%m}"
+        if gepostet.get(schl) and not os.environ.get("ERZWINGEN"):
+            print("Monat schon auf X:", gepostet[schl])
+            return 0
+        if os.environ.get("TROCKEN"):
+            print(f"TROCKEN — X-Monat {vor:%Y-%m}: {len(sig)} Signale")
+            return 0
+        chat = os.environ.get("TELEGRAM_TEST_CHAT_ID", "").strip()
+        ok = x_post.bild_posten(bild, os.environ.get("MONAT_TEXT", "").strip(), lambda b, t: telegram_foto(b, t, chat))
+        print("X-Monat:", "gepostet" if ok and x_post._live() else "Entwurf" if ok else "Fehler")
+        if ok and x_post._live():
+            gepostet[schl] = {"zeit": W.isoformat()}
+            bilder_sichern(gepostet)
+        return 0 if ok else 1
     if modus == "monat_ig":
         # Lucas 01.12. 09:44: derselbe Monatsrückblick auf Instagram — Feed-Post mit Text (MONAT_TEXT, ohne HTML) + Story
         vor = (W.replace(day=1) - timedelta(days=1))
