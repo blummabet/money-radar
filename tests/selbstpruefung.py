@@ -758,6 +758,24 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Telegram: Zeitüberschreitung nach dem Absenden gilt als gesendet (Bielefeld doppelt im Public, 04.12.)")
+def _():
+    import push
+    import urllib.request
+    alt = urllib.request.urlopen
+    try:
+        def zeit(*a, **k):
+            raise TimeoutError("The read operation timed out")
+        urllib.request.urlopen = zeit
+        gleich(push.senden("t", "c", "x", link=False), -1)
+        def kaputt(*a, **k):
+            raise OSError("Connection refused")
+        urllib.request.urlopen = kaputt
+        gleich(push.senden("t", "c", "x", link=False), False)
+    finally:
+        urllib.request.urlopen = alt
+
+
 @pruefe("Polymarket-Suche: Schreibweisen-tolerant, aber nie zwei nur ähnliche Teams (Al-Quadisiya 04.12.)")
 def _():
     import push

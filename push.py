@@ -2613,6 +2613,14 @@ def senden(token, chat, text, link=True, antwort_auf=None):
         msg = f"HTTP {exc.code}: {exc.read().decode(errors='replace')[:200]}"
     except Exception as exc:  # noqa: BLE001
         msg = str(exc)[:200]
+        # 04.12. (Lucas: Bielefeld – Dresden zweimal im Public, 17:52 und 18:57): Telegram hatte die Nachricht zugestellt,
+        # nur die Antwort kam zu spät („The read operation timed out"). Als „nicht gesendet" gewertet wurde der Tipp nicht
+        # gebucht und eine Stunde später wiederholt. Eine Zeitüberschreitung NACH dem Absenden gilt als gesendet —
+        # lieber einmal fehlen als doppelt. -1 = gesendet, Nachrichten-ID unbekannt.
+        if "timed out" in msg.lower() or isinstance(exc, TimeoutError):
+            print(f"  ⚠️ Telegram: {msg.replace(token, '***')} — gilt als gesendet")
+            STATUS["fehler"].append("Telegram-Zeitüberschreitung (als gesendet gewertet)")
+            return -1
     msg = msg.replace(token, "***")
     print(f"  ⚠️ Telegram: {msg}")
     STATUS["fehler"].append(msg)
@@ -2802,9 +2810,9 @@ def main() -> int:
                 ok = True
             else:
                 ok = senden(token, chat, text, link=not aw_auf, antwort_auf=aw_auf)
-            if ok and aw_k and not aw_auf and ok is not True:
+            if ok and aw_k and not aw_auf and ok is not True and ok != -1:
                 antwort[aw_k] = [ok, JETZT.isoformat(), beleg.get("art")]
-            if ok and w8 and not aw_auf and ok is not True:      # W8: Wal-Push merken (Markt, Seite)
+            if ok and w8 and not aw_auf and ok is not True and ok != -1:      # W8: Wal-Push merken (Markt, Seite)
                 wal_mids.setdefault(str(w8["markt"]), []).append([ok, JETZT.isoformat(), w8["seite"]])
             if ok:
                 gesehen[key] = JETZT.isoformat()
