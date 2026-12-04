@@ -269,6 +269,25 @@ def _team_gleich(a, b):
     return bool(a and b) and (a in b or b in a or a[:5] == b[:5])
 
 
+def _team_aehnlich(a, b):
+    """04.12. (Al Nassr – Al-Quadisiya (KSA) fand „Al Qadisiyah Saudi Club" nicht): Schreibweisen-tolerant — Länderzusatz,
+    „Saudi Club", führendes Al/El weg, dann Ähnlichkeit ≥ 0,85. Nur zusammen mit einem exakt passenden zweiten Team."""
+    import difflib
+
+    def n(x):
+        x = re.sub(r"\((ksa|uae|qat|egy|kuw|bhr|omn|w|u\d+)\)", "", str(x or "").lower())
+        x = re.sub(r"\b(saudi club|club|fc|sc|cf|ac)\b", "", x)
+        x = re.sub(r"^\s*(al|el)[\s-]+", "", x.strip())
+        return re.sub(r"[^a-z0-9]", "", x)
+    a_, b_ = n(a), n(b)
+    return bool(a_ and b_) and (_team_gleich(a, b) or difflib.SequenceMatcher(None, a_, b_).ratio() >= 0.85)
+
+
+def _paar_gleich(h, g, eh, eg):
+    """Beide exakt, oder eins exakt und das andere ähnlich."""
+    return ((_team_gleich(h, eh) and _team_aehnlich(g, eg)) or (_team_aehnlich(h, eh) and _team_gleich(g, eg)))
+
+
 def poly_schatten(m) -> dict:
     """Lucas 08.11. („so als würden wir auf Polymarket im Hintergrund mitspielen"): zu jedem gesendeten Public-Signal
     der Polymarket-Preis (bester Ask) und die Liquidität bis +2 Cent im Moment des Posts — oder warum es ihn nicht gab."""
@@ -289,12 +308,12 @@ def poly_schatten(m) -> dict:
         return {"fehlt": "Polymarket-Daten fehlten"}
     h, g = teile
     for e in buch:
-        if (_team_gleich(h, e["heim"]) and _team_gleich(g, e["gast"])) or (_team_gleich(h, e["gast"]) and _team_gleich(g, e["heim"])):
+        if _paar_gleich(h, g, e["heim"], e["gast"]) or _paar_gleich(h, g, e["gast"], e["heim"]):
             if re.match(r"^(remis|unentschieden|draw|x)\b", ausw, re.I):
                 seite = "remis"
-            elif _team_gleich(ausw, e["heim"]) and not _team_gleich(ausw, e["gast"]):
+            elif _team_aehnlich(ausw, e["heim"]) and not _team_aehnlich(ausw, e["gast"]):
                 seite = "heim"
-            elif _team_gleich(ausw, e["gast"]) and not _team_gleich(ausw, e["heim"]):
+            elif _team_aehnlich(ausw, e["gast"]) and not _team_aehnlich(ausw, e["heim"]):
                 seite = "gast"
             else:
                 return {"fehlt": "Auswahl nicht zuzuordnen", "key": e["key"]}
@@ -2975,6 +2994,12 @@ def main() -> int:
                                                       "spiel": m_.get("spiel"), "pubZeit": JETZT.strftime("%Y-%m-%dT%H:%M"),
                                                       "liga": m_.get("liga")}, JETZT)
                                 bilanz.schreiben(b_, JETZT)
+                            # 04.12. (Lucas: „es kam im Money Channel keine Meldung, nicht platziert oder platziert"):
+                            # findet die Suche den Markt nicht, das auch melden — sonst bleibt ein fehlender Kauf unsichtbar
+                            if pp_.get("fehlt") and not trocken and not os.environ.get("PUSH_TEST") \
+                                    and JETZT.strftime("%Y-%m-%d") >= "2026-12-01":
+                                senden(token, chat, f"⏭ <b>Polymarket nicht gekauft</b> · {html.escape(str(m_.get('spiel')))}\n"
+                                                    f"{html.escape(str(m_.get('auswahl')))} · Grund: {html.escape(pp_['fehlt'])}", link=False)
                             # 30.11. (Lucas: „wenn dann automatisch"): Public-Tipp mit $5 auf Polymarket mitspielen (Test)
                             if pp_.get("key") and pp_.get("label") and not trocken and not os.environ.get("PUSH_TEST"):
                                 import poly_handel

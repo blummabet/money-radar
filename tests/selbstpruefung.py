@@ -758,6 +758,18 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Polymarket-Suche: Schreibweisen-tolerant, aber nie zwei nur ähnliche Teams (Al-Quadisiya 04.12.)")
+def _():
+    import push
+    assert push._paar_gleich("Al Nassr", "Al-Quadisiya (KSA)", "Al Nassr Saudi Club", "Al Qadisiyah Saudi Club")
+    assert not push._paar_gleich("Al Ahli", "Al Ain", "Al Ahli", "Al Ittihad")
+    assert not push._paar_gleich("Al Hilal", "Al Fateh", "Al Hilal", "Al Fayha")
+    assert not push._paar_gleich("Real Madrid", "Getafe", "Real Sociedad", "Getafe")
+    assert push._team_aehnlich("Al-Quadisiya (KSA)", "Al Qadisiyah Saudi Club") and not push._team_aehnlich("Al Nassr", "Al Qadisiyah Saudi Club")
+    src = (Path(__file__).resolve().parent.parent / "push.py").read_text(encoding="utf-8")
+    assert "Polymarket nicht gekauft" in src
+
+
 @pruefe("R47: E-Sport mit Tier-1-Team zählt als Top-5, Nachwuchs und Fußball unverändert (Lucas 02.12.)")
 def _():
     import build
