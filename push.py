@@ -3014,7 +3014,10 @@ def main() -> int:
                             print(f"  poly-schatten: {exc}")
                     print(f"  public: {m_.get('spiel')} · {pkt_} Punkte · {grund_}")
         except Exception as exc:  # noqa: BLE001
+            # 04.12.: 16:13–16:28 dreimal „int + NoneType" ohne Ort — jetzt mit den letzten Zeilen des Tracebacks
+            import traceback
             print(f"  public: {exc}")
+            print("   " + " | ".join(l.strip() for l in traceback.format_exc().strip().splitlines()[-6:]))
         public.speichern(pub_stand)
         try:                         # 10.11.: Cocobet auf X — höchstens 3 je Stunde, nichts, was im Public steht
             nx = _x_post().lauf(pub_stand, JETZT, lambda t: senden(token, chat, t, link=False), public._norm)
