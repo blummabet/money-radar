@@ -638,6 +638,39 @@ def manuell_void(buch):
                 b["win"], b["r"] = None, None
 
 
+def ou_abrechnen(buch, jetzt, erg=None):
+    """04.12.: echte Polymarket-Käufe auf Über/Unter (ouLinie) über den eigenen Endstand abrechnen — Ergebnisbuch
+    (.bf/ergebnisse.json) plus Ergebnis-Archiv (.push_state/ergebnisse_alt.json); Teams + Anpfiff ±6 h."""
+    offen = [b for b in buch if b.get("ouLinie") and b.get("status") == "offen" and _ts(b.get("anpfiff"))]
+    if not offen:
+        return
+    if erg is None:
+        erg = {}
+        for f in (BASIS / ".push_state" / "ergebnisse_alt.json", BASIS / ".bf" / "ergebnisse.json"):
+            try:
+                erg.update(json.loads(f.read_text(encoding="utf-8")))
+            except Exception:  # noqa: BLE001
+                pass
+    for b in offen:
+        th, tg, ko = _team(b.get("heim")), _team(b.get("gast")), _ts(b.get("anpfiff"))
+        ft = None
+        for e in erg.values():
+            if not isinstance(e, dict) or not e.get("ft") or not _ts(e.get("ko")):
+                continue
+            if abs((_ts(e["ko"]) - ko).total_seconds()) <= 6 * 3600 and _team(e.get("h")) == th and _team(e.get("a")) == tg:
+                ft = e["ft"]
+                break
+        if ft is None:
+            if jetzt - ko > timedelta(days=VERFALL_TAGE):
+                b["status"] = "unaufgelöst"
+            continue
+        tore = sum(ft)
+        w = tore > b["ouLinie"] if b.get("ouSeite") == "over" else tore < b["ouLinie"]
+        q = b.get("quote") or 0
+        b["status"], b["win"], b["ft"] = "abgerechnet", w, ft
+        b["r"] = round(q - 1, 4) if w else -1.0
+
+
 def poly_abrechnen(buch, jetzt):
     """Polymarket-Pushes (Dauerzufluss „pserie", Wal-Einstiege „wal") über die nachgeschlagenen Ereignisse abrechnen."""
     manuell_void(buch)
@@ -645,8 +678,9 @@ def poly_abrechnen(buch, jetzt):
         evs = json.loads(POLY_EREIGNISSE.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         evs = {}
+    ou_abrechnen(buch, jetzt)
     for b in buch:
-        if b.get("art") not in POLY_ARTEN or b.get("status") != "offen" or not _ts(b.get("anpfiff")):
+        if b.get("art") not in POLY_ARTEN or b.get("status") != "offen" or not _ts(b.get("anpfiff")) or b.get("ouLinie"):
             continue
         ev = evs.get(str(b.get("id")))
         w = None

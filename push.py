@@ -295,7 +295,14 @@ def poly_schatten(m) -> dict:
     if len(teile) != 2:
         return {"fehlt": "Spiel nicht lesbar"}
     ausw = str(m.get("auswahlRoh") or m.get("auswahl") or "")
-    if m.get("markt") or re.match(r"^(über|unter|over|under|beide|btts|ja|nein|yes|no)\b", ausw, re.I) or re.search(r"\d[.,]5", ausw):
+    # 04.12. (Lucas: Annecy – Laval Unter 2,5 „nicht nachgespielt … baue es"): Über/Unter aufs ganze Spiel geht über das
+    # „More Markets"-Ereignis (O/U 0,5 … 8,5). Halbzeit, Ecken, Handicap, BTTS bleiben draußen.
+    ou = re.match(r"^(over|under|über|unter)\s+(\d+[.,]5)\b", ausw, re.I)
+    if ou and re.search(r"(?i)half|halbzeit|1st|ht\b|corner|ecke|card|karte", str(m.get("markt") or "") + " " + ausw):
+        ou = None
+        return {"fehlt": "Markt nicht auf Polymarket"}
+    if not ou and (m.get("markt") or re.match(r"^(über|unter|over|under|beide|btts|ja|nein|yes|no)\b", ausw, re.I)
+                   or re.search(r"\d[.,]5", ausw)):
         return {"fehlt": "Markt nicht auf Polymarket"}
     try:
         buch = json.loads((BASIS / "poly_buch.json").read_text(encoding="utf-8"))
@@ -308,6 +315,12 @@ def poly_schatten(m) -> dict:
         return {"fehlt": "Polymarket-Daten fehlten"}
     h, g = teile
     for e in buch:
+        if ou and (_paar_gleich(h, g, e["heim"], e["gast"]) or _paar_gleich(h, g, e["gast"], e["heim"])):
+            linie = float(ou.group(2).replace(",", "."))
+            seite = "over" if ou.group(1).lower() in ("over", "über") else "under"
+            return {"key": e["key"], "ou": linie, "seite": f"{seite}{linie:g}", "ouSeite": seite, "ask": None,
+                    "label": f"{'Over' if seite == 'over' else 'Under'} {linie:g}", "anpfiff": e.get("anpfiff"),
+                    "heim": h.strip(), "gast": g.strip()}
         if _paar_gleich(h, g, e["heim"], e["gast"]) or _paar_gleich(h, g, e["gast"], e["heim"]):
             if re.match(r"^(remis|unentschieden|draw|x)\b", ausw, re.I):
                 seite = "remis"
@@ -2995,7 +3008,7 @@ def main() -> int:
                         try:
                             pp_ = pub_stand["liste"][-1]["poly"] = poly_schatten(m_)
                             # 09.11.: über Polymarket selbst abrechnen lassen (E-Sport/Tennis haben kein eigenes Ergebnisbuch)
-                            if pp_.get("key") and pp_.get("label") and not trocken:
+                            if pp_.get("key") and pp_.get("label") and not pp_.get("ou") and not trocken:
                                 b_ = bilanz.laden()
                                 bilanz.eintragen(b_, {"art": "publicErg", "id": pp_["key"], "auswahl": pp_["label"],
                                                       "quote": m_.get("quote"), "anpfiff": pp_.get("anpfiff") or m_.get("anpfiff"),

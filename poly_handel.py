@@ -23,6 +23,7 @@ Geheimnisse nur aus der Umgebung (POLY_PRIVATE_KEY, POLY_FUNDER_ADDRESS) — nie
 from __future__ import annotations
 
 import json
+import re
 import math
 import os
 import urllib.error
@@ -70,6 +71,39 @@ def token_fuer(ev: dict, label: str) -> str | None:
         if str(o.get("label") or "").strip().lower() == str(label or "").strip().lower() and o.get("token"):
             return str(o["token"])
     return None
+
+
+def ou_token(ev: dict, linie: float, seite: str) -> str | None:
+    """„More Markets"-Ereignis → CLOB-Token für Über/Unter aufs ganze Spiel (Markt „O/U 2.5", nicht Halbzeit/Team). REIN."""
+    ziel = f"O/U {linie:g}"
+    for mk in (ev or {}).get("markets") or []:
+        if str(mk.get("groupItemTitle") or "").strip() != ziel or mk.get("closed"):
+            continue
+        try:
+            namen = [str(x).lower() for x in json.loads(mk.get("outcomes") or "[]")]
+            toks = json.loads(mk.get("clobTokenIds") or "[]")
+        except Exception:  # noqa: BLE001
+            continue
+        if seite in namen and len(toks) == len(namen):
+            return str(toks[namen.index(seite)])
+    return None
+
+
+def bester_ask(c, tok) -> float | None:
+    """Niedrigster Verkaufspreis im Orderbuch (für Über/Unter, wo es keinen Preis aus poly_buch gibt)."""
+    try:
+        b = c.get_order_book(tok)
+    except Exception:  # noqa: BLE001
+        return None
+    asks = b.get("asks") if isinstance(b, dict) else getattr(b, "asks", None)
+    preise = []
+    for a in asks or []:
+        p_ = a.get("price") if isinstance(a, dict) else getattr(a, "price", None)
+        try:
+            preise.append(float(p_))
+        except (TypeError, ValueError):
+            pass
+    return min(preise) if preise else None
 
 
 def _laden():
@@ -227,6 +261,10 @@ def nachholen(c=None, buch_eintragen=None, melden=None):
             beleg = {"art": "polyEcht", "id": e["key"], "auswahl": e["label"], "quote": e["quote"], "usd": e["usd"],
                      "anpfiff": e.get("anpfiff"), "spiel": e.get("spiel"), "liga": e.get("liga"),
                      "faktor": round(e["quote"] * e["askSignal"], 4) if e.get("askSignal") else None}
+            if e.get("ouLinie"):
+                hg = re.split(r"\s+[–-]\s+", str(e.get("spiel") or ""), maxsplit=1)
+                beleg.update({"ouLinie": e["ouLinie"], "ouSeite": e.get("ouSeite"),
+                              "heim": hg[0] if len(hg) == 2 else None, "gast": hg[1] if len(hg) == 2 else None})
             if buch_eintragen:
                 buch_eintragen(beleg)
             else:
@@ -312,10 +350,20 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
             buch.append(e)
             _schreiben(buch)
             return e
-        ev = _gamma(pp["key"])
-        tok = token_fuer(ev, pp["label"])
+        if pp.get("ou"):                                  # 04.12.: Über/Unter über „More Markets"
+            ev = _gamma(f"{pp['key']}-more-markets")
+            tok = ou_token(ev, pp["ou"], pp.get("ouSeite"))
+            if tok and not pp.get("ask"):
+                pp["ask"] = bester_ask(c, tok)
+                e["askSignal"] = pp["ask"]
+            e.update({"ouLinie": pp["ou"], "ouSeite": pp.get("ouSeite")})
+        else:
+            ev = _gamma(pp["key"])
+            tok = token_fuer(ev, pp["label"])
         if not tok:
-            e["status"], e["fehler"] = "ausgelassen", "Token nicht gefunden"
+            e["status"], e["fehler"] = "ausgelassen", "Token nicht gefunden" if not pp.get("ou") else f"O/U {pp['ou']:g} nicht auf Polymarket"
+        elif not pp.get("ask"):
+            e["status"], e["fehler"], e["token"] = "ausgelassen", "kein Verkaufsangebot im Orderbuch", tok
         else:
             tick = float(c.get_tick_size(tok) or 0.01)
             grenze = preisgrenze(pp.get("ask"), s["toleranz"], tick)
@@ -346,9 +394,12 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
     _schreiben(buch)
     if e.get("status") == "gekauft":
         if buch_eintragen:
-            buch_eintragen({"art": "polyEcht", "id": e["key"], "auswahl": e["label"], "quote": e["quote"], "usd": e["usd"],
-                            "anpfiff": e["anpfiff"], "spiel": e["spiel"], "liga": e.get("liga"),
-                            "faktor": round(e["quote"] / (1 / pp["ask"]), 4) if pp.get("ask") else None})
+            beleg = {"art": "polyEcht", "id": e["key"], "auswahl": e["label"], "quote": e["quote"], "usd": e["usd"],
+                     "anpfiff": e["anpfiff"], "spiel": e["spiel"], "liga": e.get("liga"),
+                     "faktor": round(e["quote"] / (1 / pp["ask"]), 4) if pp.get("ask") else None}
+            if pp.get("ou"):        # Abrechnung über den eigenen Endstand (bilanz.ou_abrechnen), nicht übers Ereignis
+                beleg.update({"ouLinie": pp["ou"], "ouSeite": pp.get("ouSeite"), "heim": pp.get("heim"), "gast": pp.get("gast")})
+            buch_eintragen(beleg)
         if melden:
             n = sum(1 for x in buch if x.get("status") == "gekauft")
             melden(f"💵 <b>Polymarket gekauft</b> {n}/{ZIEL_N} · {m.get('spiel')}\n{e['label']} · ${e['usd']:.2f} @ "

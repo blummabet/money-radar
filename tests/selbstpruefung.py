@@ -758,6 +758,30 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Polymarket Über/Unter: Linie im More-Markets-Ereignis, Abrechnung über Endstand (Lucas 04.12.)")
+def _():
+    import poly_handel as H
+    import bilanz
+    ev = {"markets": [
+        {"groupItemTitle": "1st Half O/U 2.5", "outcomes": json.dumps(["Over", "Under"]), "clobTokenIds": json.dumps(["h1", "h2"])},
+        {"groupItemTitle": "Annecy O/U 2.5", "outcomes": json.dumps(["Over", "Under"]), "clobTokenIds": json.dumps(["t1", "t2"])},
+        {"groupItemTitle": "O/U 2.5", "outcomes": json.dumps(["Over", "Under"]), "clobTokenIds": json.dumps(["o", "u"])},
+        {"groupItemTitle": "O/U 3.5", "outcomes": json.dumps(["Over", "Under"]), "clobTokenIds": json.dumps(["o3", "u3"])}]}
+    gleich(H.ou_token(ev, 2.5, "under"), "u"); gleich(H.ou_token(ev, 3.5, "over"), "o3"); gleich(H.ou_token(ev, 4.5, "over"), None)
+    class B:
+        def get_order_book(self, t):
+            return {"asks": [{"price": "0.52", "size": "10"}, {"price": "0.49", "size": "5"}]}
+    gleich(H.bester_ask(B(), "u"), 0.49)
+    from datetime import datetime, timezone
+    j = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+    b = [{"art": "polyEcht", "id": "fl2-ann-lav-2026-12-04", "status": "offen", "quote": 2.0, "anpfiff": "2026-12-04T19:45:00Z",
+          "ouLinie": 2.5, "ouSeite": "under", "heim": "Annecy", "gast": "Laval"}]
+    bilanz.ou_abrechnen(b, j, erg={"1": {"h": "Annecy", "a": "Laval", "ko": "2026-12-04T19:45:00Z", "ft": [1, 1]}})
+    assert b[0]["status"] == "abgerechnet" and b[0]["win"] and b[0]["r"] == 1.0, b
+    src = (Path(__file__).resolve().parent.parent / "push.py").read_text(encoding="utf-8")
+    assert '"ou": linie' in src and "not pp_.get(\"ou\")" in src
+
+
 @pruefe("Telegram: Zeitüberschreitung nach dem Absenden gilt als gesendet (Bielefeld doppelt im Public, 04.12.)")
 def _():
     import push
