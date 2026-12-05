@@ -2295,6 +2295,24 @@ def _mm_wette(b):
     return b["markt"], ueber, q
 
 
+# Regel MM3 (Lucas 05.12. 10:38, nach Rückblick 21.11.–4.12.: gebuchtes MM2-Bein meist Team-Sieg, 115 Pushes +1 % ± 8;
+# die Über-Beine aufs ganze Spiel dagegen Über 2,5 98 Tipps +16 % ± 8, Über 1,5 73 Tipps +10 % ± 5, beide Hälften im Plus —
+# nachträglich gefunden, Beine desselben Spiels hängen zusammen). Vorab festgelegt: hat ein Angriffs-Bild (≥ 3 Märkte) ein
+# Über-Bein aufs ganze Spiel (auch Lay gegen Unter derselben Linie), wird zusätzlich Über 2,5 gebucht, sonst Über 1,5
+# („mmAU"), und der Push nennt es als Tipp. mmA bleibt unverändert (Vergleich). Nie Public/X. Prüfung MM3: ab 60 Fällen
+# Rendite > 0 mit Untergrenze (− 1 Standardfehler) > 0 → bleibt; sonst Tipp-Zeile wieder weg.
+MM3_LINIEN = ("2.5", "1.5")
+
+
+def mm3_ueber(wetten):
+    """(bein, markt, auswahl, quote) des Über-Beins aufs ganze Spiel (2,5 vor 1,5) oder None."""
+    for linie in MM3_LINIEN:
+        for b, mk, aw, q in wetten:
+            if q and re.match(rf"^Over {re.escape(linie)}\b", str(aw)) and not re.search(r"(?i)half|halbzeit|1st", str(mk)):
+                return b, mk, aw, q
+    return None
+
+
 def mm2_push(d):
     for z in d.get("mmAngriff") or []:
         live = bool(z.get("live"))
@@ -2322,6 +2340,7 @@ def mm2_push(d):
             else:
                 zeilen.append(f"• <b>{e(remis(_auswahl_de(aw)))}</b> <i>{e(_markt_de(mk))}</i> @ <b>{q2(q)}</b>{pf}"
                               f" · +{geld(b.get('eur'))} ({b.get('anteil')} %)")
+        uw = mm3_ueber(wetten)
         bild = (f"{e(z['team'])} soll gewinnen — mit Toren" if z.get("team") and any(b.get("art") != "team" for b in beine)
                 else f"{e(z['team'])} soll gewinnen" if z.get("team") else "Tore erwartet")
         text = (f"⚔️ <b>ANGRIFFS-BILD · {z.get('n')} Märkte</b> · Betfair · Test\n"
@@ -2331,8 +2350,11 @@ def mm2_push(d):
                 f"<b>In den letzten {15 if live else 30} Min gleichzeitig:</b>\n" + "\n".join(zeilen) + "\n\n"
                 + (stat_zeile(d, z.get("id")) if live else "")
                 + liga_zeile(d, z.get("liga"))
+                + (f"\n🎯 <b>Tipp: {e(_auswahl_de(uw[2]))} @ {q2(uw[3])}</b> (Regel MM3: Tore-Bein aufs ganze Spiel)\n" if uw else "")
                 + "\n<i>Regel MM2 (Test): ≥ 3 Märkte aus Sieg/HZ-Sieg/HZ-Über/Über zugleich, kein Geld dagegen. Nur im Money-Kanal.</i>")
         yield (f"ma|{z.get('id')}|{lage}", text, None, beleg("mmA", b0, mk0, aw0, q0))
+        if uw:
+            yield (f"mau|{z.get('id')}|{lage}", None, None, beleg("mmAU", *uw))
         for b, mk, aw, q in wetten[1:]:
             if q:
                 yield (f"mab|{z.get('id')}|{lage}|{mk}|{aw}", None, None, beleg("mmABein", b, mk, aw, q))

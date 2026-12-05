@@ -767,6 +767,27 @@ def _():
     assert public.REGEL >= "R48"
 
 
+@pruefe("MM3: Angriffs-Bild nennt und bucht Über 2,5 bzw. 1,5 aufs ganze Spiel (Lucas 05.12.)")
+def _():
+    import push
+    def bild(beine):
+        return {"mmAngriff": [{"id": "x1", "heim": "Western Sydney", "gast": "Perth Glory", "liga": "A-League", "anpfiff": "2026-12-05T08:00:00Z",
+                               "live": None, "team": "Western Sydney", "n": len(beine), "beine": beine}]}
+    team = {"art": "team", "markt": "Match Odds", "auswahl": "Western Sydney", "quote": 1.68, "eur": 20000, "anteil": 87}
+    u25 = {"art": "ueber", "markt": "Over/Under 2.5 Goals", "auswahl": "Over 2.5 Goals", "quote": 2.16, "eur": 5800, "anteil": 76}
+    u15 = {"art": "ueber", "markt": "Over/Under 1.5 Goals", "auswahl": "Over 1.5 Goals", "quote": 1.41, "eur": 2100, "anteil": 83}
+    hz = {"art": "ueber", "markt": "First Half Goals 1.5", "auswahl": "Over 1.5 Goals", "quote": 3.1, "eur": 2000, "anteil": 70}
+    aus = list(push.mm2_push(bild([team, u15, u25])))
+    au = [x for x in aus if x[3]["art"] == "mmAU"]
+    assert len(au) == 1 and au[0][3]["auswahl"] == "Over 2.5 Goals" and au[0][3]["quote"] == 2.16, au
+    assert "Tipp:" in aus[0][1] and "MM3" in aus[0][1]
+    assert [x[3]["art"] for x in aus].count("mmA") == 1
+    au = [x for x in push.mm2_push(bild([team, hz, u15])) if x[3]["art"] == "mmAU"]
+    assert len(au) == 1 and au[0][3]["markt"] == "Over/Under 1.5 Goals", au
+    aus = list(push.mm2_push(bild([team, hz, {**team, "markt": "Half Time"}])))
+    assert not [x for x in aus if x[3]["art"] == "mmAU"] and "Tipp:" not in aus[0][1]
+
+
 @pruefe("Statistik: ausführlicher Public-Block (Bilanz, Wochen, Aufteilung, letzte Tipps — Lucas 05.12.)")
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")

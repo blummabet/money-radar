@@ -69,6 +69,8 @@ REGISTER = [
      "arten": ["cpo"], "ab": "2026-11-22T09:30", "ziel": 100, "vergleich": ["druck"]},
     {"id": "MM2", "frage": "Angriffs-Bild ≥ 3 Märkte besser als Frischer Zufluss/Live-Zufluss im selben Zeitraum?",
      "arten": ["mmA"], "ab": "2026-11-20T22:55", "ziel": 100, "vergleich": ["zufluss", "live"]},
+    {"id": "MM3", "frage": "Angriffs-Bild, gebuchtes Über-Bein aufs ganze Spiel (Über 2,5, sonst 1,5): Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Rückblick 05.12. (nachträglich gefunden): Über 2,5 98 Tipps +16 % ± 8, Über 1,5 73 Tipps +10 % ± 5. Ja → Tipp-Zeile bleibt, ggf. eigener Push; nein → wieder weg.",
+     "arten": ["mmAU"], "ab": "2026-12-05T09:45", "ziel": 60, "vergleich": ["mmA"]},
     {"id": "P25", "frage": "Gegenwind-Sperre: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
      "arten": ["publicGegenwind"], "ab": "2026-11-14T00:00", "ziel": 30, "vergleich": ["public"]},
     {"id": "P28", "frage": "Quote läuft gegen das Geld: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
