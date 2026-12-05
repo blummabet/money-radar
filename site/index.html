@@ -969,6 +969,20 @@ aside{background:var(--kopf-bg);backdrop-filter:blur(16px);-webkit-backdrop-filt
 .st-chip.an i{opacity:1}
 .st-alle{align-self:flex-start;background:none;border:0;color:var(--text-3);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
 .st-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pd-kt{font-size:12px;font-weight:700;color:var(--text-2);margin:4px 0 2px}
+.pd-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:14px 0 6px;font-size:13px}
+@media (max-width:700px){ .pd-f{grid-template-columns:repeat(2,minmax(0,1fr))} .pd-z{grid-template-columns:minmax(0,1.25fr) repeat(5,minmax(0,.75fr));gap:4px;font-size:12px} }
+.pd-f>div{display:flex;flex-direction:column;gap:1px;min-width:0}.pd-f span{font-size:11px;font-weight:700;color:var(--text-3)}
+.pd-f small{font-size:11px;color:var(--text-3)}
+.pd-d{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.pd-d summary{cursor:pointer;font-weight:800;font-size:13px;margin-bottom:6px}
+.pd-z{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,.8fr));gap:6px;padding:5px 0;font-size:13px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line-2,var(--line))}
+.pd-z>span:not(.pd-n){text-align:right}.pd-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pd-n small{display:block;font-size:11px;color:var(--text-3)}
+.pd-k{font-size:11px;font-weight:700;color:var(--text-3)}
+.pd-l{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:6px 0;font-size:13px;border-bottom:1px solid var(--line-2,var(--line));align-items:baseline}
+.pd-ld{font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pd-ls{min-width:0}.pd-ls small{display:block;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-live{font-style:normal;font-size:10px;font-weight:800;color:var(--down);margin-left:3px}
+.pd-lr{font-weight:900;text-align:right;white-space:nowrap}.pd-lr small{display:block;font-size:11px;font-weight:600}
 .st-kpi{display:flex;flex-direction:column;gap:1px;min-width:0}
 .st-kpi b{font-size:24px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st-kpi span{font-size:12px;font-weight:700;color:var(--text-2)}
@@ -6372,11 +6386,17 @@ function statUeberblick(alle){
   const seg = (feld, opts) => `<div class="seg st-seg">${opts.map(([v,n])=>`<button class="${ST[feld]===v?"an":""}" data-st="${feld}" data-v="${v}">${n}</button>`).join("")}</div>`;
   const P = im.filter(z=>z[1]==="public"), K = stKennz(P), ug = stUg(P);
   const kpi = (wert, name, sub, farbe) => `<div class="st-kpi"><b style="color:${farbe||"var(--text)"}">${wert}</b><span>${name}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+  // 05.12. (Lucas: „mir ist wichtiger, dass ich mehr Details bei den Public Picks habe … wie viele getroffen"):
+  // Bilanz getroffen–daneben, Ø-Quote, Wochen, vor Anpfiff/live, Markt, Quotenbereich, letzte Tipps, bester/schwächster Tag
+  const ab = P.filter(z=>z[2]!=null && !stVoid(z)), gew = ab.filter(z=>z[3]===1).length, voids = P.filter(z=>z[2]!=null && stVoid(z)).length;
+  const oq = ab.length ? ab.reduce((a,z)=>a+(z[4]||0),0)/ab.length : null;
   const kopf = `<div class="st-kpis">
     ${kpi(stVz(K.einheiten,1), "Einheiten", "1 Einheit je Tipp", stFarbe(K.einheiten))}
     ${kpi(K.roi==null?"–":stVz(K.roi)+" %", "Rendite", ug==null?"je Tipp":`vorsichtig ≥ ${stVz(ug)} %`, stFarbe(K.roi))}
+    ${kpi(`${gew}–${ab.length-gew}`, "getroffen – daneben", `${K.n} Tipps${K.offen?` · ${K.offen} offen`:""}${voids?` · ${voids} void`:""}`)}
     ${kpi(K.treffer==null?"–":dez(K.treffer,0)+" %", "Treffer", K.erwartet!=null?`Quote sagte ${dez(K.erwartet,0)} %`:"", K.treffer!=null&&K.erwartet!=null?stFarbe(K.treffer-K.erwartet):null)}
-    ${kpi(String(K.n), "Tipps", K.offen?`${K.offen} offen`:"abgerechnet")}</div>`;
+    ${kpi(oq==null?"–":dez(oq,2), "Ø-Quote", "abgerechnete Tipps")}</div>`;
+  const pubDetail = pubDetails(P);
   // je Signal: Status, wie es heute behandelt wird (Regeln PS1, R44 …)
   const Z_ = k => im.filter(z=>z[1]===k);
   const reihen = [
@@ -6399,7 +6419,8 @@ function statUeberblick(alle){
   const tabelle = `<div class="su-z su-k"><span>Signal</span><span class="su-t">Tipps</span><span class="su-t">Treffer</span><span class="su-r">Rendite<small>vorsichtig</small></span></div>${reihen.map(tz).join("")}`;
   return `<div class="grid">
     <div class="panel c12 st-filter">${bereichSchalter()}${seg("zeit", zr)}</div>
-    <div class="panel c12"><div class="ph"><h3>📣 Public-Kanal</h3><span class="hint">alles, was wirklich im Kanal war · 1 Einheit je Tipp</span></div>${kopf}${stKurveSvg(P, ST.zeit, mo)}</div>
+    <div class="panel c12"><div class="ph"><h3>📣 Public-Kanal</h3><span class="hint">nur Tipps, die wirklich im Kanal waren · 1 Einheit je Tipp</span></div>${kopf}
+      <div class="pd-kt">Verlauf der Public-Tipps, in Einheiten</div>${stKurveSvg(P, ST.zeit, mo)}${pubDetail}</div>
     <div class="panel c12"><div class="ph"><h3>Welche Signale tragen</h3><span class="hint">erster Push je Spiel und Auswahl · „vorsichtig“ = Untergrenze, erst ab 30 Tipps; über null = belegt</span></div>${tabelle}</div>
     ${topfPanel()}
     ${pubGegenPushes(alle, mo)}
@@ -6545,6 +6566,51 @@ function stGruppe(Z, f, reihe, zeile, tkopf, titel){
 }
 // Public gegen alle Pushes je Woche: wählt der Topf besser aus als die Pushes selbst?
 const ST_PUSHARTEN = ["serie","zufluss","live","stake","wal","pserie","pinn"];
+function pubDetails(P){
+  const ab = P.filter(z=>z[2]!=null && !stVoid(z));
+  if(!ab.length) return "";
+  const zeile = (name, Z, sub) => { const k = stKennz(Z), g = Z.filter(z=>z[2]!=null && !stVoid(z) && z[3]===1).length;
+    return `<div class="pd-z"><span class="pd-n">${name}${sub?`<small>${sub}</small>`:""}</span><span>${k.n||"–"}</span><span>${k.n?`${g}–${k.n-g}`:"–"}</span>
+      <span>${k.treffer==null?"–":dez(k.treffer,0)+" %"}</span><span style="color:${stFarbe(k.einheiten)}">${k.n?stVz(k.einheiten,1):"–"}</span>
+      <span style="color:${stFarbe(k.roi)}"><b>${k.roi==null?"–":stVz(k.roi)+"%"}</b></span></div>`; };
+  const kopf = n => `<div class="pd-z pd-k"><span class="pd-n">${n}</span><span>Tipps</span><span>G–V</span><span>Treffer</span><span>Einh.</span><span>Rendite</span></div>`;
+  // Wochen
+  const wo = {}; for(const z of P){ const m = +stMontag(stLokal(z[0])); (wo[m] ||= []).push(z); }
+  const W = Object.keys(wo).map(Number).sort((a,b)=>b-a);
+  const woche = W.map(m=>{ const mo_ = new Date(m), so = new Date(m + 6*864e5);
+    const lab = mo_.getMonth()===so.getMonth() ? `${mo_.getDate()}.–${so.getDate()}.${so.getMonth()+1}.` : `${mo_.getDate()}.${mo_.getMonth()+1}.–${so.getDate()}.${so.getMonth()+1}.`;
+    return zeile(lab, wo[m]); }).join("");
+  // Aufteilungen
+  const qb = z => z[4]<1.5?"unter 1,50":z[4]<2?"1,50–1,99":z[4]<2.5?"2,00–2,49":"ab 2,50";
+  const teil = (titel, fn, reihenf) => { const g = {}; for(const z of P){ const k = fn(z); (g[k] ||= []).push(z); }
+    return kopf(titel) + (reihenf||Object.keys(g)).filter(k=>g[k]).map(k=>zeile(k, g[k])).join(""); };
+  // Tage, Serien, Rückgang
+  const tage = {}; for(const z of ab){ const d = stLokal(z[0]).toLocaleDateString("sv-SE"); (tage[d] ||= []).push(z); }
+  const tk = Object.entries(tage).map(([d,Z])=>[d, Z.reduce((a,z)=>a+z[2],0), Z.length, Z.filter(z=>z[3]===1).length]).sort((a,b)=>b[1]-a[1]);
+  const tagTxt = t => t ? `${new Date(t[0]).toLocaleDateString("de-AT",{weekday:"short",day:"numeric",month:"numeric"})} · ${t[3]} von ${t[2]} · <b style="color:${stFarbe(t[1])}">${stVz(t[1],1)}</b>` : "–";
+  const sort = ab.slice().sort((a,b)=>a[0]<b[0]?-1:1);
+  let serie = 0, maxV = 0, cur = 0, gipfel = 0, tief = 0, sum = 0;
+  for(const z of sort){ if(z[3]===1){ cur = 0; } else { cur++; maxV = Math.max(maxV, cur); } sum += z[2]; gipfel = Math.max(gipfel, sum); tief = Math.min(tief, sum - gipfel); }
+  for(let i=sort.length-1; i>=0; i--){ const w = sort[i][3]===1; if(i===sort.length-1) serie = w?1:-1; else if(w && serie>0) serie++; else if(!w && serie<0) serie--; else break; }
+  const fakten = `<div class="pd-f">
+    <div><span>Bester Tag</span>${tagTxt(tk[0])}</div><div><span>Schwächster Tag</span>${tagTxt(tk.at(-1))}</div>
+    <div><span>Aktuelle Serie</span><b style="color:${serie>0?"var(--up)":"var(--down)"}">${Math.abs(serie)} ${serie>0?"Treffer":"daneben"} in Folge</b></div>
+    <div><span>Längste Serie daneben</span><b>${maxV}</b></div>
+    <div><span>Größter Rückgang</span><b style="color:${tief<0?"var(--down)":"var(--text)"}">${stVz(tief,1)} Einheiten</b><small>vom Hoch bis zum Tief</small></div></div>`;
+  // letzte Tipps
+  const letzte = P.slice().sort((a,b)=>a[0]<b[0]?1:-1).slice(0,15).map(z=>{
+    const st = z[2]==null ? ["offen","var(--text-3)"] : stVoid(z) ? ["void","var(--text-3)"] : z[3]===1 ? ["✓","var(--up)"] : ["✗","var(--down)"];
+    return `<div class="pd-l"><span class="pd-ld">${stLokal(z[0]).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})} ${uhr(stLokal(z[0]).toISOString())}</span>
+      <span class="pd-ls"><b>${esc(String(z[10]||""))}</b> @ ${dez(z[4],2)}${z[8]?` <i class="pd-live">live</i>`:""}<small>${esc(String(z[9]||""))}</small></span>
+      <span class="pd-lr" style="color:${st[1]}">${st[0]}<small>${z[2]==null||stVoid(z)?"":stVz(z[2],2)}</small></span></div>`; }).join("");
+  return `${fakten}
+    <details class="pd-d" open><summary>Wochen</summary>${kopf("Woche")}${woche}</details>
+    <details class="pd-d"><summary>Vor Anpfiff · live · Markt · Quote</summary>
+      ${teil("Zeitpunkt", z=>z[8]?"live":"vor Anpfiff", ["vor Anpfiff","live"])}
+      ${teil("Markt", z=>stMarkt(z))}
+      ${teil("Quote", qb, ["unter 1,50","1,50–1,99","2,00–2,49","ab 2,50"])}</details>
+    <details class="pd-d" open><summary>Letzte 15 Tipps</summary>${letzte}</details>`;
+}
 function pubGegenPushes(alle, mo){
   const wo = {}; for(const z of alle){ const t = z[1]==="public" ? "p" : ST_PUSHARTEN.includes(z[1]) ? "a" : null; if(!t) continue;
     const m = +stMontag(stLokal(z[0])); ((wo[m] ||= {p:[], a:[]})[t]).push(z); }
@@ -6553,7 +6619,7 @@ function pubGegenPushes(alle, mo){
   const zelle = k => k.n ? `<span style="color:${stFarbe(k.roi)}">${stVz(k.roi)} %<small>${k.n} Tipps</small></span>` : `<span>–</span>`;
   const rows = W.map(m=>{ const p = stKennz(wo[m].p), a = stKennz(wo[m].a), d = p.n && a.n ? p.roi - a.roi : null, so = new Date(m + 6*864e5);
     return `<div class="st-z st-pg"><span class="st-zn">${new Date(m).toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})}–${so.toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})}</span>${zelle(p)}${zelle(a)}<span style="color:${stFarbe(d)}">${d==null?"–":stVz(d)+" Pkt"}</span></div>`; }).join("");
-  return `<div class="panel c12"><div class="ph"><h3>Public gegen alle Pushes</h3><span class="hint">wählt der Topf besser aus als die Pushes selbst?</span></div>
+  return `<div class="panel c12"><div class="ph"><h3>Public gegen alle Pushes</h3><span class="hint">Vergleich: Public-Tipps gegenüber allen Money-Channel-Pushes</span></div>
     <div class="st-z st-k st-pg"><span>Woche</span><span>Public<small>Rendite</small></span><span>Alle Pushes<small>Rendite</small></span><span>Vorsprung</span></div>${rows}
     <div class="hint" style="margin-top:8px">Alle Pushes = Betfair-Dauerzufluss, Zufluss, Live-Zufluss, Stake, Wal, Polymarket-Dauerzufluss, Pinnacle + Geld — jeweils der erste Push je Spiel und Auswahl.</div></div>`;
 }

@@ -758,6 +758,13 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("Statistik: ausführlicher Public-Block (Bilanz, Wochen, Aufteilung, letzte Tipps — Lucas 05.12.)")
+def _():
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "function pubDetails(P)" in html and "const pubDetail = pubDetails(P);" in html and "getroffen – daneben" in html
+    assert "Letzte 15 Tipps" in html and "Größter Rückgang" in html and "Verlauf der Public-Tipps" in html
+
+
 @pruefe("Polymarket Über/Unter: Linie im More-Markets-Ereignis, Abrechnung über Endstand (Lucas 04.12.)")
 def _():
     import poly_handel as H
