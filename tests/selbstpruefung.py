@@ -758,6 +758,15 @@ def _():
     assert "h1" in A.aus_poly([t], jetzt)
 
 
+@pruefe("R48: Unter aus keiner Quelle ins Public (Lucas 05.12.)")
+def _():
+    import public
+    for art, live in (("zufluss", False), ("serie", False), ("stake", False), ("stake", True), ("serie", True)):
+        m = {"art": art, "live": live, "auswahl": "Under 2.5 Goals", "quote": 2.0, "liga": "French Ligue 2", "spiel": "Annecy – Laval"}
+        assert not public.passt(m), (art, live)
+    assert public.REGEL >= "R48"
+
+
 @pruefe("Statistik: ausführlicher Public-Block (Bilanz, Wochen, Aufteilung, letzte Tipps — Lucas 05.12.)")
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
