@@ -140,8 +140,30 @@ def _client():
 def _order_senden(c, tok, betrag, grenze):
     """Fill-and-kill-Kauf: bis `betrag` USDC zu höchstens `grenze`, der Rest verfällt."""
     from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
-    return c.create_and_post_market_order(
-        order_args=MarketOrderArgs(token_id=tok, amount=betrag, side=Side.BUY, price=grenze), order_type=OrderType.FAK)
+    args = MarketOrderArgs(token_id=tok, amount=betrag, side=Side.BUY, price=grenze)
+    try:
+        return c.create_and_post_market_order(order_args=args, order_type=OrderType.FAK)
+    except Exception as ex:
+        # 06.12. (Lucas: „beide Chile-Picks nicht gespielt"): Grêmio – Palmeiras, O'Higgins – Coquimbo, Cobresal – Colo
+        # Colo → 400 „invalid POLY_PROXY signature", europäische/koreanische Märkte am selben Tag gingen durch. Die
+        # Signatur hängt an der Börsen-Adresse (normal oder neg-risk), die der Client je Token nachschlägt. Verdacht:
+        # falsche neg-risk-Auskunft für diese Märkte → einmal mit der anderen Börse signieren. Abgelehnt wird dabei
+        # höchstens noch einmal; es kann nichts doppelt gekauft werden (die erste Order kam nie an).
+        if "POLY_PROXY signature" not in str(ex):
+            raise
+        try:
+            nr = bool(c.get_neg_risk(tok))
+            try:
+                from py_clob_client_v2.clob_types import PartialCreateOrderOptions
+            except ImportError:
+                from py_clob_client_v2 import PartialCreateOrderOptions
+        except Exception:
+            raise ex
+        print(f"Polymarket: Signatur abgelehnt (neg_risk={nr}), zweiter Versuch mit neg_risk={not nr}")
+        r = c.create_and_post_market_order(order_args=args, options=PartialCreateOrderOptions(neg_risk=not nr),
+                                           order_type=OrderType.FAK)
+        print("Polymarket: zweiter Versuch angenommen")
+        return r
 
 
 def _fill_holen(c, order_id, warten_s: float = 20.0):

@@ -767,6 +767,46 @@ def _():
     assert public.REGEL >= "R48"
 
 
+@pruefe("Polymarket: abgelehnte Proxy-Signatur → einmal mit der anderen Börse (neg-risk) signieren (Lucas 06.12.)")
+def _():
+    import sys, types
+    import poly_handel as H
+    mods = {}
+    if "py_clob_client_v2" not in sys.modules:
+        m = types.ModuleType("py_clob_client_v2")
+        m.MarketOrderArgs = lambda **k: k
+        m.OrderType = types.SimpleNamespace(FAK="FAK")
+        m.Side = types.SimpleNamespace(BUY="BUY")
+        ct = types.ModuleType("py_clob_client_v2.clob_types")
+        ct.PartialCreateOrderOptions = lambda **k: k
+        mods = {"py_clob_client_v2": m, "py_clob_client_v2.clob_types": ct}
+        sys.modules.update(mods)
+    try:
+        class C:
+            def __init__(self, fehler):
+                self.aufrufe, self.fehler = [], fehler
+            def get_neg_risk(self, tok):
+                return True
+            def create_and_post_market_order(self, order_args=None, options=None, order_type=None):
+                self.aufrufe.append(options)
+                if len(self.aufrufe) == 1:
+                    raise Exception(self.fehler)
+                return {"status": "matched"}
+        c = C("PolyApiException[status_code=400, error_message={'error': 'invalid POLY_PROXY signature'}]")
+        gleich(H._order_senden(c, "t", 5.0, 0.55), {"status": "matched"})
+        o = c.aufrufe[-1]
+        assert len(c.aufrufe) == 2 and (o["neg_risk"] if isinstance(o, dict) else o.neg_risk) is False, c.aufrufe
+        c = C("not enough balance")
+        try:
+            H._order_senden(c, "t", 5.0, 0.55)
+            assert False, "anderer Fehler darf nicht wiederholt werden"
+        except Exception as ex:
+            assert "balance" in str(ex) and len(c.aufrufe) == 1
+    finally:
+        for k in mods:
+            sys.modules.pop(k, None)
+
+
 @pruefe("MM3: Angriffs-Bild nennt und bucht Über 2,5 bzw. 1,5 aufs ganze Spiel (Lucas 05.12.)")
 def _():
     import push
