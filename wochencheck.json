@@ -1,0 +1,21 @@
+{
+ "datum": "30.11.2026",
+ "woche": "23.–29. November",
+ "fazit": "Starke Public-Woche: 43 Tipps, +24,5 % (± 13,9), 67 % Treffer bei 55 % erwartet – klar vor allen Pushes (+0,9 %). Über 30 Tage liegt der Topf mit +11,2 % (± 6,6) vorn, die zweite Hälfte der 30 Tage brachte aber nur +0,6 %. Von sieben reifen Prüfungen bestehen S8-lang und T10; CPO1, TP1, D8/D9 und das KI-Modell (A4) bestehen nicht. Größte ungenutzte Quelle: Polymarket-Dauerzufluss live auf Team-Sieg außerhalb der Top 5 – nur 29 von 169 kamen in den Public.",
+ "zahlen": [
+  {"name": "Public", "wert": "+24,5 %", "sub": "43 Tipps · +10,6 Einh. · 67 % bei 55 % erwartet"},
+  {"name": "Alle Pushes", "wert": "+0,9 %", "sub": "875 Tipps · +8,1 Einh."},
+  {"name": "Public 30 Tage", "wert": "+11,2 %", "sub": "211 Tipps · +23,6 Einh. (± 6,6)"},
+  {"name": "Woche davor (Public)", "wert": "−6,0 %", "sub": "37 Tipps · −2,2 Einh."}
+ ],
+ "punkte": [
+  {"art": "rein", "titel": "Klopft an: Polymarket-Dauerzufluss live, Team-Sieg (ohne Top 5)", "text": "30 Tage, Quote 1,50–3,00: 169 Tipps, 65 % bei 56 % erwartet, +18,4 % (± 6,9), beide Hälften im Plus (+23,5 / +13,4 %). Nur 29 kamen in den Public; die 140 übrigen +22,7 % (± 7,6) – 57 davon wurden nie Kandidat, 36 verloren im Topf, 32 hängen an R34/R35."},
+  {"art": "idee", "titel": "Polymarket-Dauerzufluss vor Anpfiff (Team-Sieg)", "text": "Nicht im Public (R15). Quote 1,50–3,00: 222 Tipps, +12,9 % (± 6,7), CLV +1,1, beide Hälften im Plus. Getragen vom E-Sport (126 · +15,9 % ± 8,9); Fußball 96 · +8,9 %, zweite Hälfte ±0. Beobachten, E-Sport ist der Kandidat."},
+  {"art": "gut", "titel": "S8-lang bestanden: erster Live-Push schon ≥ 5×", "text": "serieLang 70 Tipps, 67 % bei 58 % erwartet, +16,7 % (± 10,4), beide Hälften im Plus (+18 / +15 %); spätere Stufen (serieWdh) −7,7 % (43). Regel behalten. Im Public 10 solche Picks: +34 %."},
+  {"art": "gut", "titel": "T10 bestanden: Top-3-Filter wirken", "text": "Top 3 ab T10: 364 Tipps, +5,3 % (± 4,8); herausgefiltert 507 · −7,4 % (± 4,6). Getragen von Top 3 · Polymarket (74 · +18,6 %); Top 3 Fußball nur +1,4 % (± 5,2), zweite Hälfte −0,9 %."},
+  {"art": "schlecht", "titel": "KI-Modell (A4): Vorsprung war die alte Quote", "text": "428 Picks ohne Tor in den 5 Min danach: zur Signalquote +11,0 %, zur 5-Min-Quote nur +4,2 % (± 7,2), Treffer 42,5 % bei 42,5 % erwartet. Unter 1 Standardfehler – A4 nicht bestanden, still lassen."},
+  {"art": "schlecht", "titel": "CPO1 und TP1 ohne Mehrwert", "text": "CPO 341 Tipps −3,4 % (± 4,5), CLV −3,6, Druck im selben Zeitraum +1,1 %. Torprofil 266 · +0,4 % (± 4,2), 80 % bei 80 % erwartet = Druck allein. Nur TP1 mit Quote 1,50–3,00 auffällig (32 · +31,8 % ± 16,8) – zu wenig."},
+  {"art": "info", "titel": "Druck-Radar: D8/D9 unter D6, aber überall", "text": "Seit D8/D9: 167 Tipps, 69 % bei 73 % erwartet, −3,2 % (± 5,4) statt +4,9 %. Der Rückgang betrifft hinten (−3,2 %) und gleich (−3,3 %) – eher Phase als Regel. 1. HZ −2,1 % (60) vs. 2. HZ −1,5 % (151): der Unterschied vom 24.11. ist weg."},
+  {"art": "info", "titel": "Auffälligkeiten", "text": "Wal-Quelle 25.11. ganz ohne Meldung, 26.11. nur 2. Betfair-Dauerzufluss seit 24.11. Ø ~13 statt ~35 Pushes/Tag. Liga-Stufen LW3 Woche 1 verkehrt: „gut“ −13,2 %, „schwach“ +12,0 %. stakeKlein Bournemouth @ 21,0 (Minuten vorher @ 4,9) verzerrt S7; 71 % der stakeWal-Zeilen ohne Quote."}
+ ]
+}
