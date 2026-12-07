@@ -497,7 +497,7 @@ def _():
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
     for teil in ('if(art==="pserie" && (!z[8] || m!=="Sieg" || z[7])) return false;', 'if(art==="wal") return false;',
-                 'if(art==="stake" && z[8]) return false;', "const haelt = x => x.k2.n >= 10", 'stakeTeam:"2026-11-16T14:00"', "drin: x.ok}"):
+                 'if(art==="stake") return false;', "const haelt = x => x.k2.n >= 10", 'stakeTeam:"2026-11-16T14:00"', "drin: x.ok}"):
         assert teil in html, teil
 
 
@@ -509,18 +509,48 @@ def _():
     assert "new Set(katsDa.filter(k=>ST_PUSH.includes(k)))" in html, "Detail vorgewählt nur gepushte Arten"
 
 
-@pruefe("R44: Stake live nur mit Burst ins Public, vor Anpfiff weiter möglich (Lucas 30.11.)")
+@pruefe("R49: Stake aus keiner Lage mehr ins Public (Lucas 07.12., vorher R44)")
 def _():
     import public
-    import pruefungen
     m = {"art": "stake", "liga": "Turkish Super Lig", "quote": 1.9, "faktor": 3.0, "auswahl": "Galatasaray", "spiel": "Galatasaray – Trabzonspor"}
-    assert public.passt({**m, "live": True}) is False, "Spiel-Burst live darf nicht"
-    assert public.passt({**m, "live": True, "burst": True}) is True, "Burst live muss durchgehen"
-    assert public.passt({**m, "live": False}) is True, "Stake vor Anpfiff muss weiter durchgehen"
-    z = [["2026-12-01T10:00", "stake", 1.0, 1, 2.0, None, "X", 0, 0, "A – B", "A"],
-         ["2026-12-01T10:00", "stake", 1.0, 1, 2.0, None, "X", 0, 1, "A – B", "A"]]
-    st1 = next(x for x in pruefungen.stand(z) if x["id"] == "ST1")
-    assert st1["n"] == 2
+    assert public.passt({**m, "live": True}) is False
+    assert public.passt({**m, "live": True, "burst": True}) is False, "R49: auch mit Burst nicht mehr"
+    assert public.passt({**m, "live": False}) is False, "R49: auch vor Anpfiff nicht mehr"
+    assert public.REGEL >= "R49"
+
+
+@pruefe("PS2/A5: Prüfungen zählen nur ihre Ecke (Quotenband vor Anpfiff, KI-Über) (Lucas 07.12.)")
+def _():
+    import pruefungen
+    z = [["2026-12-08T10:00", "pserie", 1.5, 1, 2.5, None, "X", 0, 0, "A – B", "A"],
+         ["2026-12-08T10:00", "pserie", 1.5, 1, 2.5, None, "X", 0, 1, "A – B", "A"],
+         ["2026-12-08T10:00", "pserie", 0.8, 1, 1.8, None, "X", 0, 0, "A – B", "A"],
+         ["2026-12-08T10:00", "kiUeber", 0.9, 1, 1.9, None, "X", 0, 1, "A – B", "Over 2.5 Goals"]]
+    st = {x["id"]: x for x in pruefungen.stand(z)}
+    gleich(st["PS2"]["n"], 1)
+    gleich(st["A5"]["n"], 1)
+    assert "ST1" not in st
+
+
+@pruefe("A5: KI-Modell auf Über ohne Top-5 → Test-Push, gebucht als kiUeber (Lucas 07.12.)")
+def _():
+    import push
+    import ki_picks
+    b = {"art": "kiModell", "top5": False, "markt": "Over/Under 2.5 Goals", "auswahl": "Over 2.5 Goals"}
+    assert ki_picks.ueber_a5(b)
+    assert not ki_picks.ueber_a5({**b, "top5": True})
+    assert not ki_picks.ueber_a5({**b, "auswahl": "Under 2.5 Goals"})
+    assert not ki_picks.ueber_a5({**b, "markt": "Match Odds", "auswahl": "A"})
+    d = {"kiPicks": {"ueber": [{"id": "9", "heim": "A", "gast": "B", "liga": "L", "markt": "Over/Under 2.5 Goals",
+                                "auswahl": "Over 2.5 Goals", "tipp": "Über 2,5 Tore", "quote": 2.4, "fair": 1.9, "mindest": 2.0,
+                                "wert": 0.26, "minute": 34, "stand": [0, 1], "xg": 1.1}]}}
+    aus = list(push.ki_ueber(d))
+    gleich(len(aus), 1)
+    k, text, _, beleg = aus[0]
+    gleich(k, "ku|9")
+    gleich(beleg["art"], "kiUeber")
+    assert "Über 2,5" in text and "A5" in text and "nicht public" in text
+    assert push.ki_ueber in push.ARTEN
 
 
 @pruefe("PS1: Polymarket-Dauerzufluss live ohne Top-5 als „Spielbar“, Prüfung zählt nur diese Ecke (Lucas 30.11.)")

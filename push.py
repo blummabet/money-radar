@@ -2498,8 +2498,27 @@ def profi_still(d):
                     "regel": "PK1/CM1 mit Profis"})
 
 
+def ki_ueber(d):
+    """Regel A5 (Lucas 07.12. 11:33, Test): Modell-Pick auf Über ohne Top-5 → Test-Push in den Money-Kanal, still als
+    „kiUeber" gebucht. Kommt aus ki_picks.py (kiPicks.ueber: kiModell-Picks der letzten 10 Min). Einmal je Spiel."""
+    for x in (d.get("kiPicks") or {}).get("ueber") or []:
+        q = x.get("quote")
+        if not isinstance(q, (int, float)) or q < 1.2:
+            continue
+        st = ":".join(str(v) for v in x.get("stand") or [])
+        text = (f"🤖 <b>KI-Modell · Tore</b> <i>(Test)</i>\n<b>{e(x.get('heim'))} – {e(x.get('gast'))}</b>\n"
+                f"{e(x.get('liga'))} · {x.get('minute')}' · {st}\n\n"
+                f"🎯 <b>{e(x.get('tipp') or x.get('auswahl'))}</b> @ {q2(q)} · fair {q2(x.get('fair'))} · spielbar ab {q2(x.get('mindest'))}\n"
+                f"📊 Modell aus Startquote + Live-Statistik (xG {e(str(x.get('xg') or '–'))}), ohne Blick aufs Geld\n"
+                f"<i>Regel A5 (Test): nur Über, ohne Top-5-Ligen. Rückblick zur Quote 5 Min später: 112 Tipps +31 % ± 17 — "
+                f"nachträglich gefunden, nur Test, nicht public.</i>")
+        beleg = {k: x.get(k) for k in ("id", "heim", "gast", "liga", "markt", "auswahl", "tipp", "fair", "wert", "minute", "stand", "anpfiff")}
+        beleg.update({"art": "kiUeber", "quote": round(q, 3), "live": True, "top5": False, "regel": "A5"})
+        yield f"ku|{x.get('id')}", text, None, beleg
+
+
 # 16.11. (Lucas: AI-Picks abdrehen, wenn kein Potenzial): ki_top3 aus, der AI-Pick mit Geld ist beendet (A4)
-ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pinn_linien_still, bf_drops_still, bf_uhr_still, pk1_still, cm1_push, mm2_push, cpo_still, tp_still, profi_still, ld7_still)
+ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pinn_linien_still, bf_drops_still, bf_uhr_still, pk1_still, cm1_push, mm2_push, ki_ueber, cpo_still, tp_still, profi_still, ld7_still)
 
 
 # ── Wächter: meldet, wenn eine Datenquelle hängt (einmal), und wenn sie wieder da ist ─────────

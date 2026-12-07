@@ -34,6 +34,13 @@ REGEL A3 (10.11.2026 20:00 Wien, Lucas „ja" — Häcken – Chelsea W: Pick in
   gilt der Spielstand dieses Spiels als unsicher → für den Rest der Partie keine AI-Picks mehr, offene AI-Picks des
   Spiels werden „nicht abrechenbar" (void).
 
+REGEL A5 (07.12.2026 11:33 Wien, Lucas „als Test-Push in Money" — Montags-Check 07.12.: Modell-Picks auf Über ohne
+  Top-5, gerechnet zur Quote 5 Min später und nur ohne Tor dazwischen, 112 Tipps, 50 % Treffer bei 40 % erwartet,
+  +31 % ± 17, beide Hälften im Plus; der Rest des Modells zur Nachquote ±0 — nachträglich gefunden): genau diese Picks
+  gehen als Test-Push in den Money-Kanal (push.ki_ueber), gebucht als „kiUeber" zur Quote beim Pick, nie Public, nie X.
+  kiModell läuft unverändert. Prüfung A5: ab 100 „kiUeber" Rendite über null mit Untergrenze (− 1 Standardfehler) über
+  null und zur 5-Min-Nachquote nicht schlechter → bleibt; sonst Push wieder aus.
+
 REGEL A4 (16.11.2026 14:40 Wien, Lucas: abdrehen, wenn da kein Potenzial drin ist):
   Stand 16.11.: AI-Pick mit Geld 141 abgerechnet, 57 % bei 54 % erwartet, +1,9 % ±8 → durchgefallen (Ziel war 100).
   Bei gleicher Auswahl wie das Modell +22 % (63), bei ANDERER Auswahl −13 % (77): das Geld-Kriterium lenkt auf schlechtere
@@ -382,6 +389,12 @@ def kandidaten(d, preise, start, unsicher=frozenset()):
     return aus, info
 
 
+def ueber_a5(b) -> bool:
+    """A5: Modell-Pick (kiModell) auf Über, Spiel nicht in den Top-5-Ligen."""
+    return (b.get("art") == "kiModell" and not b.get("top5") and str(b.get("markt") or "").startswith("Over/Under")
+            and str(b.get("auswahl") or "").startswith("Over"))
+
+
 def buchen(buch, kands):
     """Je Spiel nur der erste Pick je Art. Gibt die neu gebuchten zurück."""
     da = {(b.get("art"), str(b.get("id"))) for b in buch if b.get("art") in ("ki", "kiModell")}
@@ -462,9 +475,15 @@ def main() -> int:
                                      "status", "win", "ft")}
              for b in reversed(buch) if b.get("art") == "ki" and _ts(b.get("ts")) and _ts(b["ts"]) >= grenze][:12]
     blick = info.pop("blick", [])
+    # A5 (Lucas 07.12. 11:33 „als Test-Push in Money"): frische Modell-Picks auf Über ohne Top-5 für push.py (ki_ueber).
+    ab5 = JETZT - timedelta(minutes=10)
+    ueber = [{k: b.get(k) for k in ("id", "heim", "gast", "liga", "land", "markt", "auswahl", "tipp", "quote", "fair", "mindest", "wert",
+                                     "minute", "stand", "xg", "xgQuelle", "anpfiff", "ts")}
+             for b in buch if ueber_a5(b) and b.get("status") == "offen" and _ts(b.get("ts")) and _ts(b["ts"]) >= ab5]
     d["kiPicks"] = {"stand": JETZT.isoformat(), "regel": REGEL, "info": info, "heute": heute, "blick": blick,
                     "schwelle": {"wert": WERT_MIN, "geld": GELD_MIN, "anteil": GELD_ANTEIL},
                     "kandidaten": [{k: v for k, v in x.items()} for x in kands][:8],
+                    "ueber": ueber,
                     "bilanz": {"ki": _bilanz(buch, "ki"), "kiModell": _bilanz(buch, "kiModell")}}
     DATEN.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"ki_picks: {info} · Kandidaten {len(kands)} · neu gebucht {len(neu)} · Startquoten {len(start)}")

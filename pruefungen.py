@@ -57,8 +57,6 @@ REGISTER = [
      "arten": ["publicNL"], "filter": {"weg": ["R34", "R35"]}, "ab": "2026-11-30T10:55", "ziel": 50, "vergleich": ["public"]},
     {"id": "T3P", "frage": "Top 3 · Polymarket live („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 157 Tipps, 70 % bei 63 % erwartet, +15 %, beide Hälften +15 %)? Dann Topf-Punkte oder eigener Public-Weg; sonst Markierung weg.",
      "arten": ["top3p"], "filter": {"live": True}, "ab": "2026-11-30T10:50", "ziel": 100, "vergleich": ["top3"]},
-    {"id": "ST1", "frage": "Stake im Public nach R44 (vor Anpfiff alle, live nur mit Burst): über 60 neue Stake-Tipps Rendite über null mit Untergrenze über null? Rückblick 30.11.: vor Anpfiff 67 Tipps +20 %, live mit Burst 21 Tipps +24 %, live ohne Burst 60 Tipps −10 %. Ja → im Topf bevorzugen; nein → Stake ganz aus dem Public.",
-     "arten": ["stake"], "ab": "2026-11-30T10:15", "ziel": 60},
     {"id": "PS1", "frage": "Polymarket-Dauerzufluss live ohne Top-5 („Spielbar“): über 100 neue Tipps Rendite über null mit Untergrenze über null (Rückblick 30.11.: 381 Tipps, Fußball +29 %, E-Sport +13 %)? Dann eigener Public-Weg ohne die Verteilungs-Regeln R34/R35; sonst Markierung wieder weg. Seit 02.12. (R47) zählen E-Sport-Spiele mit Tier-1-Team als Top-5 und damit nicht mehr hier mit; frühere Tipps behalten ihre Einordnung.",
      "arten": ["pserie"], "filter": {"live": True, "top5": False}, "ab": "2026-11-30T10:00", "ziel": 100, "vergleich": ["pserie"]},
     {"id": "PG1", "frage": "Wal- und CM1-Pushes, bei denen Pinnacle gegen die Seite lief (Buch-Feld pinPp ≤ −2 pp): schlechter als die übrigen? Wenn klar ja: Warnung zur Sperre machen.",
@@ -71,6 +69,10 @@ REGISTER = [
      "arten": ["mmA"], "ab": "2026-11-20T22:55", "ziel": 100, "vergleich": ["zufluss", "live"]},
     {"id": "MM3", "frage": "Angriffs-Bild, gebuchtes Über-Bein aufs ganze Spiel (Über 2,5, sonst 1,5): Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Rückblick 05.12. (nachträglich gefunden): Über 2,5 98 Tipps +16 % ± 8, Über 1,5 73 Tipps +10 % ± 5. Ja → Tipp-Zeile bleibt, ggf. eigener Push; nein → wieder weg.",
      "arten": ["mmAU"], "ab": "2026-12-05T09:45", "ziel": 60, "vergleich": ["mmA"]},
+    {"id": "PS2", "frage": "Polymarket-Dauerzufluss VOR Anpfiff auf den Außenseiter (Quote 2,20–2,99), still: über 60 neue Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Montags-Check 07.12. (nachträglich gefunden): vor Anpfiff 74 Tipps +21 %, alle Lagen 121 Tipps 52 % bei 40 % erwartet, +29 % ± 11, 79 davon E-Sport. Ja → Money-Markierung; nein → nichts.",
+     "arten": ["pserie"], "filter": {"live": False, "quote": [2.2, 3.0]}, "ab": "2026-12-07T10:35", "ziel": 60, "vergleich": ["pserie"]},
+    {"id": "A5", "frage": "KI-Modell auf Über ohne Top-5 als Test-Push (kiUeber): über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null, und zur 5-Min-Nachquote (kiModell, Feld nach) nicht schlechter? Rückblick 07.12. (nachträglich gefunden): zur Nachquote 112 Tipps +31 % ± 17. Ja → bleibt; nein → Push wieder aus.",
+     "arten": ["kiUeber"], "ab": "2026-12-07T10:35", "ziel": 100, "vergleich": ["kiModell"]},
     {"id": "P25", "frage": "Gegenwind-Sperre: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
      "arten": ["publicGegenwind"], "ab": "2026-11-14T00:00", "ziel": 30, "vergleich": ["public"]},
     {"id": "P28", "frage": "Quote läuft gegen das Geld: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
@@ -104,10 +106,11 @@ def stand(zeilen, jetzt=None):
     heute = jetzt.strftime("%Y-%m-%d")
     aus = []
     for p in REGISTER:
-        f = p.get("filter") or {}            # 30.11. PS1: nur live / nur ohne Top-5 (Statistik-Felder live, top5)
+        f = p.get("filter") or {}            # 30.11. PS1: nur live / nur ohne Top-5 (Statistik-Felder live, top5) · 07.12. PS2: quote [von, bis)
         weg = f.get("weg")                  # 30.11. LV1/SP1: Feld „weg" (Index 20) beginnt mit einem dieser Texte
         ok = lambda z: (("live" not in f or bool(z[8]) == f["live"]) and ("top5" not in f or bool(z[7]) == f["top5"])  # noqa: E731
                         and (not weg or (len(z) > 20 and any(str(z[20] or "").startswith(w) for w in weg)))
+                        and ("quote" not in f or (isinstance(z[4], (int, float)) and f["quote"][0] <= z[4] < f["quote"][1]))
                         and ("druckMin" not in f or (len(z) > 22 and z[22] is not None and (z[21] or 0) >= f["druckMin"])))
         zahl = lambda arten, mit_f=False: sum(1 for z in zeilen if z[1] in arten and z[0] >= p["ab"] and z[2] is not None  # noqa: E731
                                               and not _void(z) and (not mit_f or ok(z)))
