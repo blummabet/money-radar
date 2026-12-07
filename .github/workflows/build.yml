@@ -239,8 +239,10 @@ jobs:
         timeout-minutes: 5
         run: |
           python3 -c "import json,sys; sys.exit(0 if json.load(open('handel.json')).get('an') else 1)" || { echo "Handel aus"; exit 0; }
-          python3 -c "from py_clob_client_v2.client import ClobClient" 2>/dev/null || {
-            python3 -m pip install --break-system-packages --quiet "git+https://github.com/Polymarket/py-clob-client-v2.git@main" 2>&1 | tail -3; }
+          # 07.12.: V2-Märkte brauchen position_id (ExchangeV3) — ältere Installationen ohne das Feld nachziehen,
+          # fester Stand statt @main (Paket ist laut Polymarket abgekündigt, main kann sich ändern)
+          python3 -c "from py_clob_client_v2.client import ClobClient; from py_clob_client_v2 import MarketOrderArgs; MarketOrderArgs(position_id='1', amount=1, side='BUY')" 2>/dev/null || {
+            python3 -m pip install --break-system-packages --quiet --upgrade "git+https://github.com/Polymarket/py-clob-client-v2.git@9c7c9e89cbbc11528daae90dc66ef65c9380cbdf" 2>&1 | tail -3; }
           python3 -c "from py_clob_client_v2.client import ClobClient; print('py-clob-client-v2 ok')"
           # Anmeldung prüfen (stündlich zur vollen Stunde): nur der Kontostand ins Log, nie ein Schlüssel
           M=$(date -u +%M); { [ "$M" -lt 5 ] || { [ "$M" -ge 30 ] && [ "$M" -lt 35 ]; }; } && timeout 60 python3 -c "import poly_handel as H; H.konto_pruefen()" || true

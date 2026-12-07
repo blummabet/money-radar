@@ -89,6 +89,33 @@ def ou_token(ev: dict, linie: float, seite: str) -> str | None:
     return None
 
 
+def _json_liste(x) -> list:
+    if isinstance(x, list):
+        return x
+    try:
+        v = json.loads(x or "[]")
+    except Exception:  # noqa: BLE001
+        return []
+    return v if isinstance(v, list) else []
+
+
+def v2_position(ev: dict, tok: str) -> str | None:
+    """07.12. (Lucas: „Wisla Plock und Córdoba nicht gespielt, waren 100 % auf Polymarket"): Märkte mit Gamma-Feld
+    version „v2" handeln über ExchangeV3 und brauchen die position_id statt der CTF-Token-ID — mit der alten Signatur
+    antwortet Polymarket „invalid POLY_PROXY signature". Gibt die position_id zurück (gleicher Index wie das Token),
+    sonst None (alter Markt → wie bisher). REIN."""
+    for mk in (ev or {}).get("markets") or []:
+        if str(mk.get("version") or "").lower() != "v2":
+            continue
+        toks = [str(t) for t in _json_liste(mk.get("clobTokenIds"))]
+        pos = [str(p) for p in _json_liste(mk.get("positionIds"))]
+        if str(tok) in pos:
+            return str(tok)
+        if str(tok) in toks and len(pos) == len(toks):
+            return pos[toks.index(str(tok))]
+    return None
+
+
 def bester_ask(c, tok) -> float | None:
     """Niedrigster Verkaufspreis im Orderbuch (für Über/Unter, wo es keinen Preis aus poly_buch gibt)."""
     try:
@@ -137,31 +164,30 @@ def _client():
     return c
 
 
-def _order_senden(c, tok, betrag, grenze):
-    """Fill-and-kill-Kauf: bis `betrag` USDC zu höchstens `grenze`, der Rest verfällt."""
+def _order_senden(c, tok, betrag, grenze, v2=False):
+    """Fill-and-kill-Kauf: bis `betrag` USDC zu höchstens `grenze`, der Rest verfällt.
+    v2=True: Markt mit version „v2" → tok ist die position_id, signiert wird für ExchangeV3."""
     from py_clob_client_v2 import MarketOrderArgs, OrderType, Side
+    if v2:
+        args = MarketOrderArgs(position_id=tok, amount=betrag, side=Side.BUY, price=grenze)
+        return c.create_and_post_market_order(order_args=args, order_type=OrderType.FAK)
     args = MarketOrderArgs(token_id=tok, amount=betrag, side=Side.BUY, price=grenze)
     try:
         return c.create_and_post_market_order(order_args=args, order_type=OrderType.FAK)
     except Exception as ex:
-        # 06.12. (Lucas: „beide Chile-Picks nicht gespielt"): Grêmio – Palmeiras, O'Higgins – Coquimbo, Cobresal – Colo
-        # Colo → 400 „invalid POLY_PROXY signature", europäische/koreanische Märkte am selben Tag gingen durch. Die
-        # Signatur hängt an der Börsen-Adresse (normal oder neg-risk), die der Client je Token nachschlägt. Verdacht:
-        # falsche neg-risk-Auskunft für diese Märkte → einmal mit der anderen Börse signieren. Abgelehnt wird dabei
-        # höchstens noch einmal; es kann nichts doppelt gekauft werden (die erste Order kam nie an).
+        # 06.12. Chile-Picks, 07.12. Córdoba + Wisla Plock → 400 „invalid POLY_PROXY signature". Erster Verdacht
+        # (falsche neg-risk-Börse) hat sich nicht bestätigt (07.12.: auch der zweite Versuch abgelehnt). Ursache laut
+        # Polymarket-Doku: V2-Märkte verlangen ExchangeV3-Signatur. Erkennung läuft vorher über Gamma (v2_position);
+        # fehlt das Feld dort, hier einmal als V3-Order mit derselben ID nachfassen. Abgelehnte Orders kommen nie an,
+        # doppelt gekauft werden kann nichts.
         if "POLY_PROXY signature" not in str(ex):
             raise
+        print("Polymarket: Signatur abgelehnt, zweiter Versuch als V2-Markt (ExchangeV3)")
         try:
-            nr = bool(c.get_neg_risk(tok))
-            try:
-                from py_clob_client_v2.clob_types import PartialCreateOrderOptions
-            except ImportError:
-                from py_clob_client_v2 import PartialCreateOrderOptions
-        except Exception:
+            args3 = MarketOrderArgs(position_id=tok, amount=betrag, side=Side.BUY, price=grenze)
+        except TypeError:
             raise ex
-        print(f"Polymarket: Signatur abgelehnt (neg_risk={nr}), zweiter Versuch mit neg_risk={not nr}")
-        r = c.create_and_post_market_order(order_args=args, options=PartialCreateOrderOptions(neg_risk=not nr),
-                                           order_type=OrderType.FAK)
+        r = c.create_and_post_market_order(order_args=args3, order_type=OrderType.FAK)
         print("Polymarket: zweiter Versuch angenommen")
         return r
 
@@ -382,6 +408,9 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
         else:
             ev = _gamma(pp["key"])
             tok = token_fuer(ev, pp["label"])
+        pos = v2_position(ev, tok) if tok else None
+        if pos:
+            tok, e["v2"] = pos, True
         if not tok:
             e["status"], e["fehler"] = "ausgelassen", "Token nicht gefunden" if not pp.get("ou") else f"O/U {pp['ou']:g} nicht auf Polymarket"
         elif not pp.get("ask"):
@@ -390,7 +419,7 @@ def kaufen(pp: dict, m: dict, jetzt: datetime, melden=None, buch_eintragen=None)
             tick = float(c.get_tick_size(tok) or 0.01)
             grenze = preisgrenze(pp.get("ask"), s["toleranz"], tick)
             e.update({"token": tok, "grenze": grenze})
-            r = _order_senden(c, tok, s["einsatz"], grenze)
+            r = _order_senden(c, tok, s["einsatz"], grenze, v2=bool(e.get("v2")))
             usdc = float(r.get("makingAmount") or 0) if isinstance(r, dict) else 0.0
             anteile = float(r.get("takingAmount") or 0) if isinstance(r, dict) else 0.0
             e.update({"orderId": (r or {}).get("orderID"), "antwort": (r or {}).get("status"),

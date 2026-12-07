@@ -693,8 +693,8 @@ def _():
         def get_tick_size(self, t): return "0.01"
     antwort = [{"success": True, "orderID": "o1", "status": "matched", "makingAmount": "5", "takingAmount": "8.0645"}]
 
-    def order(c, tok, betrag, grenze):           # ohne py-clob-client (CI): nur die Übergabe prüfen
-        kaeufe.append((tok, betrag, grenze, "FAK"))
+    def order(c, tok, betrag, grenze, v2=False):  # ohne py-clob-client (CI): nur die Übergabe prüfen
+        kaeufe.append((tok, betrag, grenze, "FAK", v2))
         return antwort[0]
     alt_order = H._order_senden
     try:
@@ -713,6 +713,7 @@ def _():
         H.SCHALTER.write_text(json.dumps({"an": True}))
         e = H.kaufen(pp, m, jetzt, melden=gesendet.append, buch_eintragen=gesendet.append)
         gleich(e["status"], "gekauft"); gleich(kaeufe[0][:3], ("t1", 5.0, 0.62)); assert "FAK" in kaeufe[0][3]
+        assert kaeufe[0][4] is False and not e.get("v2"), "alter Markt bleibt Token-Order"
         assert abs(e["quote"] - 1.613) < 0.01 and any(isinstance(x, dict) and x.get("art") == "polyEcht" for x in gesendet)
         assert H.kaufen(pp, m, jetzt) is None and len(kaeufe) == 1, "derselbe Tipp zweimal gekauft"
         konto[0] = 102.0
@@ -737,6 +738,11 @@ def _():
         x = [e for e in json.loads(H.BUCH.read_text()) if e.get("key") == "alt-2026-12-01"][0]
         assert x["status"] == "gekauft" and x["nachgeholt"] and nach and nach[0]["art"] == "polyEcht", x
         gleich(H.nachholen(C(), buch_eintragen=nach.append), 0)
+        # 07.12.: V2-Markt → Kauf über die position_id, im Buch markiert
+        ev["markets"][0].update({"version": "v2", "positionIds": '["p1","p2"]'})
+        antwort[0] = {"success": True, "orderID": "o4", "status": "matched", "makingAmount": "5", "takingAmount": "8.0645"}
+        e4 = H.kaufen({**pp, "key": "v2-2026-12-07"}, m, jetzt)
+        gleich(e4["status"], "gekauft"); gleich(kaeufe[-1][0], "p1"); assert kaeufe[-1][4] is True and e4["v2"], kaeufe[-1]
         os.environ["POLY_HANDEL"] = "aus"
         assert H.kaufen({**pp, "key": "z-2026-12-01"}, m, jetzt) is None, "Notaus über Umgebung"
     finally:
@@ -797,35 +803,43 @@ def _():
     assert public.REGEL >= "R48"
 
 
-@pruefe("Polymarket: abgelehnte Proxy-Signatur → einmal mit der anderen Börse (neg-risk) signieren (Lucas 06.12.)")
+@pruefe("Polymarket V2-Märkte: position_id statt Token, ExchangeV3-Signatur (Lucas 07.12.: Córdoba, Wisla Plock)")
 def _():
     import sys, types
     import poly_handel as H
+    # Gamma: version „v2" → positionIds am selben Index wie clobTokenIds; „v1"/fehlend → None
+    ev = {"markets": [{"version": "v2", "clobTokenIds": '["a1", "a2"]', "positionIds": ["p1", "p2"]},
+                      {"version": "v1", "clobTokenIds": '["b1", "b2"]'}]}
+    gleich(H.v2_position(ev, "a2"), "p2"); gleich(H.v2_position(ev, "p1"), "p1")
+    gleich(H.v2_position(ev, "b1"), None); gleich(H.v2_position({}, "a1"), None)
+    gleich(H.v2_position({"markets": [{"clobTokenIds": '["a1"]', "positionIds": '["p1"]'}]}, "a1"), None)
     mods = {}
     if "py_clob_client_v2" not in sys.modules:
         m = types.ModuleType("py_clob_client_v2")
         m.MarketOrderArgs = lambda **k: k
         m.OrderType = types.SimpleNamespace(FAK="FAK")
         m.Side = types.SimpleNamespace(BUY="BUY")
-        ct = types.ModuleType("py_clob_client_v2.clob_types")
-        ct.PartialCreateOrderOptions = lambda **k: k
-        mods = {"py_clob_client_v2": m, "py_clob_client_v2.clob_types": ct}
+        mods = {"py_clob_client_v2": m}
         sys.modules.update(mods)
+
+    def feld(o, k):
+        return o.get(k) if isinstance(o, dict) else getattr(o, k, None)
     try:
         class C:
             def __init__(self, fehler):
                 self.aufrufe, self.fehler = [], fehler
-            def get_neg_risk(self, tok):
-                return True
             def create_and_post_market_order(self, order_args=None, options=None, order_type=None):
-                self.aufrufe.append(options)
-                if len(self.aufrufe) == 1:
+                self.aufrufe.append(order_args)
+                if len(self.aufrufe) == 1 and self.fehler:
                     raise Exception(self.fehler)
                 return {"status": "matched"}
+        c = C(None)
+        gleich(H._order_senden(c, "p2", 5.0, 0.55, v2=True), {"status": "matched"})
+        assert feld(c.aufrufe[0], "position_id") == "p2" and not feld(c.aufrufe[0], "token_id"), c.aufrufe
+        # Rückfall, falls Gamma das Feld nicht liefert: abgelehnte Signatur → einmal als V3-Order
         c = C("PolyApiException[status_code=400, error_message={'error': 'invalid POLY_PROXY signature'}]")
         gleich(H._order_senden(c, "t", 5.0, 0.55), {"status": "matched"})
-        o = c.aufrufe[-1]
-        assert len(c.aufrufe) == 2 and (o["neg_risk"] if isinstance(o, dict) else o.neg_risk) is False, c.aufrufe
+        assert len(c.aufrufe) == 2 and feld(c.aufrufe[0], "token_id") == "t" and feld(c.aufrufe[1], "position_id") == "t"
         c = C("not enough balance")
         try:
             H._order_senden(c, "t", 5.0, 0.55)
