@@ -2512,9 +2512,22 @@ def ki_ueber(d):
                 f"📊 Modell aus Startquote + Live-Statistik (xG {e(str(x.get('xg') or '–'))}), ohne Blick aufs Geld\n"
                 f"<i>Regel A5 (Test): nur Über, ohne Top-5-Ligen. Rückblick zur Quote 5 Min später: 112 Tipps +31 % ± 17 — "
                 f"nachträglich gefunden, nur Test, nicht public.</i>")
+        u = x.get("darunter") if isinstance(x.get("darunter"), dict) else None
+        uq = u.get("quote") if u else None
+        if u and isinstance(uq, (int, float)) and uq >= 1.2:
+            # A6 (Lucas 07.12. 22:26: „oft ne line darunter mit 2er Quote"): Linie tiefer zeigen + still mitbuchen
+            urteil = "Wert laut Modell" if (u.get("wert") or 0) > 0 else "laut Modell kein Wert"
+            text += (f"\n↘️ Linie darunter: Über {str(u.get('linie')).replace('.', ',')} @ {q2(uq)} · fair {q2(u.get('fair'))} "
+                     f"({urteil}) <i>— Regel A6, still gemessen</i>")
         beleg = {k: x.get(k) for k in ("id", "heim", "gast", "liga", "markt", "auswahl", "tipp", "fair", "wert", "minute", "stand", "anpfiff")}
         beleg.update({"art": "kiUeber", "quote": round(q, 3), "live": True, "top5": False, "regel": "A5"})
         yield f"ku|{x.get('id')}", text, None, beleg
+        if u and isinstance(uq, (int, float)) and uq >= 1.2:
+            bu = {k: x.get(k) for k in ("id", "heim", "gast", "liga", "minute", "stand", "anpfiff")}
+            bu.update({"art": "kiUeberU", "markt": u.get("markt"), "auswahl": u.get("auswahl"), "tipp": u.get("auswahl"),
+                       "fair": u.get("fair"), "wert": u.get("wert"), "quote": round(uq, 3), "live": True, "top5": False,
+                       "regel": "A6"})
+            yield f"kuu|{x.get('id')}", None, None, bu
 
 
 # 16.11. (Lucas: AI-Picks abdrehen, wenn kein Potenzial): ki_top3 aus, der AI-Pick mit Geld ist beendet (A4)

@@ -41,6 +41,11 @@ REGEL A5 (07.12.2026 11:33 Wien, Lucas „als Test-Push in Money" — Montags-Ch
   kiModell läuft unverändert. Prüfung A5: ab 100 „kiUeber" Rendite über null mit Untergrenze (− 1 Standardfehler) über
   null und zur 5-Min-Nachquote nicht schlechter → bleibt; sonst Push wieder aus.
 
+REGEL A6 (07.12.2026 22:27 Wien, Lucas: spielt bei A5 „oft ne line darunter mit 2er Quote"): zu jedem Über-Pick wird
+  die Linie eine Stufe tiefer mit Modell-Wahrscheinlichkeit und Betfair-Quote zur selben Zeit mitgeschrieben (darunter).
+  push.ki_ueber zeigt sie im A5-Push und bucht sie still als „kiUeberU". Prüfung A6 ab 60: besser als der A5-Tipp und
+  Untergrenze über null → tiefere Linie wird der Tipp; sonst bleibt A5 wie es ist.
+
 REGEL A4 (16.11.2026 14:40 Wien, Lucas: abdrehen, wenn da kein Potenzial drin ist):
   Stand 16.11.: AI-Pick mit Geld 141 abgerechnet, 57 % bei 54 % erwartet, +1,9 % ±8 → durchgefallen (Ziel war 100).
   Bei gleicher Auswahl wie das Modell +22 % (63), bei ANDERER Auswahl −13 % (77): das Geld-Kriterium lenkt auf schlechtere
@@ -374,6 +379,8 @@ def kandidaten(d, preise, start, unsicher=frozenset()):
                         "lamRest": [round(lam[0], 2), round(lam[1], 2)],
                         "startTore": round(sum(vorwissen(st)), 2), "geldEur": round(neu), "geldAnteil": round(100 * anteil),
                         "geldOk": neu >= GELD_MIN and anteil >= GELD_ANTEIL}
+                if k[0] == "ou" and k[2] == "over":    # A6: Linie darunter mitschreiben (Lucas spielt oft die)
+                    best["darunter"] = darunter(ps, qs, k[1])
         if best:
             aus.append(best)
         if naechster:
@@ -387,6 +394,18 @@ def kandidaten(d, preise, start, unsicher=frozenset()):
     blick.sort(key=lambda x: (x.get("wert") is None, -(x.get("wert") or 0)))
     info["blick"] = blick[:10]
     return aus, info
+
+
+def darunter(ps, qs, linie):
+    """A6 (Lucas 07.12. 22:26 „oft ne line darunter mit 2er Quote"): Über eine Linie tiefer — Modell-Wahrscheinlichkeit
+    und Marktquote zur selben Zeit. None, wenn die Linie schon durch ist oder Betfair sie nicht anbietet. REIN."""
+    k = ("ou", linie - 1, "over")
+    if k not in ps or k not in qs or ps[k] <= 0:
+        return None
+    markt, auswahl, q = qs[k]
+    p = ps[k]
+    return {"linie": linie - 1, "markt": markt, "auswahl": auswahl, "quote": q, "p": round(p, 4),
+            "fair": round(1 / p, 2), "wert": round(p * q - 1, 4)}
 
 
 def ueber_a5(b) -> bool:
@@ -478,7 +497,7 @@ def main() -> int:
     # A5 (Lucas 07.12. 11:33 „als Test-Push in Money"): frische Modell-Picks auf Über ohne Top-5 für push.py (ki_ueber).
     ab5 = JETZT - timedelta(minutes=10)
     ueber = [{k: b.get(k) for k in ("id", "heim", "gast", "liga", "land", "markt", "auswahl", "tipp", "quote", "fair", "mindest", "wert",
-                                     "minute", "stand", "xg", "xgQuelle", "anpfiff", "ts")}
+                                     "minute", "stand", "xg", "xgQuelle", "anpfiff", "ts", "darunter")}
              for b in buch if ueber_a5(b) and b.get("status") == "offen" and _ts(b.get("ts")) and _ts(b["ts"]) >= ab5]
     d["kiPicks"] = {"stand": JETZT.isoformat(), "regel": REGEL, "info": info, "heute": heute, "blick": blick,
                     "schwelle": {"wert": WERT_MIN, "geld": GELD_MIN, "anteil": GELD_ANTEIL},

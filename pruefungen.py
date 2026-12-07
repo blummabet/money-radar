@@ -73,6 +73,8 @@ REGISTER = [
      "arten": ["pserie"], "filter": {"live": False, "quote": [2.2, 3.0]}, "ab": "2026-12-07T10:35", "ziel": 60, "vergleich": ["pserie"]},
     {"id": "A5", "frage": "KI-Modell auf Über ohne Top-5 als Test-Push (kiUeber): über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null, und zur 5-Min-Nachquote (kiModell, Feld nach) nicht schlechter? Rückblick 07.12. (nachträglich gefunden): zur Nachquote 112 Tipps +31 % ± 17. Ja → bleibt; nein → Push wieder aus.",
      "arten": ["kiUeber"], "ab": "2026-12-07T10:35", "ziel": 100, "vergleich": ["kiModell"]},
+    {"id": "A6", "frage": "Zum A5-Push die Über-Linie darunter (Lucas 07.12.: „oft ne line darunter mit 2er Quote“), still gebucht zur selben Zeit (kiUeberU): über 60 Tipps besser oder schlechter als der A5-Tipp selbst (kiUeber, gleiche Spiele)? Rendite mit Untergrenze (− 1 Standardfehler). Besser und Untergrenze über null → Linie darunter als Tipp; sonst bleibt der A5-Tipp.",
+     "arten": ["kiUeberU"], "ab": "2026-12-07T21:30", "ziel": 60, "vergleich": ["kiUeber"]},
     {"id": "P25", "frage": "Gegenwind-Sperre: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
      "arten": ["publicGegenwind"], "ab": "2026-11-14T00:00", "ziel": 30, "vergleich": ["public"]},
     {"id": "P28", "frage": "Quote läuft gegen das Geld: laufen die gesperrten schlechter als die gesendeten Public-Picks?",

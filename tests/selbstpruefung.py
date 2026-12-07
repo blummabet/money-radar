@@ -551,6 +551,32 @@ def _():
     gleich(beleg["art"], "kiUeber")
     assert "Über 2,5" in text and "A5" in text and "nicht public" in text
     assert push.ki_ueber in push.ARTEN
+    assert "Linie darunter" not in text, "ohne darunter-Daten keine Zeile"
+
+
+@pruefe("A6: zum A5-Push die Über-Linie darunter zeigen und still als kiUeberU buchen (Lucas 07.12. 22:26)")
+def _():
+    import push
+    import ki_picks as K
+    import pruefungen
+    ps = {("ou", 3.5, "over"): 0.25, ("ou", 2.5, "over"): 0.55}
+    qs = {("ou", 3.5, "over"): ("Over/Under 3.5 Goals", "Over 3.5 Goals", 4.7),
+          ("ou", 2.5, "over"): ("Over/Under 2.5 Goals", "Over 2.5 Goals", 2.0)}
+    u = K.darunter(ps, qs, 3.5)
+    gleich((u["linie"], u["auswahl"], u["quote"], u["fair"]), (2.5, "Over 2.5 Goals", 2.0, 1.82))
+    assert abs(u["wert"] - 0.1) < 1e-9
+    gleich(K.darunter(ps, qs, 2.5), None)              # Über 1,5 gibt es nicht (Linie durch / nicht angeboten)
+    x = {"id": "9", "heim": "Hibernian", "gast": "Rangers", "liga": "Scottish Premiership", "markt": "Over/Under 3.5 Goals",
+         "auswahl": "Over 3.5 Goals", "tipp": "Über 3,5 Tore", "quote": 4.7, "fair": 3.88, "mindest": 4.07, "wert": 0.21,
+         "minute": 45, "stand": [0, 1], "xg": [0.4, 1.37], "darunter": u}
+    aus = list(push.ki_ueber({"kiPicks": {"ueber": [x]}}))
+    gleich(len(aus), 2)
+    assert "Linie darunter: Über 2,5 @ 2,00 · fair 1,82 (Wert laut Modell)" in aus[0][1], aus[0][1]
+    k, text, _, b = aus[1]
+    gleich((k, text, b["art"], b["auswahl"], b["quote"], b["regel"]), ("kuu|9", None, "kiUeberU", "Over 2.5 Goals", 2.0, "A6"))
+    gleich(b["markt"], "Over/Under 2.5 Goals")
+    gleich(aus[0][3]["auswahl"], "Over 3.5 Goals")       # A5 bleibt unverändert
+    assert any(r["id"] == "A6" and r["arten"] == ["kiUeberU"] for r in pruefungen.REGISTER)
 
 
 @pruefe("PS1: Polymarket-Dauerzufluss live ohne Top-5 als „Spielbar“, Prüfung zählt nur diese Ecke (Lucas 30.11.)")
