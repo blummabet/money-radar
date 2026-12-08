@@ -580,7 +580,7 @@ def _():
     wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     assert "ODDS_API_KEY" not in wf and "pinnacle_konsens.py" not in wf and "cards.py" not in wf, "Odds API/Cards noch im Bau"
     assert "apif_pinn.py" in wf and "betfair_prices.json" in wf.split("apif_pinn.py")[0].rsplit("- name:", 1)[1]
-    gleich(public.REGEL, "R50")
+    assert public.REGEL >= "R50"
     saison = lambda: [{"current": True, "year": 2026, "coverage": {"odds": True}}]
     antwort = {"response": [{"league": {"id": 39, "type": "League", "name": "Premier League"}, "country": {"name": "England"}, "seasons": saison()},
                             {"league": {"id": 48, "type": "Cup", "name": "League Cup"}, "country": {"name": "England"}, "seasons": saison()},
@@ -616,6 +616,29 @@ def _():
     assert "<h3>Wohin Pinnacle zieht</h3>" not in html and "${pinZug(D)}" not in html and '["🔴 Live-Drops"' not in html \
         and "pinKarten(lf(D.sharp))" not in html and '["Größte Bewegung"' not in html
     assert wf.index("live_stats.py") < wf.index("apif_pinn.py") and wf.index("name: Pushes") < wf.index("apif_pinn.py")
+
+
+@pruefe("R51: Betfair vor Anpfiff Top-5/Europacup nur ab ×2 Liga-Norm und Seite ≥ 85 % (Lucas 08.12. Barcelona – Man City)")
+def _():
+    import public
+    gleich(public.REGEL, "R51")
+    c = lambda **k: {"m": {"art": "zufluss", "top5": True, "live": False}, "vt": 0.9, "xnorm": 2.5, **k}
+    gleich(public.r51_sperre(c()), None)
+    assert "×0.8" in public.r51_sperre(c(xnorm=0.8))                              # Barcelona – Man City
+    assert "81 %" in public.r51_sperre(c(vt=0.81))
+    assert "unbekannt" in public.r51_sperre(c(normGeschaetzt=True))
+    assert "unbekannt" in public.r51_sperre({"m": {"art": "serie", "top5": True}, "vt": 0.9})
+    gleich(public.r51_sperre(c(m={"art": "zufluss", "top5": True, "live": True}, xnorm=0.5)), None)    # live unberührt
+    gleich(public.r51_sperre(c(m={"art": "zufluss", "top5": False}, xnorm=0.5)), None)                 # andere Ligen unberührt
+    gleich(public.r51_sperre(c(m={"art": "pserie", "top5": True}, xnorm=0.5)), None)                   # nur Betfair
+    s = {}
+    from datetime import datetime, timezone
+    public.sammeln(s, {"art": "zufluss", "spiel": "Barcelona – Man City", "auswahl": "Barcelona", "quote": 2.1, "liga": "UEFA Champions League",
+                       "top5": True, "live": False, "verteilung": 0.81, "xnorm": 0.8, "normGeschaetzt": False}, datetime(2026, 12, 8, 17, tzinfo=timezone.utc))
+    k = next(iter(s.get("topf") or {}), None)
+    if k:                                    # passt() kann den Kandidaten aus anderen Gründen schon vorher ablehnen
+        gleich((s["topf"][k]["xnorm"], s["topf"][k]["vt"]), (0.8, 0.81))
+        assert public.r51_sperre(s["topf"][k])
 
 
 @pruefe("T12: Top 3 neu nur aus KI-Über und Polymarket live ohne Top-5, Druck nur als Zusatz, erster Einzug gebucht (Lucas 08.12.)")

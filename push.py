@@ -2891,7 +2891,10 @@ def main() -> int:
                 try:                 # Public-Regel 4 (02.11.): nicht sofort senden — in den Topf, bewertet wird unten
                     if pub:
                         _vt = verteilung(d, beleg)                                          # R34
+                        _sp = next((x for x in (d.get("radar") or {}).get("spiele") or [] if str(x.get("id")) == str((beleg or {}).get("id"))), {})
                         public.sammeln(pub_stand, {**pub, "verteilung": _vt[0] if _vt else None, "vtMarkt": _vt[1] if _vt else None,
+                                                   "top5": bool((beleg or {}).get("top5")), "xnorm": _sp.get("xnorm"),      # R51
+                                                   "normGeschaetzt": bool(_sp.get("normGeschaetzt")),
                                                    "_q": {k: beleg.get(k) for k in ("id", "art", "markt", "auswahl", "anzeige", "heim", "gast")}}, JETZT)
                     if beleg and beleg.get("art") == "pinn":          # Public-Regel 30: Pinnacle-Drop verstärkt den Kandidaten
                         public.pinn_merken(pub_stand, beleg, JETZT)
