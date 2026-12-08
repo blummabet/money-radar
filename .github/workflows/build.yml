@@ -195,6 +195,10 @@ jobs:
       # ki_picks.py läuft wieder, bucht nach Regel A4 nur still „kiModell" (mit 5/10-Min-Nachquote), sendet nichts.
       - name: KI-Modell (still gemessen)
         run: timeout 45 python3 ki_picks.py || echo "KI-Modell fehlgeschlagen"
+      # 08.12. (Lucas: „probier's mal so"): Top 3 neu (T12) — nur KI-Über (A5) + Polymarket-Dauerzufluss live ohne Top-5
+      # (PS1), Druck-Radar als Zusatz; schreibt top3neu in die Seitendaten und bucht den ersten Einzug still
+      - name: Top 3 neu (T12)
+        run: timeout 30 python3 t12.py || echo "Top 3 neu fehlgeschlagen"
       # 08.12.: Pinnacle-Vergleich gegen die Odds API beendet (Odds API gekündigt)
       # 30.11. (Lucas: Public-Tipps automatisch mit $5 auf Polymarket): CLOB-Client nur nachziehen, wenn er fehlt
       - name: Polymarket-Handelsclient (nur wenn handel.json an)

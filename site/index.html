@@ -5175,6 +5175,31 @@ function ovMehr(titel, inhalt){
   if(!String(inhalt||"").trim()) return "";
   return `<details class="ov-mehr"><summary>📊 ${esc(titel)}</summary><div class="ov-mehr-i">${inhalt}</div></details>`;
 }
+// T12 (Lucas 08.12.: „probier's mal so … Druckradar ist mir am wichtigsten"): Top 3 rechnet t12.py im Bau (D.top3neu),
+// hier nur die Anzeige. Quellen: KI-Modell auf Über ohne Top-5 (A5) und Polymarket-Dauerzufluss live ohne Top-5 (PS1);
+// Druck-Radar gibt Zusatzpunkte, bringt allein aber kein Spiel nach oben. Das alte Top 3 (topDrei) läuft still weiter.
+function topDreiNeu(D){
+  const T = ((D.top3neu||{}).liste)||[];
+  const fuss = ovMehr("So rechnet Top 3 (Regel T12) · altes Top 3 zum Vergleich", `<div class="t3-fuss"><em>Kandidaten nur aus zwei Quellen mit Beleg: KI-Modell auf Über ohne Top-5 (A5, höchstens 20 Min alt, seitdem kein Tor) und Polymarket-Dauerzufluss live ohne Top-5 (PS1). Punkte: KI 2 + Modell-Wert (bis +2), Polymarket 2 + Serie und Betrag (bis +2), Druck-Radar +1 ab Index 40, +2 ab 70 — bei Über jeder Druck im Spiel, beim Team-Sieg nur Druck dieses Teams, wenn es nicht führt. Betfair-Geld allein bringt nichts mehr nach oben. Gemessen wird jeder erste Einzug; nach 60 abgerechneten wird gegen das alte Top 3 geprüft.</em></div>` + t3Messung(D));
+  if(!T.length) return `<div class="t3-leer"><div>Gerade gibt es weder einen frischen KI-Über-Tipp noch einen Polymarket-Dauerzufluss live außerhalb der Top-5. Vor Anpfiff bleibt dieser Kasten meist leer — das ist so gewollt.</div></div>${fuss}`;
+  const karte = (x, i) => {
+    const pm = x.quelle==="poly";
+    const zeit = `<span class="t3-live"><i></i>${x.minute!=null?x.minute+"'":"live"}${x.stand?" · "+x.stand.join(":"):""}</span>`;
+    const quelle = pm
+      ? `<span class="t3-g hl" style="--f:var(--poly)"><i></i>🧠 Polymarket-Dauerzufluss · ${x.n}× · ${usd(x.usd)}<b class="t3-pt">+${dez(x.p.poly)}</b></span>`
+      : `<span class="t3-g hl" style="--f:var(--pin)"><i></i>🤖 KI-Modell · fair ${q2(x.fair)} · Wert +${dez(100*(x.wert||0),0)} %<b class="t3-pt">+${dez(x.p.ki)}</b></span>`;
+    const druck = x.p.druck ? `<span class="t3-g hl" style="--f:var(--down)"><i></i>📊 Druck-Radar${x.p.druck>=2?" stark":""}<b class="t3-pt">+${x.p.druck}</b></span>` : "";
+    const kl = pm ? klick(esc(x.titel||`${x.heim} – ${x.gast}`), ohneHuelle(polyFenster(x.id))) : klickSpiel({id:x.id, heim:x.heim, gast:x.gast});
+    const auf = pm ? pmLabel(x.auswahl, x.titel, x.sport) : (x.tipp||x.auswahl);
+    return `<div class="t3-k${i===0?" eins":""}" ${kl} style="--glow:${pm?"var(--poly)":"var(--pin)"}">
+      <div class="t3-i">
+        <div class="t3-o"><span class="t3-nr">${i+1}</span><span class="t3-liga">${esc(ligaName(x.liga)||x.liga||x.sport||"")}</span>${zeit}</div>
+        <div class="t3-t">${esc(x.heim||"")} <span>–</span> ${esc(x.gast||"")}</div>
+        <div class="t3-tipp"><span class="t3-auf">${esc(auf)}</span>${x.quote?`<span class="t3-q">${q2(x.quote)}</span>`:""}<small>${pm?"Polymarket":esc(x.markt||"")}</small></div>
+        <div class="t3-gs">${quelle}${druck}<span class="t3-g" style="--f:var(--text-3)"><i></i>${dez(x.punkte)} Punkte</span></div>
+      </div></div>`; };
+  return `<div class="t3">${T.map(karte).join("")}</div>${fuss}`;
+}
 function topDrei(D){
   const T = topDreiDaten(D);
   const modus = ligaModus==="ohne" ? "ohne Top-5" : ligaModus==="nur" ? "nur Top-5" : "alle Ligen";
@@ -5276,7 +5301,7 @@ function seiteStart(D){
     ${(()=>{ try{ return seitStreifen(D); }catch(e){ console.error(e); return ""; } })()}
     ${""/* 10.11. 21:19 Lucas: AI-Picks raus aus der Übersicht — Auswertung nur unter Statistik */}
     <div class="panel c12 merk-panel" id="merk-start"${MERK.length?"":" hidden"}><div class="ph"><h3>★ Deine Spiele</h3><span class="hint">seit du sie gemerkt hast</span><button class="chip rechts" data-merkliste>Liste</button></div><div class="merk-inhalt">${MERK.length?merkListe(false):""}</div></div>
-    <div class="panel c12 t3-panel"><div class="ph"><h3>Top 3 jetzt</h3><span class="hint">wo gerade die meisten Signale gleichzeitig ziehen</span></div>${topDrei(D)}</div>
+    <div class="panel c12 t3-panel"><div class="ph"><h3>Top 3 jetzt</h3><span class="hint">nur aus dem, was bisher trägt: KI-Über und Polymarket live, beide ohne Top-5 · Druck-Radar als Zusatz (Regel T12)</span></div>${(()=>{ try{ return topDreiNeu(D); }catch(e){ console.error(e); return ""; } })()}</div>
     ${cpoPanel(D)}
     ${druckPanel(D)}
     ${""/* 11.11. Lucas: „Gerade passiert" unter Top 3 doppelt zum Live-Ticker (rechts / unten) → raus; Ganzer Feed im Menü */}
@@ -6176,6 +6201,8 @@ const STAT_K = {
   mmABein:["Angriffs-Bild: weitere Märkte","Nur gemessen","color-mix(in srgb, var(--bf) 55%, var(--text-3))"],
   kiUeber:["KI-Modell: Über (A5)","Test-Push","color-mix(in srgb, var(--pin) 70%, var(--text-3))"],
   kiUeberU:["KI-Modell: Linie darunter (A6)","still gemessen","color-mix(in srgb, var(--pin) 50%, var(--text-3))"],
+  t12:["Top 3 neu · KI-Über (T12)","still gemessen","var(--pin)"],
+  t12p:["Top 3 neu · Polymarket (T12)","still gemessen","var(--poly)"],
   mmAU:["Angriffs-Bild: Tore-Tipp (MM3)","Tipp im Test-Push","color-mix(in srgb, var(--bf) 75%, var(--text-3))"],
   mmA2:["Angriffs-Bild, 2 Märkte","Nur gemessen","color-mix(in srgb, var(--bf) 35%, var(--text-3))"],
   mm1Bein:["MM1: weitere Märkte","Nur gemessen","color-mix(in srgb, var(--bf) 55%, var(--text-3))"],
@@ -6846,6 +6873,7 @@ const REGELN = [
   {id:"A6", t:"KI-Modell: Linie darunter, still gemessen", seit:"7.12.", w:"Zu jedem A5-Push wird zur selben Zeit auch die Über-Linie eine Stufe tiefer gebucht (etwa Über 2,5 statt 3,5), ohne eigenen Push. Der A5-Push zeigt sie mit Quote und Modell-Fairquote. Prüfung ab 60 Tipps: besser als der A5-Tipp selbst und Untergrenze über null → die tiefere Linie wird der Tipp, sonst bleibt alles.", b:"Lucas 7.12.: spielt bei A5 oft die Linie darunter zu Quote um 2. Ob das Modell dort noch Wert sieht, war nicht gemessen.", mess:[{n:"KI Linie darunter", a:["kiUeberU"], ab:"2026-12-07T21:30"}]},
   {id:"LN1", t:"Liga-Norm nur mit Geld ab Quote 1,30", seit:"8.12.", w:"Für „Über der Liga-Norm“ zählt nur noch Geld auf Auswahlen ab Quote 1,30 (vorher ab 1,15). „Meist …“ zeigt die Auswahl mit dem meisten Geld ab 1,30. Spiele, deren Norm nur geschätzt ist (≈, in dieser Phase noch keine 5 Vergleichsspiele der Liga), erscheinen nicht mehr in der Liste. Die stille Messung norm/normMeist markiert Einträge ab jetzt.", b:"Lucas 8.12.: Talleres (Res) ≈×6,7 mit „meist Unter 5,5 @ 1,05“, Batavia ×6,2 mit Geld @ 1,15, Burapha/Bojonegoro @ 1,17 — „sollte schon in einem normalen Quotenbereich sein“. Talleres: von €11k zählten nur €2k, gemessen an einer geschätzten Norm von €301."},
   {id:"R50", t:"Odds API gekündigt: Pinnacle nur noch aus API-Football", seit:"8.12.", w:"Die Odds API ist gekündigt (endet 22.12.). Pinnacle kommt nur noch aus API-Football, alle 2 h, für alle Ligen, die vorher die Odds API lieferte, plus Südamerika und Mittelamerika. Der Pinnacle-Abgleich für Betfair-Spiele (Quote vom 3-h-Hoch in R27/R28, „Pinnacle gegen Betfair und Polymarket“) entfällt; R27/R28 prüfen nur noch Betfair. Pinnacle-Drop-Pushes und R30 bleiben, mit Pinnacle-Ständen bis etwa 3 h alt. Cards sind beendet, ebenso die Cards-Pushes und der Public-Versand des alten Projekts.", b:"Lucas 8.12.: „hab the odds api nun gekündigt, endet am 22.12, also bitte alles ausbauen und auch die cards dann beenden, bzw auch den push versand in public“."},
+  {id:"T12", t:"Top 3 neu: nur aus dem, was trägt", seit:"8.12.", w:"Der Kasten „Top 3 jetzt“ auf der Startseite nimmt Kandidaten nur noch aus zwei Quellen: KI-Modell auf Über ohne Top-5 (A5, höchstens 20 Min alt, seitdem kein Tor) und Polymarket-Dauerzufluss live ohne Top-5 (PS1). Punkte: KI 2 + Modell-Wert (bis +2), Polymarket 2 + Serie und Betrag (bis +2). Druck-Radar gibt +1 ab Index 40, +2 ab 70 — bei Über jeder Druck im Spiel, beim Team-Sieg nur Druck dieses Teams, wenn es nicht führt — bringt allein aber kein Spiel nach oben. Betfair-Geld allein zählt nicht mehr. Jeder erste Einzug wird still gebucht (t12 / t12p). Das alte Top 3 läuft still weiter.", b:"Lucas 8.12.: „Hast du dafür keine Idee, wie man das verbessern kann … Druckradar ist mir am wichtigsten“. Altes Top 3 in 30 Tagen: Betfair −2,4 % (1.658), Polymarket +5,1 % (364); KI-Modell +9,4 % (1.207), Polymarket-Dauerzufluss live +12,1 % (222).", pr:"Prüfung T12 nach 60 abgerechneten: besser als das alte Top 3 im selben Zeitraum und Untergrenze über null → bleibt; sonst kommt der Kasten weg. Dazu mit Druck-Zusatz gegen ohne.", mess:[{n:"Top 3 neu (T12)", a:["t12","t12p"], ab:"2026-12-08T13:00"}, {n:"altes Top 3, gleicher Zeitraum", a:["top3","top3p"], ab:"2026-12-08T13:00"}]},
   {id:"R48", t:"Unter: kein Public", seit:"5.12.", w:"Kein Unter-Tipp mehr im Public-Kanal, aus keiner Quelle und weder vor Anpfiff noch live. Money-Channel, Seite und Messung bleiben.", b:"Seit Oktober: Public Unter 8 Tipps, 3–5, −31 %; Betfair-Zufluss vor Anpfiff Unter 50 Tipps −13 %, Dauerzufluss vor Anpfiff 14 Tipps −25 %. Großes Geld auf Unter ist oft Absicherung oder Lay, keine Meinung zum Spiel. Lucas: „das ist wertlos im Public“.", mess:[{n:"Betfair-Zufluss Unter ab R48", a:["zufluss","serie"], ab:"2026-12-05T07:10"}]},
   {id:"R46", t:"Polymarket-Wal: kein Public", seit:"30.11.", w:"Ein Wal-Einstieg auf Polymarket geht in keinem Fall mehr in den Public-Kanal (vorher ab $10.000, R36). Wal- und Profi-Pushes im Money-Channel und die Messung bleiben.", b:"Wal-Pushes über alles 442 Tipps, 51 % getroffen, −0,1 %; die im Public erlaubten (ab $10k, vor Anpfiff) 69 Tipps −6 %, in den letzten 15 Tagen −23 %. Lucas: „nehmen wir raus, sind sowieso wertlos“.", mess:[{n:"Wal-Pushes ab R46", a:["wal"], ab:"2026-11-30T10:45"}]},
   {id:"R45", t:"Betfair vor Anpfiff auf Über: kein Public", seit:"30.11.", w:"Betfair-Dauerzufluss und Zufluss vor Anpfiff auf Über gehen nicht mehr in den Public-Kanal. Live-Über bleibt erlaubt. Money-Channel und Messung bleiben.", b:"„Klopft an · wackelt“ zeigte Zufluss vor Anpfiff auf Über mit −28 % (27 Tipps, 30 Tage). Über alles: Zufluss vor Anpfiff Über 69 Tipps, 52 % getroffen bei 57 % erwartet, −11 %; Dauerzufluss vor Anpfiff Über 48 Tipps, 56 % bei 61 %, −10 %. Im Public waren es nur 4 Tipps. Lucas: „nimm's raus“.", mess:[{n:"Zufluss vor Anpfiff Über ab R45", a:["zufluss"], ab:"2026-11-30T10:35", live:false, ax:"^(over|über)"}, {n:"Dauerzufluss vor Anpfiff Über ab R45", a:["serie"], ab:"2026-11-30T10:35", live:false, ax:"^(over|über)"}]},

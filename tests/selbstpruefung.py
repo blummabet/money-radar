@@ -618,6 +618,49 @@ def _():
     assert wf.index("live_stats.py") < wf.index("apif_pinn.py") and wf.index("name: Pushes") < wf.index("apif_pinn.py")
 
 
+@pruefe("T12: Top 3 neu nur aus KI-Über und Polymarket live ohne Top-5, Druck nur als Zusatz, erster Einzug gebucht (Lucas 08.12.)")
+def _():
+    import t12
+    import pruefungen
+    from datetime import datetime, timedelta, timezone
+    jetzt = datetime(2026, 12, 8, 19, 0, tzinfo=timezone.utc)
+    ki = lambda i, wert, vor, stand, **k: {"art": "kiModell", "id": i, "heim": "A", "gast": "B", "liga": "L", "top5": False,
+                                          "markt": "Over/Under 2.5 Goals", "auswahl": "Over 2.5 Goals", "quote": 2.4,
+                                          "wert": wert, "status": "offen", "stand": stand,
+                                          "ts": (jetzt - timedelta(minutes=vor)).isoformat(), **k}
+    buch = [ki("1", 0.12, 5, [0, 0]), ki("2", 0.30, 5, [0, 0]), ki("3", 0.20, 30, [0, 0]),     # 3: zu alt
+            ki("4", 0.20, 5, [0, 0]), ki("5", 0.20, 5, [0, 0], top5=True),                      # 4: Tor seitdem · 5: Top-5
+            {**ki("6", 0.2, 5, [0, 0]), "auswahl": "Under 2.5 Goals"}]                             # 6: Unter zählt nicht
+    d = {"radar": {"spiele": [{"id": "1", "live": {"min": 50, "stand": [0, 0]}}, {"id": "2", "live": {"min": 60, "stand": [0, 0]}},
+                              {"id": "4", "live": {"min": 60, "stand": [1, 0]}}]},
+         "druck": {"spiele": [{"id": "1", "index": 75, "seite": "gast", "heim": "A", "gast": "B"},
+                              {"id": "9", "index": 50, "seite": "heim", "heim": "Racing Club", "gast": "Boca Juniors", "stand": [0, 1]}]},
+         "polySerien": [{"id": "pm1", "titel": "Racing Club vs Boca Juniors", "auswahl": "Racing Club", "live": True, "top5": False,
+                         "quote": 2.1, "preis": 0.48, "usd": 20000, "n": 5, "anpfiff": "2026-12-08T18:00:00+00:00"},
+                        {"id": "pm2", "titel": "X vs Y", "auswahl": "X", "live": True, "top5": True, "quote": 2.0, "preis": 0.5, "usd": 9e4, "n": 9},
+                        {"id": "pm3", "titel": "P vs Q", "auswahl": "P", "live": False, "top5": False, "quote": 2.0, "preis": 0.5, "usd": 9e4, "n": 9}]}
+    alle = t12.kandidaten(d, buch, jetzt)
+    gleich(sorted(str(x["id"]) for x in alle), ["1", "2", "pm1"])
+    k1 = next(x for x in alle if x["id"] == "1")
+    gleich(k1["p"], {"ki": 3.2, "druck": 2})                     # Über: jeder starke Druck im Spiel zählt
+    p1 = next(x for x in alle if x["id"] == "pm1")
+    gleich((p1["p"]["poly"], p1["p"]["druck"], p1["art"]), (3.5, 1, "t12p"))   # Racing drückt und liegt hinten → +1
+    gleich(t12.druck_punkte({"index": 80, "seite": "heim", "stand": [2, 0]}, "heim"), 0)    # führt → kein Druck-Punkt
+    gleich(t12.druck_punkte({"index": 80, "seite": "gast"}, "heim"), 0)                    # Druck vom anderen Team
+    gleich(t12.druck_punkte({"index": 30}), 0)
+    neu = t12.eintragen(buch, alle[:3], jetzt)
+    gleich(neu, 3); gleich(t12.eintragen(buch, alle[:3], jetzt), 0)                   # nur der erste Einzug
+    b = next(x for x in buch if x.get("art") == "t12" and x["id"] == "1")
+    gleich((b["auswahl"], b["quote"], b["druck"], b["regel"], b["status"]), ("Over 2.5 Goals", 2.4, True, "T12", "offen"))
+    import bilanz
+    assert "t12p" in bilanz.POLY_ARTEN and "t12" not in bilanz.POLY_ARTEN
+    assert any(r["id"] == "T12" and r["arten"] == ["t12", "t12p"] for r in pruefungen.REGISTER)
+    wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    assert wf.index("ki_picks.py") < wf.index("t12.py") < wf.index("name: Pushes")
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "${(()=>{ try{ return topDreiNeu(D);" in html and 'id:"T12"' in html
+
+
 @pruefe("A6: zum A5-Push die Über-Linie darunter zeigen und still als kiUeberU buchen (Lucas 07.12. 22:26)")
 def _():
     import push

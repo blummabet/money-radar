@@ -75,6 +75,8 @@ REGISTER = [
      "arten": ["kiUeber"], "ab": "2026-12-07T10:35", "ziel": 100, "vergleich": ["kiModell"]},
     {"id": "A6", "frage": "Zum A5-Push die Über-Linie darunter (Lucas 07.12.: „oft ne line darunter mit 2er Quote“), still gebucht zur selben Zeit (kiUeberU): über 60 Tipps besser oder schlechter als der A5-Tipp selbst (kiUeber, gleiche Spiele)? Rendite mit Untergrenze (− 1 Standardfehler). Besser und Untergrenze über null → Linie darunter als Tipp; sonst bleibt der A5-Tipp.",
      "arten": ["kiUeberU"], "ab": "2026-12-07T21:30", "ziel": 60, "vergleich": ["kiUeber"]},
+    {"id": "T12", "frage": "Top 3 neu (Lucas 08.12.: nur KI-Über ohne Top-5 und Polymarket-Dauerzufluss live ohne Top-5, Druck-Radar als Zusatzpunkt): über 60 abgerechnete Einzüge (t12 + t12p) besser als das alte Top 3 (top3 + top3p, gleicher Zeitraum) und Untergrenze (− 1 Standardfehler) über null? Dann bleibt T12 auf der Startseite; sonst kommt der Kasten weg. Dazu: mit Druck-Zusatz gegen ohne.",
+     "arten": ["t12", "t12p"], "ab": "2026-12-08T13:00", "ziel": 60, "vergleich": ["top3", "top3p"]},
     {"id": "P25", "frage": "Gegenwind-Sperre: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
      "arten": ["publicGegenwind"], "ab": "2026-11-14T00:00", "ziel": 30, "vergleich": ["public"]},
     {"id": "P28", "frage": "Quote läuft gegen das Geld: laufen die gesperrten schlechter als die gesendeten Public-Picks?",

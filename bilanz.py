@@ -33,7 +33,7 @@ ERGEBNISSE = BASIS / ".bf" / "ergebnisse.json"
 KOMMISSION = 0.02
 VERFALL_TAGE = 4          # nach 4 Tagen ohne Ergebnis: „unaufgelöst"
 BEHALTEN = 6000           # 23.10.: Top-3-Messung kommt dazu
-POLY_ARTEN = ("pserie", "wal", "top3p", "walKlein", "publicErg", "pserieGegen", "pk1", "pk1Streit", "cm1", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3pAus", "polyEcht")   # polyEcht: 30.11. echte $5-Käufe · publicErg: 09.11. Public-Signal über Polymarket abrechnen
+POLY_ARTEN = ("pserie", "wal", "top3p", "walKlein", "publicErg", "pserieGegen", "pk1", "pk1Streit", "cm1", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3pAus", "polyEcht", "t12p")   # t12p: 08.12. Top 3 neu (Polymarket) · polyEcht: 30.11. echte $5-Käufe · publicErg: 09.11. Public-Signal über Polymarket abrechnen
 ARTEN = {"serie": "Dauerzufluss", "pserie": "Dauerzufluss Polymarket", "wal": "Wal-Einstieg Polymarket", "zufluss": "Zufluss vor Anpfiff", "live": "Live-Zufluss", "ht": "Halbzeit-Geld", "fix": "Fix-Verdacht", "pinn": "Pinnacle + Geld",
          "serieFuehrt": "Live-Dauerzufluss auf den Führenden (nicht gepusht, ab 30.10.)",
          "serieRuhig": "Dauerzufluss, der abgeebbt ist (Regel S4, nicht gepusht, ab 07.11.)",
@@ -56,6 +56,8 @@ ARTEN = {"serie": "Dauerzufluss", "pserie": "Dauerzufluss Polymarket", "wal": "W
          "mmABein": "MM2: die übrigen Märkte desselben Pushs (nicht einzeln gepusht)",
          "kiUeber": "A5: KI-Modell auf Über ohne Top-5 — Test-Push in Money (ab 07.12.)",
          "kiUeberU": "A6: zum A5-Push die Über-Linie darunter, still gemessen (ab 07.12.)",
+         "t12": "T12: Top 3 neu — KI-Über ohne Top-5, erster Einzug, still (ab 08.12.)",
+         "t12p": "T12: Top 3 neu — Polymarket-Dauerzufluss live ohne Top-5, erster Einzug, still (ab 08.12.)",
          "mmAU": "MM3: Über 2,5 (sonst 1,5) aufs ganze Spiel aus dem Angriffs-Bild — Tipp-Zeile im MM2-Push (ab 05.12.)",
          "mmA2": "Angriffs-Bild mit genau 2 Märkten (Vergleich zu MM2, nicht gepusht)",
          "mm1": "Geld auf ≥ 3 Märkten gleichzeitig (Regel MM1, Test-Push, ab 20.11.) — gebucht die Auswahl mit dem meisten Geld",
@@ -689,7 +691,7 @@ def poly_abrechnen(buch, jetzt):
         w = None
         if ev:
             # 23.11.: pserieGegen trägt „gegen X" wie die Serie — lief bisher über den Sieger-Abgleich und blieb offen
-            if b["art"] in ("pserie", "top3p", "pserieGegen", "top3pAus") or str(b.get("auswahl") or "").startswith("gegen "):
+            if b["art"] in ("pserie", "top3p", "pserieGegen", "top3pAus", "t12p") or str(b.get("auswahl") or "").startswith("gegen "):
                 w = _poly_ausgang(ev, b.get("auswahl"), str(b.get("id")), _ts(b.get("anpfiff")))
             else:
                 import poly_markt
@@ -800,14 +802,14 @@ def zusammenfassen(buch):
                  "wal": teile([b for b in buch if b.get("art") == "wal"])}
     letzte = [{k: b.get(k) for k in ("art", "heim", "gast", "titel", "anzeige", "eur", "liga", "markt", "auswahl", "quote", "schluss", "ts",
                                     "status", "win", "ft", "live", "top5")}
-              for b in reversed(buch) if b.get("status") in ("abgerechnet", "offen") and b.get("art") in ARTEN and b.get("art") not in ("serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "dropNachh", "dropDruck", "mm1Bein", "mm2", "mmABein", "mmAU", "kiUeber", "kiUeberU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "ueberQuote", "ueberQuoteTop3", "stake", "ki", "kiModell", "kiTop3")][:40]
+              for b in reversed(buch) if b.get("status") in ("abgerechnet", "offen") and b.get("art") in ARTEN and b.get("art") not in ("serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "dropNachh", "dropDruck", "mm1Bein", "mm2", "mmABein", "mmAU", "kiUeber", "kiUeberU", "t12", "t12p", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "ueberQuote", "ueberQuoteTop3", "stake", "ki", "kiModell", "kiTop3")][:40]
     # Lucas 20.10. („Übersichtskurve auf die neuen Betfair-Pushes, weil das zählt"): jeder Push als
     # [Zeit UTC, Rendite je Einheit, 1/0] — offen mit None. build.py baut daraus die Bilanz-Kurve.
     grenze = datetime.now(timezone.utc) - timedelta(days=60)
     verlauf = []
     for b in buch:
         t = _ts(b.get("ts"))
-        if not t or t < grenze or b.get("status") not in ("abgerechnet", "offen") or b.get("art") in ("pserie", "wal", "top3", "top3p", "druck", "druckVorn", "norm", "normMeist", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "dropNachh", "dropDruck", "mm1Bein", "mm2", "mmABein", "mmAU", "kiUeber", "kiUeberU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "ueberQuote", "ueberQuoteTop3", "stake", "ki", "kiModell", "kiTop3"):
+        if not t or t < grenze or b.get("status") not in ("abgerechnet", "offen") or b.get("art") in ("pserie", "wal", "top3", "top3p", "druck", "druckVorn", "norm", "normMeist", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "dropNachh", "dropDruck", "mm1Bein", "mm2", "mmABein", "mmAU", "kiUeber", "kiUeberU", "t12", "t12p", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "ueberQuote", "ueberQuoteTop3", "stake", "ki", "kiModell", "kiTop3"):
             continue
         ab = b.get("status") == "abgerechnet"
         verlauf.append([t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M"), b.get("r") if ab else None,
