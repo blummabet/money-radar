@@ -51,6 +51,8 @@ FESTE_LIGEN = {"England": [39, 40, 41, 42, 48], "Spain": [140, 141], "Italy": [1
                "Argentina": [128], "Chile": [265], "Mexico": [262], "USA": [253], "Japan": [98], "South-Korea": [292],
                "China": [169], "Saudi-Arabia": [307], "World": [13, 11]}
 PARALLEL = 4
+# Steht im Stand-File eine andere Version, läuft der nächste Bau sofort (ohne 2-h-Takt) — für Umbauten
+VERSION = 2
 
 
 def _zeit(s):
@@ -160,7 +162,7 @@ def lauf(jetzt=None):
         st = json.loads(STAND.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         st = {}
-    if jetzt - (_zeit(st.get("ts")) or jetzt - TAKT * 2) < TAKT:
+    if st.get("version") == VERSION and jetzt - (_zeit(st.get("ts")) or jetzt - TAKT * 2) < TAKT:
         print("apif_pinn: noch nicht dran (alle 2 h)")
         return
     abrufe = 0
@@ -176,12 +178,15 @@ def lauf(jetzt=None):
 
     def eine_liga(arg):
         land, lid, saison = arg
-        n, quoten, seite, seiten = 0, {}, 1, 1
+        n, quoten, seite, seiten, roh = 0, {}, 1, 1, 0
         while seite <= min(seiten, 5):
             r = get(f"/odds?league={lid}&season={saison}&bookmaker={PINNACLE}&page={seite}")
             n += 1
             if not r:
                 break
+            roh += len(r.get("response") or [])
+            if r.get("errors"):
+                print("apif_pinn:", lid, "Fehler", str(r.get("errors"))[:120])
             quoten.update(quoten_lesen(r.get("response")))
             seiten = int(((r.get("paging") or {}).get("total")) or 1)
             seite += 1
@@ -190,19 +195,23 @@ def lauf(jetzt=None):
             r = get("/fixtures?ids=" + "-".join(str(x) for x in ids[i:i + 20]))
             n += 1
             fixtures += (r or {}).get("response") or []
-        return n, events_bauen(quoten, fixtures, jetzt)
+        # 08.12.: Zählung je Liga — Quoten-Antworten, davon mit Pinnacle-1X2, Fixtures, daraus Spiele (in 7 Tagen, nicht begonnen)
+        return n, events_bauen(quoten, fixtures, jetzt), [roh, len(quoten), len(fixtures)]
 
     auftraege = [(land, lid, saison, name) for land, l_ in ligen.items() for lid, saison, name in l_.get("ligen") or []]
     events_by_key, sports, diag = {}, [], {}
     with ThreadPoolExecutor(PARALLEL) as ex:
-        for (land, lid, _s, name), (n, evs) in zip(auftraege, ex.map(eine_liga, [a[:3] for a in auftraege])):
+        zaehl = {}
+        for (land, lid, _s, name), (n, evs, z) in zip(auftraege, ex.map(eine_liga, [a[:3] for a in auftraege])):
             abrufe += n
             key = f"apif_{land.lower()}_{lid}"
             diag[name] = len(evs)
+            zaehl[name] = z
             if evs:
                 events_by_key[key] = evs
                 sports.append({"key": key, "title": name})
-    st.update({"ts": jetzt.isoformat(), "ligen": ligen, "diag": diag, "abrufe": abrufe})
+    st.update({"ts": jetzt.isoformat(), "ligen": ligen, "diag": diag, "abrufe": abrufe, "version": VERSION, "zaehl": zaehl})
+    print("apif_pinn: je Liga [Quoten-Antworten, mit Pinnacle, Fixtures]:", {k: v for k, v in zaehl.items() if v[0]})
     STAND.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
     print(f"apif_pinn: {sum(diag.values())} Spiele mit Pinnacle aus {len(events_by_key)} Ligen · {abrufe} Abrufe · {diag}")
     if not events_by_key:
