@@ -570,6 +570,7 @@ def _():
     gleich((s["geldAuf"]["auswahl"], s["geldAuf"]["quote"]), ("A", 2.0))
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
     assert "s.xnorm>=1.5&&!s.normGeschaetzt&&!s.entschieden" in html and 'id:"LN1"' in html
+    assert "Geld zu Quoten unter 1,30 zählt nicht mit" in html and "unter 1,15 zählt nicht mit" not in html
 
 
 @pruefe("R50: Odds API gekündigt — kein Odds-API-Schritt, keine Cards, Pinnacle aus API-Football für alle Ligen (Lucas 08.12.)")
