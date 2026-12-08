@@ -181,15 +181,6 @@ jobs:
           python3 ergebnisse.py        || echo "⚠️ Ergebnisse fehlgeschlagen"
           python3 liga_norm.py         || echo "⚠️ Liga-Norm fehlgeschlagen"
           timeout 60 python3 hz_finder.py || echo "⚠️ HZ-Finder fehlgeschlagen"
-      # 28.11. (Lucas: Bolivien-Drop nicht gesehen): Pinnacle aus API-Football. 08.12. (Lucas: Odds API gekündigt, endet
-      # 22.12.): der Odds-API-Schritt (pinnacle_konsens) ist raus — API-Football liefert Pinnacle jetzt für alle Ligen.
-      - name: Pinnacle aus API-Football (alle Ligen, je Bau 10 der Reihe nach)
-        env:
-          APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
-        run: |
-          mkdir -p .pin && cd .pin
-          cp ../.bf/betfair_prices.json . 2>/dev/null || true
-          timeout 120 python3 ../apif_pinn.py || echo "Pinnacle aus API-Football fehlgeschlagen"
       - name: Daten verdichten
         run: python3 build.py
       # 10.11. (Lucas): Report-Tageswerte (Stake, Betfair, Polymarket) — getrennt von Picks und Pushes, nur gelesen
@@ -247,6 +238,18 @@ jobs:
       # im Actions-Cache (letzte 8 Stände). Einmal am Tag eine Sicherung in den eigenen Zweig „daten" — getrennt vom Code,
       # main bleibt sauber. Der Zweig hat immer nur EINEN Commit mit den letzten 14 Tagessicherungen (wächst nicht).
       # Rohdaten über 25 MB (Betfair-Preisverlauf u. ä.) bleiben draußen — die Bücher sind klein.
+      # 28.11. (Lucas: Bolivien-Drop nicht gesehen): Pinnacle aus API-Football. 08.12. (Lucas: Odds API gekündigt, endet
+      # 22.12.): der Odds-API-Schritt (pinnacle_konsens) ist raus — API-Football liefert Pinnacle jetzt für alle Ligen.
+      # 08.12. (Lucas: „nix verschlechtert bei Betfair?"): NACH Live-Statistik und Pushes — beide teilen das
+      # API-Football-Minutenlimit, die Live-Statistik (Druck in den Betfair-Live-Pushes) hat Vorrang. Der Stand fließt in
+      # den nächsten Bau ein (Cache).
+      - name: Pinnacle aus API-Football (alle Ligen, je Bau 10 der Reihe nach)
+        env:
+          APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
+        run: |
+          mkdir -p .pin && cd .pin
+          cp ../.bf/betfair_prices.json . 2>/dev/null || true
+          timeout 120 python3 ../apif_pinn.py || echo "Pinnacle aus API-Football fehlgeschlagen"
       - name: Tagessicherung der Bücher (Zweig daten)
         if: always()
         continue-on-error: true

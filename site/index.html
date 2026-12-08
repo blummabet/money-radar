@@ -5757,10 +5757,11 @@ function pinZug(D){
     <div class="np-leg">rechts: Pinnacle traut dem Ausgang mehr zu · links: weniger · seit dem ersten Stand</div></div>`;
 }
 function seitePinnacle(D){
-  const pd = D.pinnDrops||{vor:[],live:[]}, vor = lf(pd.vor), liveD = lf(pd.live), alle = lf(D.pinnAlle||[]);
-  const top = alle.map(g=>({g, b:g.bewegung||0})).sort((x,y)=>y.b-x.b)[0];
+  // R50 08.12. (Lucas: Odds API gekündigt, „tote Teile entfernen"): Pinnacle nur noch aus API-Football, nur vor Anpfiff —
+  // Live-Drops, „Wohin Pinnacle zieht", „Pinnacle gegen Betfair und Polymarket", die Gesamtliste und „Größte Bewegung"
+  // hingen am Odds-API-Abgleich und sind raus.
+  const pd = D.pinnDrops||{vor:[],live:[]}, vor = lf(pd.vor);
   const leer = [], voll = [];
-  (liveD.length?voll:leer).push(["🔴 Live-Drops", "Team, das nicht führt, gewinnt in ~15 Min deutlich ohne Tor, bis 75'", liveD.map(x=>pinDropKarte(x,true))]);
   const rang = x => x.bf && x.bf.pp >= 1 ? 0 : x.bf && x.bf.pp > -1 ? 1 : 2;      // 11.11.: beide fallen zuerst
   const vorS = [...vor].sort((a,b)=>rang(a)-rang(b) || (b.frisch?1:0)-(a.frisch?1:0) || b.pp-a.pp);
   (vor.length?voll:leer).push(["Drops vor Anpfiff", "seit dem ersten Stand · frisch = in der letzten Stunde · zuerst, wo Betfair mitzieht", vorS.map(x=>pinDropKarte(x,false))]);
@@ -5771,20 +5772,15 @@ function seitePinnacle(D){
   const fb = D.fruehBewegt||{}, fbL = lf(fb.liste||[]), fm = fb.mess||{};
   (fbL.length?voll:leer).push(["Früh bewegt · Beobachtung", `Pinnacle traut einer Seite ≥ 3 pp mehr zu als beim ersten Stand, schon ≥ 24 h vor Anpfiff · Regel FB1: ${fm.abgerechnet||0} von ${fm.ziel||150} gemessen${fm.abgerechnet?` · CLV bisher ${fm.clvMittel>0?"+":""}${dez(fm.clvMittel)} % · ${Math.round(100*(fm.anteilPositiv||0))} % positiv`:""}${fm.urteil?` · Urteil: ${fm.urteil}`:""} · kein Push`, [fbListe(fbL)]]);
   const pl = lf((D.pinnLinien||{}).vor||[]);
-  (pl.length?voll:leer).push(["Handicap, Über/Unter & 1. Halbzeit vor Anpfiff", `▼ = Drop-Seite · gegen den ersten Stand der letzten 12 h · ${(D.pinnLinien||{}).n||0} Spiele beobachtet · nur gemessen, kein Push`, [plKarten(pl)]]);
+  (pl.length?voll:leer).push(["Über/Unter 2,5 vor Anpfiff", `▼ = Drop-Seite · gegen den ersten Stand der letzten 12 h · ${(D.pinnLinien||{}).n||0} Spiele beobachtet · nur gemessen, kein Push`, [plKarten(pl)]]);
   return `<div class="grid">
     <div class="panel c12 kz-panel">${kzReihe([
-      ["Spiele mit Pinnacle-Quote", pd.n||0, "alle Ligen, vor Anpfiff und live"],
+      ["Spiele mit Pinnacle-Quote", pd.n||0, "API-Football, vor Anpfiff"],
       ["Drops vor Anpfiff", vor.length, `${vor.filter(x=>x.frisch).length} frisch · ${vor.filter(x=>x.bf&&x.bf.pp>=1).length} mit Betfair${(pd.vor||[]).length>vor.length?` · ${(pd.vor||[]).length-vor.length} durch Liga-Filter aus`:""}`],
-      ["Live-Drops", liveD.length, "ohne Tor, Team liegt nicht vorn"],
       ["Betfair-Drops ohne Pinnacle", bd.length, `${bd.filter(x=>x.frisch).length} frisch`],
       ["Früh bewegt", fbL.length, `≥ 24 h vor Anpfiff · FB1 ${fm.abgerechnet||0}/${fm.ziel||150}`],
-      ["Handicap / Über-Unter", lf((D.pinnLinien||{}).vor||[]).length, `${lf((D.pinnLinien||{}).vor||[]).filter(x=>x.art==="linie").length} Linien verschoben`],
-      ["Größte Bewegung", top?`${dez(top.b)} pp`:"–", top?`${esc(top.g.heim)} – ${esc(top.g.gast)}`:""]])}</div>
+      ["Über/Unter 2,5", lf((D.pinnLinien||{}).vor||[]).length, `${lf((D.pinnLinien||{}).vor||[]).filter(x=>x.art==="linie").length} Linien verschoben`]])}</div>
     ${voll.map(([t,h,k])=>`<div class="panel c12"><div class="ph"><h3>${t}</h3><span class="hint">${h}</span></div><div class="toepfe p3">${k.join("")}</div></div>`).join("")}
-    <div class="panel c12"><div class="ph"><h3>Wohin Pinnacle zieht</h3><span class="hint">Spiele mit großem Betfair-Geld · je Spiel der Ausgang mit der größten Bewegung</span></div>${pinZug(D)}</div>
-    <div class="panel c12">${liste(`Pinnacle gegen Betfair und Polymarket (${lf(D.sharp).length})`, "", pinKarten(lf(D.sharp)))}</div>
-    <div class="panel c12">${liste(`Alle ${alle.length} Spiele mit Betfair-Geld und Pinnacle-Quote als Liste`, "", pinTabelle(alle,"pin-alle"))}</div>
   </div>`;
 }
 // Lucas 21.10. („Märkte zeigen fast nur Preise, ‚5 Wale' steht überall"): die Karte zeigt jetzt, was sich BEWEGT —

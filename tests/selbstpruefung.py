@@ -611,6 +611,10 @@ def _():
                 os.environ["APISPORTS_KEY"] = alt_key
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
     assert '["cards","Cards"' not in html and 'id:"R50"' in html
+    # Pinnacle-Seite ohne tote Teile; Pinnacle-Abruf NACH Live-Statistik und Pushes (Minutenlimit, Live-Statistik zuerst)
+    assert "<h3>Wohin Pinnacle zieht</h3>" not in html and "${pinZug(D)}" not in html and '["🔴 Live-Drops"' not in html \
+        and "pinKarten(lf(D.sharp))" not in html and '["Größte Bewegung"' not in html
+    assert wf.index("live_stats.py") < wf.index("apif_pinn.py") and wf.index("name: Pushes") < wf.index("apif_pinn.py")
 
 
 @pruefe("A6: zum A5-Push die Über-Linie darunter zeigen und still als kiUeberU buchen (Lucas 07.12. 22:26)")
