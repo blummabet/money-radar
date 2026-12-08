@@ -3476,7 +3476,7 @@ let D = null, filterBf = "norm";
 const belegt = m => (m.wale||[]).some(w=>w.bewiesen);
 const offen = s => !s.entschieden;
 const BF_SETS = {
-  norm: ["Über Norm", a=>a.filter(s=>s.xnorm>=1&&offen(s))],
+  norm: ["Über Norm", a=>a.filter(s=>s.xnorm>=1&&!s.normGeschaetzt&&offen(s))],
   live: ["Live", a=>a.filter(s=>s.live&&offen(s)).sort((x,y)=>y.eur-x.eur)],
   zufluss: ["Zufluss 1 h", a=>a.filter(s=>s.d60>0&&offen(s)).sort((x,y)=>y.d60-x.d60)],
   klein: ["Kleine Ligen", a=>a.filter(s=>(s.normEur||0) < 60000 && s.xnorm!=null&&offen(s))],
@@ -5541,7 +5541,8 @@ function hitparade(D, n=15){
 }
 function seiteBetfair(D){
   const alle = lf(D.radar.spiele), liste_ = BF_SETS[filterBf][1](alle);
-  const norm = lf(alle).filter(s=>s.xnorm>=1.5&&!s.entschieden).slice(0,8);   // 21.10.: „über der Norm" heißt mind. ×1,5
+  // LN1 (08.12.): geschätzte Norm (≈, Phase hat noch keine 5 Vergleichsspiele) nicht in der Liste
+  const norm = lf(alle).filter(s=>s.xnorm>=1.5&&!s.normGeschaetzt&&!s.entschieden).slice(0,8);   // 21.10.: „über der Norm" heißt mind. ×1,5
   const hzl = lf(D.halbzeit||[]);
   const teile = [["🔁 Dauerzufluss", "Abruf für Abruf dieselbe Auswahl vorn", serienKarten(D,8,"betfair")],
     ["Frischer Zufluss", "vor Anpfiff, 30 Min · Balkenlänge = neues Geld · grün: Quote fällt mit dem Geld · rot: läuft dagegen · grau: hält", zuflussKarten(D,8)],
@@ -6847,6 +6848,7 @@ const REGELN = [
   {id:"R49", t:"Stake: kein Public", seit:"7.12.", w:"Stake-Geld ist keine eigene Quelle für den Public-Kanal mehr, weder vor Anpfiff noch live. Als Bestätigung oder Gegenwind zählt Stake weiter, Money-Channel, Seite und Messung bleiben.", b:"Seit R44 (30.11.): 48 Stake-Tipps, 42 % Treffer bei 48 % erwartet, −24 % ± 14, beide Hälften im Minus (vor Anpfiff 25 Tipps −27 %, live 23 Tipps −21 %). Die Prüfung ST1 war bei 48 von 60, Lucas wollte nicht warten.", mess:[{n:"Stake ab R49", a:["stake"], ab:"2026-12-07T10:35"}]},
   {id:"A5", t:"KI-Modell: Über ohne Top-5 als Test", seit:"7.12.", w:"Ein Pick des KI-Modells auf Über (Spiel nicht in den Top-5-Ligen) geht als Test-Push in den Money-Channel und wird eigens gebucht. Nie Public, nie X. Prüfung ab 100 Tipps: Rendite über null mit Untergrenze über null, auch zur Quote 5 Min später → bleibt, sonst wieder aus.", b:"Montags-Check 7.12.: zur Quote 5 Min nach dem Pick und nur ohne Tor dazwischen 112 Tipps, 50 % Treffer bei 40 % erwartet, +31 % ± 17, beide Hälften im Plus. Der Rest des Modells liegt bei ±0. Nachträglich gefunden.", mess:[{n:"KI Über, Test-Push", a:["kiUeber"], ab:"2026-12-07T10:35"}]},
   {id:"A6", t:"KI-Modell: Linie darunter, still gemessen", seit:"7.12.", w:"Zu jedem A5-Push wird zur selben Zeit auch die Über-Linie eine Stufe tiefer gebucht (etwa Über 2,5 statt 3,5), ohne eigenen Push. Der A5-Push zeigt sie mit Quote und Modell-Fairquote. Prüfung ab 60 Tipps: besser als der A5-Tipp selbst und Untergrenze über null → die tiefere Linie wird der Tipp, sonst bleibt alles.", b:"Lucas 7.12.: spielt bei A5 oft die Linie darunter zu Quote um 2. Ob das Modell dort noch Wert sieht, war nicht gemessen.", mess:[{n:"KI Linie darunter", a:["kiUeberU"], ab:"2026-12-07T21:30"}]},
+  {id:"LN1", t:"Liga-Norm nur mit Geld ab Quote 1,30", seit:"8.12.", w:"Für „Über der Liga-Norm“ zählt nur noch Geld auf Auswahlen ab Quote 1,30 (vorher ab 1,15). „Meist …“ zeigt die Auswahl mit dem meisten Geld ab 1,30. Spiele, deren Norm nur geschätzt ist (≈, in dieser Phase noch keine 5 Vergleichsspiele der Liga), erscheinen nicht mehr in der Liste. Die stille Messung norm/normMeist markiert Einträge ab jetzt.", b:"Lucas 8.12.: Talleres (Res) ≈×6,7 mit „meist Unter 5,5 @ 1,05“, Batavia ×6,2 mit Geld @ 1,15, Burapha/Bojonegoro @ 1,17 — „sollte schon in einem normalen Quotenbereich sein“. Talleres: von €11k zählten nur €2k, gemessen an einer geschätzten Norm von €301."},
   {id:"R48", t:"Unter: kein Public", seit:"5.12.", w:"Kein Unter-Tipp mehr im Public-Kanal, aus keiner Quelle und weder vor Anpfiff noch live. Money-Channel, Seite und Messung bleiben.", b:"Seit Oktober: Public Unter 8 Tipps, 3–5, −31 %; Betfair-Zufluss vor Anpfiff Unter 50 Tipps −13 %, Dauerzufluss vor Anpfiff 14 Tipps −25 %. Großes Geld auf Unter ist oft Absicherung oder Lay, keine Meinung zum Spiel. Lucas: „das ist wertlos im Public“.", mess:[{n:"Betfair-Zufluss Unter ab R48", a:["zufluss","serie"], ab:"2026-12-05T07:10"}]},
   {id:"R46", t:"Polymarket-Wal: kein Public", seit:"30.11.", w:"Ein Wal-Einstieg auf Polymarket geht in keinem Fall mehr in den Public-Kanal (vorher ab $10.000, R36). Wal- und Profi-Pushes im Money-Channel und die Messung bleiben.", b:"Wal-Pushes über alles 442 Tipps, 51 % getroffen, −0,1 %; die im Public erlaubten (ab $10k, vor Anpfiff) 69 Tipps −6 %, in den letzten 15 Tagen −23 %. Lucas: „nehmen wir raus, sind sowieso wertlos“.", mess:[{n:"Wal-Pushes ab R46", a:["wal"], ab:"2026-11-30T10:45"}]},
   {id:"R45", t:"Betfair vor Anpfiff auf Über: kein Public", seit:"30.11.", w:"Betfair-Dauerzufluss und Zufluss vor Anpfiff auf Über gehen nicht mehr in den Public-Kanal. Live-Über bleibt erlaubt. Money-Channel und Messung bleiben.", b:"„Klopft an · wackelt“ zeigte Zufluss vor Anpfiff auf Über mit −28 % (27 Tipps, 30 Tage). Über alles: Zufluss vor Anpfiff Über 69 Tipps, 52 % getroffen bei 57 % erwartet, −11 %; Dauerzufluss vor Anpfiff Über 48 Tipps, 56 % bei 61 %, −10 %. Im Public waren es nur 4 Tipps. Lucas: „nimm's raus“.", mess:[{n:"Zufluss vor Anpfiff Über ab R45", a:["zufluss"], ab:"2026-11-30T10:35", live:false, ax:"^(over|über)"}, {n:"Dauerzufluss vor Anpfiff Über ab R45", a:["serie"], ab:"2026-11-30T10:35", live:false, ax:"^(over|über)"}]},
@@ -7382,7 +7384,7 @@ function render(blitz=false){
   // die übrigen acht erst, wenn man hinwechselt (vorher wurden bei jedem neuen Stand alle neun gebaut, ~20 000 Elemente).
   GEBAUT.clear();
   seiteBauen(aktiv);
-  try{ navAufbauen({betfair:D.radar.spiele.filter(s=>s.xnorm>=1.5).length, pinnacle:((D.pinnDrops||{}).live||[]).length+((D.pinnDrops||{}).vor||[]).filter(s=>s.frisch).length,
+  try{ navAufbauen({betfair:D.radar.spiele.filter(s=>s.xnorm>=1.5&&!s.normGeschaetzt).length, pinnacle:((D.pinnDrops||{}).live||[]).length+((D.pinnDrops||{}).vor||[]).filter(s=>s.frisch).length,
     poly:D.poly.maerkte.filter(belegt).length, stake:(D.stake.gruppen||D.stake.heute).length, hz:D.hz.heute.length, feed:lf(D.liveZufluss||[]).length||null}); }
   catch(e){ console.error(e); navAufbauen({}); }
   gehe(aktiv, true);

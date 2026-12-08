@@ -1902,6 +1902,9 @@ def _norm_pruefung(norm_state):
     return {"phasen": je, "ligen": {l: ligen[l] for l in gross}}
 
 
+NORM_Q_MIN = 1.30        # LN1: Geld unter dieser Quote zählt nicht für die Liga-Norm
+
+
 def betfair_radar(prices, bf_hist, norm, norm_state=None):
     """Jedes Spiel im Betfair-Abruf (auch Slowakei 2, Finnland, China …), gemessen an seiner Liga.
 
@@ -1954,13 +1957,17 @@ def betfair_radar(prices, bf_hist, norm, norm_state=None):
             continue
         # Lucas 22.10. (Persik Kediri ×3,9 — die €30k lagen fast alle auf „Über 0,5" @ 1,05): Geld zu Quoten unter
         # 1,15 ist Absicherung/Einsammeln, kein Interesse am Spiel → zählt nicht gegen die Liga-Norm.
+        # REGEL LN1 (Lucas 08.12. 09:05, „sollte schon in einem normalen Quotenbereich sein … nicht von komischen 1,05er
+        # Odds"): Grenze 1,30 statt 1,15 — Batavia (1,15), Burapha und Bojonegoro (1,17) standen nur durch solches Geld
+        # oben. „Meistes Geld auf" zeigt nur noch Geld ab 1,30 (vorher „Unter 5,5 @ 1,05", obwohl das gar nicht zählte).
         tot, top_r = 0.0, None
         for mn, mk in (m.get("markets") or {}).items():
             for r in (mk or {}).get("runners") or []:
                 if not isinstance(r, dict) or not (r.get("vol") or 0) > 0:
                     continue
-                if isinstance(r.get("odd"), (int, float)) and r["odd"] < 1.15:
+                if isinstance(r.get("odd"), (int, float)) and r["odd"] < NORM_Q_MIN:
                     tot += r["vol"]
+                    continue
                 if not top_r or r["vol"] > top_r[1]["vol"]:
                     top_r = (mn, r)
         geld_auf = {"markt": top_r[0], "auswahl": top_r[1].get("name"), "quote": top_r[1].get("odd"),

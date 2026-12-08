@@ -11,6 +11,9 @@ Vorab festgelegt (25.10., 17:30 Wien):
   • Zur Betfair-Quote in dem Moment, abgerechnet wie die Pushes (2 % Kommission), vor Anpfiff mit Schlussquote.
   • Ziel je 100 abgerechnet. Getrennt: ×2–3 / ×3–5 / ab ×5, vor Anpfiff / live, Ligagröße, Überhang ab 10 Punkten.
 Kein Push — nur Buch und Auswertung.
+
+LN1 (08.12.2026 09:05 Wien, Lucas): ×Norm zählt nur noch Geld zu Quoten ab 1,30 (vorher 1,15), „meist …" (geldAuf) nur
+noch Auswahlen ab 1,30. Einträge ab dann tragen "ln1": True — vorher/nachher getrennt auswertbar.
 """
 from __future__ import annotations
 
@@ -54,7 +57,7 @@ def eintragen(d, buch, jetzt):
                  "anpfiff": s.get("anpfiff"), "live": bool(lv), "min": (lv or {}).get("min"), "top5": bool(s.get("top5")),
                  "xnorm": x, "normGeschaetzt": bool(s.get("normGeschaetzt")), "phase": s.get("phase"),
                  "normEur": s.get("normEur"), "ligaEur": s.get("ligaEur"), "eur": s.get("eur"),
-                 "ts": jetzt.isoformat(), "status": "offen", "regel": 1}
+                 "ts": jetzt.isoformat(), "status": "offen", "regel": 1, "ln1": True}
         r = _richtung(pm.get(i) or {})
         if ("norm", i) not in schon and r and r[1] >= 1.20:
             buch.append({**basis, "art": "norm", "markt": "Match Odds", "auswahl": r[0], "quote": r[1],

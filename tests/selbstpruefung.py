@@ -554,6 +554,24 @@ def _():
     assert "Linie darunter" not in text, "ohne darunter-Daten keine Zeile"
 
 
+@pruefe("LN1: Liga-Norm zählt nur Geld ab Quote 1,30, „meist …“ ebenso, geschätzte Norm nicht in der Liste (Lucas 08.12.)")
+def _():
+    import build
+    from datetime import timedelta
+    run = lambda n, o, v: {"name": n, "odd": o, "vol": v}
+    m = {"matchId": "1", "league": "L", "kickoff": (build.JETZT + timedelta(hours=1)).isoformat(), "totalVol": 9500,
+         "home": "A", "away": "B", "liveInfo": {},
+         "markets": {"Over/Under 5.5 Goals": {"runners": [run("Under 5.5 Goals", 1.05, 5000)]},
+                     "Over/Under 4.5 Goals": {"runners": [run("Under 4.5 Goals", 1.17, 3000)]},
+                     "Match Odds": {"runners": [run("A", 2.0, 1000), run("B", 3.5, 500)]}}}
+    r = build.betfair_radar({"matches": [m]}, {}, {"byLeagueStage": {"L|p1": {"med": 1000, "n": 10}}})
+    s = r["spiele"][0]
+    gleich((s["totEur"], s["xnorm"]), (8000, 1.5))                  # 1,05 und 1,17 zählen nicht, €1.500 / €1.000
+    gleich((s["geldAuf"]["auswahl"], s["geldAuf"]["quote"]), ("A", 2.0))
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "s.xnorm>=1.5&&!s.normGeschaetzt&&!s.entschieden" in html and 'id:"LN1"' in html
+
+
 @pruefe("A6: zum A5-Push die Über-Linie darunter zeigen und still als kiUeberU buchen (Lucas 07.12. 22:26)")
 def _():
     import push
