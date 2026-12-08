@@ -572,6 +572,25 @@ def _():
     assert "s.xnorm>=1.5&&!s.normGeschaetzt&&!s.entschieden" in html and 'id:"LN1"' in html
 
 
+@pruefe("R50: Odds API gekündigt — kein Odds-API-Schritt, keine Cards, Pinnacle aus API-Football für alle Ligen (Lucas 08.12.)")
+def _():
+    import apif_pinn as A
+    import public
+    wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    assert "ODDS_API_KEY" not in wf and "pinnacle_konsens.py" not in wf and "cards.py" not in wf, "Odds API/Cards noch im Bau"
+    assert "apif_pinn.py" in wf and "betfair_prices.json" in wf.split("apif_pinn.py")[0].rsplit("- name:", 1)[1]
+    gleich(public.REGEL, "R50")
+    saison = lambda: [{"current": True, "year": 2026, "coverage": {"odds": True}}]
+    antwort = {"response": [{"league": {"id": 39, "type": "League", "name": "Premier League"}, "country": {"name": "England"}, "seasons": saison()},
+                            {"league": {"id": 48, "type": "Cup", "name": "League Cup"}, "country": {"name": "England"}, "seasons": saison()},
+                            {"league": {"id": 1, "type": "League", "name": "X"}, "country": {"name": "England"}, "seasons": saison()}]}
+    gleich([t[0] for t in A.ligen_waehlen(antwort, wunsch=[39, 48])], [39, 48])     # Pokal gewünscht → dabei, Id 1 nicht
+    gleich([t[0] for t in A.ligen_waehlen(antwort, wunsch=[999])], [1, 39])          # keine gefunden → Standardregel
+    assert len(sum(A.FESTE_LIGEN.values(), [])) == 43 and A.TAKT.total_seconds() == 7200
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert '["cards","Cards"' not in html and 'id:"R50"' in html
+
+
 @pruefe("A6: zum A5-Push die Über-Linie darunter zeigen und still als kiUeberU buchen (Lucas 07.12. 22:26)")
 def _():
     import push

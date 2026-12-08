@@ -4337,8 +4337,9 @@ def main() -> int:
     minuten_pruefen(prices, bf_hist)
     bf_norm = eigen("betfair_league_norm.json", default={})            # liga_norm.py
     bf_norm_state = eigen("betfair_league_norm_state.json", default={})
-    consensus = laden_bf("betfair_consensus.json", ".pin")
-    history = laden_bf("betfair_consensus_history.json", ".pin")
+    # R50 08.12. (Lucas: Odds API gekündigt): pinnacle_konsens läuft nicht mehr — den letzten Stand im Cache NICHT weiter
+    # lesen, sonst stünden eingefrorene Pinnacle-Quoten in Betfair-Karten, „sharp" und R27/R28.
+    consensus, history = {}, {}
     # 20.10.: Polymarket aus dem EIGENEN Mac-Lauf (poly_markt.py → .pm/), Wal-Pushes aus dem eigenen Push-Buch
     track = eigen("poly_wallet_track.json", ".pm", default={}, max_min=60)
     pm = (eigen("poly_maerkte.json", ".pm", default={}, max_min=60) or {}).get("maerkte") or {}
@@ -4359,7 +4360,8 @@ def main() -> int:
         "quellen": {
             "betfair": stand(prices, "_meta.generatedAt"),
             "zufluss": stand(prices, "_meta.generatedAt"),   # 20.10.: Zufluss rechnet der Geldradar selbst aus dem eigenen Abruf
-            "pinnacle": stand(consensus, "generatedAt"),
+            # 08.12.: Pinnacle kommt nur noch aus API-Football (apif_pinn.py, alle 2 h) — Stand = letzter Abruf dort
+            "pinnacle": stand(laden_bf("apif_pinn_stand.json", ".pin"), "ts") or stand(consensus, "generatedAt"),
             "polymarket": stand(track, "updatedAt"),
             # Stand = letzter Abruf (asof), nicht letzte Meldung — sonst wirkt Stake in ruhigen Phasen „alt"
             "stake": (laden_bf("stake_highroller.json", ".st") or {}).get("asof")

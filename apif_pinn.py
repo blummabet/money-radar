@@ -16,6 +16,10 @@ Ablauf (läuft im Ordner .pin, höchstens alle 3 h):
   4. Weiter wie die Odds API: pinnacle_scan.fortschreiben → pinnacle_alle.json (Schlüssel „apif_<land>_<Liga-Id>").
      Damit landen sie ohne Sonderweg in der Pinnacle-Seite und im Früh-Drop.
 Kosten: ~2–3 Abrufe je Liga und Lauf, 8 Läufe am Tag (≈ 300–500 Abrufe; Kontingent 75.000).
+
+08.12.2026 (Lucas: Odds API gekündigt, endet 22.12.): einzige Pinnacle-Quelle. Dazu kommen die 43 Ligen, die bisher die
+Odds API lieferte (FESTE_LIGEN, API-Football-Ids, auch Pokale), Takt 2 h statt 3 h, Ligen parallel (4 gleichzeitig).
+≈ 75 Ligen × 3–4 Abrufe × 12 Läufe ≈ 3.500 Abrufe am Tag.
 """
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ import json
 import os
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -30,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 URL = "https://v3.football.api-sports.io"
 STAND = Path("apif_pinn_stand.json")         # im Ordner .pin
-TAKT = timedelta(hours=3)
+TAKT = timedelta(hours=2)
 LIGEN_TAKT = timedelta(days=7)
 HORIZONT = timedelta(days=7)
 JE_LAND = 3
@@ -38,6 +43,14 @@ PINNACLE = 4
 # Länder ohne Odds-API-Abdeckung, in denen Betfair/Polymarket Geld zeigen (API-Football-Schreibweise)
 LAENDER = ["Bolivia", "Peru", "Colombia", "Ecuador", "Paraguay", "Uruguay", "Venezuela",
            "Costa-Rica", "Honduras", "Guatemala", "El-Salvador"]
+# 08.12.: was bisher die Odds API lieferte — je Land die gewünschten API-Football-Liga-Ids (auch Pokale)
+FESTE_LIGEN = {"England": [39, 40, 41, 42, 48], "Spain": [140, 141], "Italy": [135, 136, 137], "Germany": [78, 79, 80, 82],
+               "France": [61, 62], "Netherlands": [88], "Portugal": [94], "Belgium": [144], "Austria": [218],
+               "Switzerland": [207], "Denmark": [119], "Norway": [103], "Sweden": [113, 114], "Finland": [244],
+               "Poland": [106], "Greece": [197], "Turkey": [203], "Scotland": [179], "Ireland": [357], "Brazil": [71, 72],
+               "Argentina": [128], "Chile": [265], "Mexico": [262], "USA": [253], "Japan": [98], "South-Korea": [292],
+               "China": [169], "Saudi-Arabia": [307], "World": [13, 11]}
+PARALLEL = 4
 
 
 def _zeit(s):
@@ -69,8 +82,20 @@ def _devig(qs):
     return [x / s for x in inv]
 
 
-def ligen_waehlen(antwort, je_land=JE_LAND):
-    """/leagues-Antwort → [(id, saison, name)] — Typ League, aktuelle Saison mit Quoten, niedrigste Ids zuerst. REIN."""
+def ligen_waehlen(antwort, je_land=JE_LAND, wunsch=None):
+    """/leagues-Antwort → [(id, saison, name)] — Typ League, aktuelle Saison mit Quoten, niedrigste Ids zuerst.
+    wunsch (Liste von Ids): genau diese, egal ob Liga oder Pokal; findet sich keine davon, wie ohne wunsch. REIN."""
+    if wunsch:
+        out = []
+        for x in (antwort or {}).get("response") or []:
+            lg = x.get("league") or {}
+            if lg.get("id") not in wunsch:
+                continue
+            akt = next((s for s in x.get("seasons") or [] if s.get("current")), None)
+            if akt and (akt.get("coverage") or {}).get("odds"):
+                out.append((lg.get("id"), akt.get("year"), f"{(x.get('country') or {}).get('name')}: {lg.get('name')}"))
+        if out:
+            return sorted(out, key=lambda t: wunsch.index(t[0]))
     out = []
     for x in (antwort or {}).get("response") or []:
         lg = x.get("league") or {}
@@ -136,37 +161,43 @@ def lauf(jetzt=None):
     except Exception:  # noqa: BLE001
         st = {}
     if jetzt - (_zeit(st.get("ts")) or jetzt - TAKT * 2) < TAKT:
-        print("apif_pinn: noch nicht dran (alle 3 h)")
+        print("apif_pinn: noch nicht dran (alle 2 h)")
         return
     abrufe = 0
     ligen = st.get("ligen") or {}
-    for land in LAENDER:
+    for land in [*LAENDER, *FESTE_LIGEN]:
         l_ = ligen.get(land) or {}
-        if jetzt - (_zeit(l_.get("ts")) or jetzt - LIGEN_TAKT * 2) >= LIGEN_TAKT:
+        wunsch = FESTE_LIGEN.get(land)
+        if jetzt - (_zeit(l_.get("ts")) or jetzt - LIGEN_TAKT * 2) >= LIGEN_TAKT or l_.get("wunsch") != wunsch:
             r = get(f"/leagues?country={land}&current=true")
             abrufe += 1
             if r is not None:
-                ligen[land] = {"ts": jetzt.isoformat(), "ligen": ligen_waehlen(r)}
+                ligen[land] = {"ts": jetzt.isoformat(), "ligen": ligen_waehlen(r, wunsch=wunsch), "wunsch": wunsch}
+
+    def eine_liga(arg):
+        land, lid, saison = arg
+        n, quoten, seite, seiten = 0, {}, 1, 1
+        while seite <= min(seiten, 5):
+            r = get(f"/odds?league={lid}&season={saison}&bookmaker={PINNACLE}&page={seite}")
+            n += 1
+            if not r:
+                break
+            quoten.update(quoten_lesen(r.get("response")))
+            seiten = int(((r.get("paging") or {}).get("total")) or 1)
+            seite += 1
+        ids, fixtures = list(quoten), []
+        for i in range(0, len(ids), 20):
+            r = get("/fixtures?ids=" + "-".join(str(x) for x in ids[i:i + 20]))
+            n += 1
+            fixtures += (r or {}).get("response") or []
+        return n, events_bauen(quoten, fixtures, jetzt)
+
+    auftraege = [(land, lid, saison, name) for land, l_ in ligen.items() for lid, saison, name in l_.get("ligen") or []]
     events_by_key, sports, diag = {}, [], {}
-    for land, l_ in ligen.items():
-        for lid, saison, name in l_.get("ligen") or []:
-            quoten, seite, seiten = {}, 1, 1
-            while seite <= min(seiten, 5):
-                r = get(f"/odds?league={lid}&season={saison}&bookmaker={PINNACLE}&page={seite}")
-                abrufe += 1
-                if not r:
-                    break
-                quoten.update(quoten_lesen(r.get("response")))
-                seiten = int(((r.get("paging") or {}).get("total")) or 1)
-                seite += 1
-            ids = list(quoten)
-            fixtures = []
-            for i in range(0, len(ids), 20):
-                r = get("/fixtures?ids=" + "-".join(str(x) for x in ids[i:i + 20]))
-                abrufe += 1
-                fixtures += (r or {}).get("response") or []
+    with ThreadPoolExecutor(PARALLEL) as ex:
+        for (land, lid, _s, name), (n, evs) in zip(auftraege, ex.map(eine_liga, [a[:3] for a in auftraege])):
+            abrufe += n
             key = f"apif_{land.lower()}_{lid}"
-            evs = events_bauen(quoten, fixtures, jetzt)
             diag[name] = len(evs)
             if evs:
                 events_by_key[key] = evs

@@ -2538,7 +2538,7 @@ ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pin
 # Lucas 17.10.: „Sind da Wächter notwendig?" — ja: Mac aus, Schlüssel abgelaufen, Betwatch down.
 # Stake fehlt bewusst: dessen Zeitstempel ist die letzte Meldung, nicht der letzte Abruf (nachts ruhig).
 # 25.10.: HZ-Finder und Polymarket laufen längst im eigenen 5-Min-Takt (nicht mehr altes Projekt) — Namen und Grenzen angepasst
-WAECHTER = {"betfair": ("Betfair (Betwatch)", 30), "pinnacle": ("Pinnacle", 30), "hz": ("HZ-Finder", 30),
+WAECHTER = {"betfair": ("Betfair (Betwatch)", 30), "pinnacle": ("Pinnacle (API-Football)", 180), "hz": ("HZ-Finder", 30),
             "polymarket": ("Polymarket-Wale (Mac)", 40), "stakeAbruf": ("Stake-Abruf (Mac)", 30), "polyFluss": ("Polymarket-Fluss (Mac)", 40)}
 
 
