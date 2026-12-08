@@ -183,13 +183,13 @@ jobs:
           timeout 60 python3 hz_finder.py || echo "⚠️ HZ-Finder fehlgeschlagen"
       # 28.11. (Lucas: Bolivien-Drop nicht gesehen): Pinnacle aus API-Football. 08.12. (Lucas: Odds API gekündigt, endet
       # 22.12.): der Odds-API-Schritt (pinnacle_konsens) ist raus — API-Football liefert Pinnacle jetzt für alle Ligen.
-      - name: Pinnacle aus API-Football (alle Ligen, alle 2 h)
+      - name: Pinnacle aus API-Football (alle Ligen, je Bau 10 der Reihe nach)
         env:
           APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}
         run: |
           mkdir -p .pin && cd .pin
           cp ../.bf/betfair_prices.json . 2>/dev/null || true
-          timeout 240 python3 ../apif_pinn.py || echo "Pinnacle aus API-Football fehlgeschlagen"
+          timeout 120 python3 ../apif_pinn.py || echo "Pinnacle aus API-Football fehlgeschlagen"
       - name: Daten verdichten
         run: python3 build.py
       # 10.11. (Lucas): Report-Tageswerte (Stake, Betfair, Polymarket) — getrennt von Picks und Pushes, nur gelesen

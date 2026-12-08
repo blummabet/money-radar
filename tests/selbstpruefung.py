@@ -585,8 +585,30 @@ def _():
                             {"league": {"id": 48, "type": "Cup", "name": "League Cup"}, "country": {"name": "England"}, "seasons": saison()},
                             {"league": {"id": 1, "type": "League", "name": "X"}, "country": {"name": "England"}, "seasons": saison()}]}
     gleich([t[0] for t in A.ligen_waehlen(antwort, wunsch=[39, 48])], [39, 48])     # Pokal gewünscht → dabei, Id 1 nicht
-    gleich([t[0] for t in A.ligen_waehlen(antwort, wunsch=[999])], [1, 39])          # keine gefunden → Standardregel
-    assert len(sum(A.FESTE_LIGEN.values(), [])) == 43 and A.TAKT.total_seconds() == 7200
+    gleich(A.ligen_waehlen(antwort, wunsch=[999]), [])                               # nicht gefunden → keine (kein Rückfall)
+    assert len(sum(A.FESTE_LIGEN.values(), [])) == 43
+    # je Lauf die am längsten nicht abgerufenen Ligen, nie abgerufene zuerst
+    ligen = {"England": {"ligen": [(39, 2026, "PL"), (40, 2026, "Ch")]}, "Spain": {"ligen": [(140, 2026, "LL")]}}
+    st = {"ligaTs": {"39": "2026-12-08T10:00:00+00:00", "140": "2026-12-08T09:00:00+00:00"}}
+    gleich([a[1] for a in A.faellig(st, ligen, None, 2)], [40, 140])
+    # Minutenlimit: jeder Abruf wartet einmal und versucht es noch einmal, dann weiter — kein Absturz, Stand geschrieben
+    import os, tempfile
+    alt_get, alt_stand, alt_key = A.get, A.STAND, os.environ.get("APISPORTS_KEY")
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            os.environ["APISPORTS_KEY"] = "x"
+            A.STAND = Path(tmp) / "st.json"
+            aufrufe = []
+            A.get = lambda pfad: aufrufe.append(pfad) or {"errors": {"rateLimit": "Too many requests"}, "response": []}
+            A.lauf(schlafen=lambda s: None)
+            st = json.loads(A.STAND.read_text())
+            gleich(st["abrufe"], len(aufrufe)); gleich(len(aufrufe), 2 * A.LAENDER_JE_LAUF)
+        finally:
+            A.get, A.STAND = alt_get, alt_stand
+            if alt_key is None:
+                os.environ.pop("APISPORTS_KEY", None)
+            else:
+                os.environ["APISPORTS_KEY"] = alt_key
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
     assert '["cards","Cards"' not in html and 'id:"R50"' in html
 
