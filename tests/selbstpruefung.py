@@ -618,6 +618,35 @@ def _():
     assert wf.index("live_stats.py") < wf.index("apif_pinn.py") and wf.index("name: Pushes") < wf.index("apif_pinn.py")
 
 
+@pruefe("Stake-Push live: Stand BEI der Wette aus dem Betfair-Torverlauf, Warnung wenn seitdem ein Tor fiel (Lucas 09.12. Garhwal)")
+def _():
+    import push
+    from datetime import timedelta
+    alt = push.JETZT
+    try:
+        push.JETZT = alt.replace(hour=7, minute=14, second=0, microsecond=0)
+        t0 = push.JETZT - timedelta(minutes=11)
+        iso = lambda t: t.isoformat()
+        d = {"stake": {"heute": [{"art": "Kleine Liga", "spiel": "Garhwal Diamond FC - Hindustan FC", "liga": "Delhi Senior Division",
+                                  "auswahl": "Over 2.5", "markt": "Asian Total", "usd": 3921.57, "wetten": 1, "quote": 1.6, "phase": "live",
+                                  "minute": 30, "faktor": 2.84, "anpfiff": iso(t0 - timedelta(minutes=33)), "kat": "Fußball", "zeit": iso(t0)}]},
+             "radar": {"spiele": [{"id": "1", "heim": "Garhwal FC", "gast": "Hindustan FC", "live": {"min": 42, "stand": [1, 1]},
+                                   "saeulen": {"tore": [{"i": 32, "stand": [0, 1], "vor": [0, 0], "t": iso(t0 - timedelta(minutes=20)),
+                                                         "tVor": iso(t0 - timedelta(minutes=25))},
+                                                        {"i": 35, "stand": [1, 1], "vor": [0, 1], "t": iso(t0 + timedelta(minutes=10)),
+                                                         "tVor": iso(t0 + timedelta(minutes=5))}]}}]}}
+        texte = [x[1] for x in push.stake(d) if x[1]]
+        assert texte, "kein Stake-Push"
+        t = texte[0]
+        assert "Stand bei der Wette 0:1" in t and "⏱ jetzt 42' · Stand 1:1" in t and "seit der Wette ist ein Tor gefallen" in t, t
+        # Tor zwischen zwei Betfair-Ständen um die Wette herum → als unsicher markiert, keine Warnung
+        d["radar"]["spiele"][0]["saeulen"]["tore"][1]["tVor"] = iso(t0 - timedelta(minutes=1))
+        t = [x[1] for x in push.stake(d) if x[1]][0]
+        assert "Stand bei der Wette 0:1 (Tor um diese Zeit)" in t and "seit der Wette" not in t, t
+    finally:
+        push.JETZT = alt
+
+
 @pruefe("R51: Betfair vor Anpfiff Top-5/Europacup nur ab ×2 Liga-Norm und Seite ≥ 85 % (Lucas 08.12. Barcelona – Man City)")
 def _():
     import public

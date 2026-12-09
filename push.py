@@ -1196,6 +1196,30 @@ def stake(d):
                 return bool(sp.get("klarVorn") or sp.get("entschieden"))
         return False
 
+    def stand_bei(spiel, t0):
+        """09.12. (Lucas, Garhwal – Hindustan, Über 2,5 @ 1,60 bei „Stand 1:1" — die Wette kam bei 0:1): Stand zum
+        Zeitpunkt der Wette aus dem Betfair-Torverlauf. → (stand, unsicher) oder None. unsicher = ein Tor fiel zwischen
+        zwei Betfair-Ständen, die die Wette einrahmen."""
+        teile = [x.strip().lower() for x in str(spiel or "").split(" - ")]
+        if len(teile) != 2 or not t0:
+            return None
+        for sp in radar:
+            h, g = str(sp.get("heim") or "").lower(), str(sp.get("gast") or "").lower()
+            if not (h[:5] and g[:5] and h[:5] in teile[0] and g[:5] in teile[1]):
+                continue
+            tore = [x for x in (sp.get("saeulen") or {}).get("tore") or [] if x.get("t")]
+            if not tore:
+                lv = sp.get("live") or {}
+                return (lv["stand"], False) if lv.get("stand") == [0, 0] else None
+            stand, unsicher = tore[0].get("vor"), False
+            for x in tore:
+                if ts(x["t"]) <= t0:
+                    stand, unsicher = x["stand"], False
+                elif x.get("tVor") and ts(x["tVor"]) < t0:
+                    unsicher = True
+            return (stand, unsicher) if isinstance(stand, list) and len(stand) == 2 else None
+        return None
+
     def jetzt_live(spiel):
         """Lucas 03.11. (Ryukyu – Gifu: Push sagte 16', im Spiel stand es schon 30' und 1:2): die Stake-Daten kommen
         über den Mac-Runner bis ~15 Min verspätet an. Darum steht der aktuelle Stand vom Betfair-Radar dabei."""
@@ -1324,10 +1348,15 @@ def stake(d):
             if g.get("phase") == "live":
                 alt_min = (JETZT - t0).total_seconds() / 60
                 jl = jetzt_live(g.get("spiel"))
+                sb = stand_bei(g.get("spiel"), t0)
+                if sb:
+                    phase += f" · Stand bei der Wette {sb[0][0]}:{sb[0][1]}" + (" (Tor um diese Zeit)" if sb[1] else "")
                 if alt_min >= 4:
                     phase += f" (Geld um {t0.astimezone(ZoneInfo('Europe/Vienna')):%H:%M}, vor {alt_min:.0f} Min)"
                 if jl:
                     phase += f"\n⏱ jetzt {jl[0]}' · Stand {jl[1][0]}:{jl[1][1]}"
+                    if sb and not sb[1] and list(jl[1]) != list(sb[0]):
+                        phase += "\n⚠️ seit der Wette ist ein Tor gefallen — die Quote gilt so nicht mehr"
             text = (f"🟢 <b>Stake · {e(' + '.join(arten))}</b>\n"
                     f"<b>{e(g.get('spiel'))}</b>\n{e(g.get('liga'))} · {phase}\n\n"
                     f"💵 <b>{geld(g.get('usd'), '$')}</b> in {g.get('wetten')} Wetten" + (f" auf <b>{e(auswahl)}</b>" if auswahl else "")

@@ -2035,12 +2035,17 @@ def betfair_radar(prices, bf_hist, norm, norm_state=None):
             st = [stand_bis(g) for g in grenzen]
             werte = [round(max(0, st[k + 1] - st[k])) if st[k] is not None and st[k + 1] is not None else None for k in range(36)]
             erster = next((i for i, w in enumerate(werte) if w is not None), None)
-            tore, alt = [], None
+            tore, alt, t_alt = [], None, None
             for t, v, sc in pts:
                 if isinstance(sc, list) and len(sc) == 2:
                     if alt is not None and sc != alt and t >= start:
-                        tore.append({"i": min(35, int((t - start).total_seconds() // 600)), "stand": sc})
-                    alt = sc
+                        # 09.12. (Lucas, Garhwal – Hindustan: „wo kommt diese Über-2,5-Quote her?"): Uhrzeit des ersten
+                        # Stands nach dem Tor (t) und des letzten davor (tVor) — der Stake-Push zeigt damit den Stand BEI
+                        # der Wette, nicht nur den jetzigen
+                        tore.append({"i": min(35, int((t - start).total_seconds() // 600)), "stand": sc,
+                                     "t": t.isoformat(timespec="seconds"),
+                                     "tVor": t_alt.isoformat(timespec="seconds") if t_alt else None, "vor": alt})
+                    alt, t_alt = sc, t
             ko_t = ts(m.get("kickoff"))
             # Lucas 23.10.: je Säule auch, wie viel davon auf die einzelnen Auswahlen ging (die 5 mit dem meisten neuen
             # Geld in 6 h) — die Seite färbt die Auswahl der Meldung kräftig ein, der Rest des Spiels bleibt grau
