@@ -363,6 +363,8 @@ jobs:
           git fetch -q --depth=1 origin daten 2>/dev/null && git show origin/daten:wochencheck.json > site/wochencheck.json 2>/dev/null || rm -f site/wochencheck.json
       - name: Ausweich-Stand in den Zweig live (falls GitHub Pages hängt, 06.11.)
         continue-on-error: true
+        # 09.12.: hing 12 Min im git push (Lucas 19:26 „Seite aktualisiert nicht") und hielt die ganze Kette an
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
