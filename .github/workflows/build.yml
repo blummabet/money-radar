@@ -155,12 +155,22 @@ jobs:
       # verloren, fängt das Gedächtnis leer an und lernt in wenigen Tagen neu — besser als alte, anders gerechnete Stände.
       # 20.10.2026 (Lucas: „muss autonom im neuen Projekt laufen"): Stake und Polymarket laufen in DIESEM Repo auf dem
       # Mac-Runner (stake.yml, poly-fluss.yml) — das alte Projekt wird nicht mehr angestoßen und nicht mehr gelesen.
-      - name: Stake auf dem Mac anstoßen (jeder Lauf)
+      # 09.12. (Lucas: „wieso sind die Stake-Sachen so verspätet … angleichen wie bei Betfair"): Stake wurde HIER angestoßen —
+      # NACH dem Laden des Stake-Stands. Jeder Bau las also den Abruf vom Lauf davor (~5–6 Min alt), dazu bis 5 Min, bis eine
+      # Wette überhaupt abgerufen war: 6–11 Min bis zum Push. Jetzt stößt der Schritt „Nächsten Lauf anstoßen" Stake ~105 s vor
+      # dem nächsten Bau an; der Mac-Lauf braucht ~70 s, der nächste Bau lädt einen Abruf von ~1–2 Min.
+      - name: Stake auf dem Mac anstoßen (nur wenn der letzte Abruf fehlt oder alt ist)
         if: github.event_name != 'push' && !inputs.push_test
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -X POST "repos/${{ github.repository }}/actions/workflows/stake.yml/dispatches" -f ref=main && echo angestoßen || echo "nicht angestoßen"
+          zuletzt=$(gh api "repos/${{ github.repository }}/actions/workflows/stake.yml/runs?per_page=1" --jq '.workflow_runs[0].created_at' 2>/dev/null)
+          alter=$(( $(date +%s) - $(date -d "${zuletzt:-1970-01-01T00:00:00Z}" +%s 2>/dev/null || echo 0) ))
+          if [ $alter -gt 420 ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/stake.yml/dispatches" -f ref=main && echo "angestoßen (letzter vor ${alter}s)" || echo "nicht angestoßen"
+          else
+            echo "letzter Stake-Lauf vor ${alter}s — der Bau davor hat ihn rechtzeitig angestoßen"
+          fi
       - name: Polymarket auf dem Mac anstoßen (jeder Lauf, alle 5 Min)
         if: github.event_name != 'push' && !inputs.push_test
         env:
@@ -404,6 +414,11 @@ jobs:
           # 01.11. (Kette stand 08:06–09:24 UTC): GitHub meldete created_at eine Stunde ZU SPÄT (Zeitumstellung in den USA) →
           # Rest ~3.900 s, der Schritt schlief bis in den Job-Deckel, nichts wurde angestoßen. Rest nie über 300 s.
           [ $rest -gt 300 ] && { echo "created_at liegt in der Zukunft — Rest auf 0"; rest=0; }
+          # 09.12.: Stake ~105 s vor dem nächsten Bau abrufen (s. „Stake auf dem Mac anstoßen")
+          STAKE_VOR=105
+          [ $rest -gt $STAKE_VOR ] && sleep $(( rest - STAKE_VOR ))
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/stake.yml/dispatches" -f ref=main && echo "Stake angestoßen" || echo "Stake nicht angestoßen"
+          rest=$(( rest > STAKE_VOR ? STAKE_VOR : rest ))
           [ $rest -gt 0 ] && sleep $rest
           # 26.10. (Kette stand 14:23–17:28 UTC, 3 h ohne Pushes; Zeitplan und Wächter feuerten in der Zeit nicht):
           # IMMER anstoßen (die Gruppe „pages" hält höchstens einen wartenden Lauf, doppelt ist harmlos) und danach
