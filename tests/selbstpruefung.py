@@ -705,11 +705,21 @@ def _():
         gleich(sorted(x[0] for x in aus), ["ks|e1|a1", "ks|e2|a2|aus"])
         k = next(x for x in aus if x[0] == "ks|e1|a1")
         assert "Großwette im kleinen Spiel" in k[1] and "Over 1.5" in k[1] and "Stand 1:0" in k[1], k[1]
-        gleich((k[3]["art"], k[3]["markt"], k[3]["auswahl"], k[3]["id"], k[3]["regel"]), ("stakeKS", "First Half Goals 1.5", "Over 1.5 Goals", "7", "KS1"))
+        gleich((k[3]["art"], k[3]["markt"], k[3]["auswahl"], k[3]["id"]), ("stakeKS", "First Half Goals 1.5", "Over 1.5 Goals", "7"))
         g = next(x for x in aus if x[0].endswith("|aus"))
         gleich((g[1], g[3]["art"], g[3]["markt"], g[3]["auswahl"]), (None, "stakeKSaus", "Match Odds", "Chelsea"))
         # ohne Betfair-Spiel: nichts
         gleich(list(push.stake({**d, "radar": {"spiele": []}})), [])
+        # KS2 (Lucas 09.12. 13:37 Ratchaburi): live älter als 12 Min → nichts; Tor seit der Wette → weder Push noch Buchung
+        alt19 = {**ks[0], "zeit": iso(jetzt - timedelta(minutes=19))}
+        gleich([x[0] for x in push.stake({**d, "stakeKS": [alt19]})], [])
+        mit_tor = {**d, "stakeKS": [ks[0]]}
+        mit_tor["radar"] = {"spiele": [{**d["radar"]["spiele"][0], "saeulen": {"tore": [
+            {"stand": [1, 0], "vor": [0, 0], "t": iso(jetzt - timedelta(minutes=3)), "tVor": iso(jetzt - timedelta(minutes=5))}]}}]}
+        gleich([x[0] for x in push.stake(mit_tor)], [])
+        mit_tor["radar"]["spiele"][0]["saeulen"]["tore"][0].update(t=iso(jetzt - timedelta(minutes=20)), tVor=iso(jetzt - timedelta(minutes=22)))
+        gleich([x[0] for x in push.stake(mit_tor)], ["ks|e1|a1"])
+        assert "KS2" in k[1] and k[3]["regel"] == "KS2"
         # Abrechnung: First Half Goals 1.5 über den Halbzeitstand
         import bilanz
         gleich((bilanz.gewonnen("First Half Goals 1.5", "Over 1.5 Goals", "A", "B", [2, 1], [1, 1]),

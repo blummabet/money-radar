@@ -605,6 +605,9 @@ def top3_messung(buch):
 # Lucas 10.11. („muss void sein, darf nicht zählen"): Pushes, die zu einem Preis rausgingen, den es nie gab. Je Eintrag
 # Markt-/Spiel-Id + Zeitfenster (UTC) der Belege. Gilt für alle Arten (pserie, top3p, publicErg …), auch nachträglich.
 VOID_MANUELL = [
+    # 09.12. KS1 am ersten Lauf: Ratchaburi – Manila Digger, Stake-Wette 12:17 UTC (18., 0:0) auf HZ Über 0,5 erst um 12:36
+    # gepusht/gebucht, als es schon 1:0 stand — gewonnen, bevor gebucht (seit KS2: live ≤ 12 Min, kein Tor seit der Wette)
+    ("36417545", "2026-12-09T12:25:00+00:00", "2026-12-09T13:30:00+00:00", "Wette vor einem Tor, erst danach gebucht", {"stakeKS", "stakeKSaus"}),
     # Butterfly – Honvéd: Public-Push 19:05 „@ 1,62", Polymarket stand schon bei 99 % (Preis-Schnitt ohne Käufe ≥ 92 ¢)
     ("cs2-btf-hon1-2026-11-10", "2026-11-10T17:30:00+00:00", "2026-11-10T19:30:00+00:00", "Preis war veraltet (Spiel schon entschieden)"),
     # AI-Pick Chelsea (W) @ 1,25 in der 28. bei 0:1 — Betwatch-Quote stand noch auf dem Stand vor Anpfiff (Regel A2)

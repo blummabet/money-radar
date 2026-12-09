@@ -60,6 +60,10 @@ STAKE_BF_ANTEIL, STAKE_USD_EUR = 0.05, 0.92    # Regel S7 (22.11.): Spiel-Burst/
 # Regel KS1 (09.12.): große Stake-Einzelwette (Vorauswahl build.stake_ks1) in einem KLEINEN Spiel — klein heißt: auf Betfair
 # liegen auf genau diesem Spiel unter €30k, und der Einsatz ist mindestens halb so groß wie dieses ganze Betfair-Geld.
 KS1_SPIEL_MAX, KS1_ANTEIL = 30000, 0.5
+# Regel KS2 (Lucas 09.12. 13:37, Ratchaburi – Manila Digger: Push in der 35. bei 1:0 für eine Wette aus der 18. bei 0:0 auf
+# HZ Über 0,5 — „wie kann sowas kommen, wenn das Tor schon längst gefallen ist?"): live höchstens 12 Min alt, und ist seit der
+# Wette ein Tor gefallen (oder fiel eins um die Wettzeit), weder Push noch Buchung — der Tipp ist dann kein Tipp mehr.
+KS2_LIVE_ALTER_MIN = 12
 STAKE_TOP5_MIN_USD = 50000   # Regel ST5 (12.11.)
 STAKE_ES_TIER1 = re.compile(r"\b(blast|iem|intel extreme|pgl|esl pro league|esl one|major|starladder|perfect world|"
                             r"the international|riyadh|esports world cup|ewc|worlds|world championship|msi|vct|champions tour|masters)\b", re.I)  # Regel ST6
@@ -1461,11 +1465,17 @@ def stake(d):
         if not t0 or not bsp or not bf_eur:
             continue                    # ohne Betfair-Spiel keine Größe — kein Urteil
         bf_name = f"{bsp.get('heim')} - {bsp.get('gast')}"       # Stand/Minute über das Betfair-Spiel selbst
+        if w.get("phase") == "live":
+            if (JETZT - t0).total_seconds() > KS2_LIVE_ALTER_MIN * 60:
+                continue
+            sb0, jl0 = stand_bei(bf_name, t0), jetzt_live(bf_name)
+            if sb0 and (sb0[1] or (jl0 and list(jl0[1]) != list(sb0[0]))):
+                continue
         ant = round((w.get("usd") or 0) * STAKE_USD_EUR / bf_eur, 3)
         klein = bf_eur < KS1_SPIEL_MAX and ant >= KS1_ANTEIL
         beleg = _ks1_beleg(w, bsp, radar)
         if beleg:
-            beleg.update(art="stakeKS" if klein else "stakeKSaus", bfEur=round(bf_eur), bfAnteil=ant, regel="KS1",
+            beleg.update(art="stakeKS" if klein else "stakeKSaus", bfEur=round(bf_eur), bfAnteil=ant, regel="KS2",
                          stakeMarkt=w.get("markt"), stakeAuswahl=w.get("auswahl"), stakeQuote=w.get("quote"))
         key = f"ks|{w.get('eventId')}|{w.get('auswahlId') or w.get('auswahl')}"
         if not klein:
@@ -1495,7 +1505,7 @@ def stake(d):
                 f"🗂 {e(w.get('markt'))}\n"
                 f"🏦 Auf Betfair liegen auf dem ganzen Spiel nur {geld(bf_eur)} — die Wette allein ist "
                 + (f"{q2(mal)}-mal so viel" if mal >= 1 else f"{round(100 * mal)} % davon") + "\n"
-                f"<i>Neue Regel KS1 · wird gemessen, noch kein Beleg</i>")
+                f"<i>Neue Regel KS2 · wird gemessen, noch kein Beleg</i>")
         yield key, text, None, beleg
 
 
