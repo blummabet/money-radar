@@ -2299,6 +2299,31 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .lk-sig div span:last-child{min-width:0;line-height:1.4}
 .lk-sig div.warn{color:var(--bf);font-weight:700}.lk-sig div.an{font-weight:700}
 .lk-warum{font-size:12.5px;line-height:1.45;color:var(--text);background:var(--panel);border-radius:10px;padding:8px 10px}
+/* 09.12. 18:08 (Lucas „in der Höhe ist genug Platz … Druck und so auch"): Geldverlauf, Druck-Block, Quellen-Chips */
+.lk-g{display:flex;flex-direction:column;gap:4px}
+/* 09.12. 18:10 Lucas „Chip mit torreich und so, was wir da haben": Form (TP1), Liga-Norm, Quote gegen die Uhr */
+.lk-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:-2px}
+.lk-chips span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:color-mix(in srgb, var(--c, var(--text-3)) 14%, transparent);color:var(--c, var(--text-2));white-space:nowrap}
+.lk-chips span small{font-weight:600;opacity:.8;margin-left:3px}
+.lk-gs{position:relative;display:flex;align-items:flex-end;gap:2px;height:46px;padding-top:12px}
+.lk-gs i{position:relative;flex:1 1 0;min-width:2px;border-radius:2px 2px 1px 1px;background:color-mix(in srgb, var(--text-3) 35%, transparent)}
+.lk-gs i.gl{background:color-mix(in srgb, var(--bf) 55%, transparent)} .lk-gs i.gj{background:var(--bf)}
+.lk-gs .gko{position:absolute;top:2px;bottom:0;border-left:1px dashed var(--text-3);opacity:.8}
+.lk-gl{position:relative;height:13px} .lk-gl span{position:absolute;top:0;white-space:nowrap} .lk-gl .r{right:0}
+.lk-gs i b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-1px);font-size:9px;line-height:1}
+.lk-gl{font-size:10.5px;color:var(--text-3)}
+.lk-dr{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px;font-size:12px}
+.lk-dr-k{display:flex;align-items:baseline;gap:6px;color:var(--text-2)} .lk-dr-k b{margin-left:auto;font-size:20px;line-height:1;color:var(--hz);font-variant-numeric:tabular-nums}
+.lk-tau{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--panel)}
+.lk-tau i{display:block;height:100%} .lk-tau i.h{background:var(--text-3)} .lk-tau i.g{background:color-mix(in srgb, var(--text-3) 45%, transparent)}
+.lk-tau i.an{background:var(--hz)}
+.lk-tau-n{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-3)} .lk-tau-n span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lk-tau-n b{color:var(--hz)}
+.lk-dz{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;font-variant-numeric:tabular-nums}
+.lk-dz>span:first-child{text-align:left;font-weight:700} .lk-dz>span:nth-child(3){text-align:right;font-weight:700}
+.lk-dz .l{text-align:center;color:var(--text-3);font-size:11px} .lk-dz .m{color:var(--text-3);font-weight:500}
+.lk-qu{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.lk-qu span{display:inline-flex;align-items:baseline;gap:5px;font-size:12px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb, var(--c) 12%, transparent);color:var(--text-2)}
+.lk-qu span b{color:var(--c);font-size:10.5px;letter-spacing:.02em} .lk-qu span strong{color:var(--text);font-variant-numeric:tabular-nums}
 @media (max-width:700px){.lk{flex-basis:82%}}
 /* 24.11. Übersicht: Läuft gerade + Pinnacle (Klasse .lvk — .lv ist die Live-Minute im Druck-Radar) */
 .lv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -4491,6 +4516,44 @@ function lkDaten(D, t){
   const punkte = (serie ? 4 + (serie.n||serie.nMax||0) : serieAlt ? 1.5 : 0) + d15/1000 + (sp.xnorm||0)*2 + (dr&&dr.index>=40?dr.index/20:0) + (ki?4:0) + (hoch?5:0) + (fall?2:0) + (gegenLauf?3:0) + neuGes/4000;
   return {sp, mk, dr, ki, hoch, fall, serie, serieAlt, neu, neuGes, top, gegenLauf, d15, fenster, punkte, keys};
 }
+// Chips unter dem Spielstand: Torprofil aus den letzten 6 Heim-/Auswärtsspielen (TP1), Geld über der Liga-Norm, LU1
+function lkChips(D, t, x){
+  const P = (D.torprofil||{})[String(t.id)], c = [];
+  if(P){
+    const form = P.erwartung!=null ? `<small>Form Ø ${dez(P.erwartung)} Tore${P.markt!=null?` · Markt erwartet ${dez(P.markt)}`:""}</small>` : "";
+    if(P.hinweis) c.push(["var(--hz)", `🔥 torreich – ${P.tore===0?"noch torlos":"erst 1 Tor"}${form}`]);
+    else if(P.torreich) c.push(["var(--up)", `⚽ torreich${form}`]);
+    else if(P.torarm) c.push(["var(--pin)", `🧊 torarm${form}`]);
+  }
+  if(x.sp.xnorm>=2 && !x.sp.normGeschaetzt) c.push(["var(--bf)", `×${dez(x.sp.xnorm,1)} Liga-Norm`]);
+  if(x.hoch) c.push(["var(--down)", `📈 Quote gegen die Uhr`]);
+  if(x.serie) c.push(["var(--stake)", `🔁 Dauerzufluss läuft`]);
+  return c.length ? `<div class="lk-chips">${c.map(([f,txt])=>`<span style="--c:${f}">${txt}</span>`).join("")}</div>` : "";
+}
+// Betfair-Geld je Säule (meist 10 Min) ab kurz vor Anpfiff; ⚽ über der Säule, in der ein Tor fiel
+function lkGeld(sp){
+  const S = sp && sp.saeulen; if(!S || !Array.isArray(S.w) || S.ko==null) return "";
+  const von = Math.max(0, S.ko-3), w = S.w.slice(von); if(w.filter(v=>v>0).length < 2) return "";
+  const max = Math.max(...w, 1), n = w.length, tor = new Set((S.tore||[]).map(z=>z.i));
+  const cols = w.map((v,k)=>{ const i = von+k, h = v>0 ? Math.max(4, Math.round(v/max*100)) : 0;
+    const c = i<S.ko ? "" : k>=n-1 ? "gj" : "gl";
+    return `<i class="${c}" style="height:${h}%" title="${eur(v)}">${tor.has(i)?"<b>⚽</b>":""}</i>`; }).join("");
+  const ko = (100*(S.ko-von)/n).toFixed(1);
+  return `<div class="lk-g"><div class="lk-gs">${cols}<span class="gko" style="left:${ko}%"></span></div>
+    <div class="lk-gl"><span style="left:${ko}%;transform:translateX(-50%)">Anpfiff</span><span class="r">jetzt</span></div>
+    <div class="lk-gl"><span>Betfair-Geld je ${S.schritt||10} Min${(S.tore||[]).length?" · ⚽ Tor":""}</span></div></div>`;
+}
+// Druck-Radar als Seilziehen + die drei Zahlen, aus denen es kommt
+function lkDruck(dr, nm){
+  if(!dr || dr.index==null) return "";
+  const h = dr.teams?.heim||{}, g = dr.teams?.gast||{}, ih = h.index||0, ig = g.index||0, sum = ih+ig || 1;
+  const zeile = (l, a, b, f=v=>v) => (a==null && b==null) ? "" : `<div class="lk-dz"><span${(a||0)<(b||0)?' class="m"':""}>${a==null?"–":f(a)}</span><span class="l">${l}</span><span${(b||0)<(a||0)?' class="m"':""}>${b==null?"–":f(b)}</span></div>`;
+  const nam = (k, i) => `<span>${dr.seite===k?`<b>${esc(nm(k))} ${i}</b>`:`${esc(nm(k))} ${i}`}</span>`;
+  return `<div class="lk-dr"><div class="lk-dr-k"><span>📊 Druck-Radar · ${esc(nm(dr.seite))} drückt</span><b>${dr.index}</b></div>
+    <div class="lk-tau"><i class="h${dr.seite==="heim"?" an":""}" style="width:${(100*ih/sum).toFixed(0)}%"></i><i class="g${dr.seite==="gast"?" an":""}" style="width:${(100*ig/sum).toFixed(0)}%"></i></div>
+    <div class="lk-tau-n">${nam("heim", ih)}${nam("gast", ig)}</div>
+    ${zeile("xG", h.xg, g.xg, v=>dez(v,2))}${zeile("Schüsse aufs Tor", h.aufsTor, g.aufsTor)}${zeile("Ecken", h.ecken, g.ecken)}</div>`;
+}
 function lkKarte(D, t){
   const x = lkDaten(D, t), st = t.live?.stand, min = t.live?.min, nm = k => k==="remis" ? "Remis" : seitenName(t,k);
   // die große Zahl: das Auffälligste — neues Geld in 15 Min, sonst Vielfaches der Liga-Norm, sonst Geld seit Anpfiff
@@ -4516,13 +4579,15 @@ function lkKarte(D, t){
     sig.push(["🔁", `Dauerzufluss ${n}× · ${eur(e)} auf ${esc(auswahlDe(z.auswahl))}${q0&&q?` · ${q2(q0)} → ${q2(q)}`:""}`, "an"]); }
   else if(x.serieAlt){ const z = x.serieAlt;
     sig.push(["🔁", `Dauerzufluss vorhin ${z.nMax||z.n}× · ${eur(z.eurMax||z.eur)} auf ${esc(auswahlDe(z.auswahl))}${z.qErst&&z.qJetzt?` · ${q2(z.qErst)} → jetzt ${q2(z.qJetzt)}`:""}`]); }
-  if(x.dr && x.dr.index>=40) sig.push(["📊", `Druck-Radar ${x.dr.index} · ${esc(nm(x.dr.seite))} drückt${x.dr.teams?.heim?.xg!=null?` · xG ${dez(x.dr.teams.heim.xg,2)}–${dez(x.dr.teams.gast.xg,2)}`:""}`]);
+  // Druck steht als eigener Block (lkDruck)
   if(x.ki) sig.push(["🤖", `KI: ${esc(x.ki.tipp||auswahlDe(x.ki.auswahl))} @ ${q2(x.ki.quote)} · fair ${q2(x.ki.fair)}`]);
   if(x.hoch) sig.push(["📈", `${esc(auswahlDe(x.hoch.auswahl))} ${q2(x.hoch.q0)} → ${q2(x.hoch.quote)}, +${dez(x.hoch.ueber)} % über der Uhr`, "warn"]);
   if(x.fall) sig.push(["📉", `${esc(auswahlDe(x.fall.auswahl))} ${q2(x.fall.q0)} → ${q2(x.fall.quote)}, ${dez(x.fall.unter)} % unter der Uhr`]);
   const pm = t.q?.poly, sk = t.q?.stake;
-  if(pm?.betrag>=1000) sig.push(["🧠", `Polymarket ${usd(pm.betrag)}${pm.auf?` · meist ${esc(nm(pm.auf))}`:""}`]);
-  if(sk?.betrag>=1000) sig.push(["🟢", `Stake ${usd(sk.betrag)} in ${sk.wetten||"?"} Wetten`]);
+  // Quellen als Chips: Betfair gesamt, Polymarket, Stake — je in der Farbe der Quelle
+  const qu = [["BF","var(--bf)", eur(x.sp.eur||t.gesamt||0), ""],
+    pm?.betrag>=1000 ? ["PM","var(--poly)", usd(pm.betrag), pm.auf?` meist ${esc(nm(pm.auf))}`:""] : null,
+    sk?.betrag>=1000 ? ["ST","var(--stake)", usd(sk.betrag), ` ${sk.wetten||"?"} Wetten`] : null].filter(Boolean);
   // gegen den Lauf steht als Satz unten (sonst doppelt) — dort mit „seit Anpfiff", damit es nicht dem 15-Min-Geld oben widerspricht
   // ein Satz warum — das stärkste Signal in Worten
   const warum = x.serie ? `Abruf für Abruf fließt Geld auf ${esc(auswahlDe(x.serie.auswahl))}${x.serie.dauerMin?` — seit ${x.serie.dauerMin} Min`:""}, ${x.serie.n||x.serie.nMax}-mal hintereinander${x.hoch&&x.hoch.auswahl!==x.serie.auswahl?`, während die Quote von ${esc(auswahlDe(x.hoch.auswahl))} gegen die Uhr steigt`:""}.`
@@ -4540,8 +4605,12 @@ function lkKarte(D, t){
     ${takt!=null?`<span class="lk-uhr" style="width:${takt.toFixed(0)}%"></span>`:""}
     <div class="lk-kopf">${/^[a-z]{2}$/i.test(t.land||"")?flagge(t.land):t.sport==="Fußball"?`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`:sportIco(t.sport)}<span class="lk-liga">${esc(ligaName(t.liga)||t.sport||"")}</span><span class="lk-min">● ${min!=null?min+"'":t.live?.ht?"HZ":"live"}</span></div>
     <div class="lk-spiel"><b>${esc(t.heim)}</b><span>${st?st[0]:""}</span><b>${esc(t.gast)}</b><span>${st?st[1]:""}</span></div>
+    ${lkChips(D, t, x)}
     <div class="lk-held${groesse}"><b>${held[0]}</b><small>${held[1]}${auf?` · ${auf}`:""}</small></div>
+    ${lkGeld(x.sp)}
     ${mk?`<div class="lk-mk">${mk}</div>`:""}
+    ${x.dr && x.dr.index>=40 ? lkDruck(x.dr, nm) : ""}
+    ${qu.length>1 ? `<div class="lk-qu">${qu.map(([k,c,b,z])=>`<span style="--c:${c}"><b>${k}</b><strong>${b}</strong>${z}</span>`).join("")}</div>` : ""}
     ${sig.length?`<div class="lk-sig">${sig.slice(0,6).map(([i,txt,c])=>`<div${c?` class="${c}"`:""}><span>${i}</span><span>${txt}</span></div>`).join("")}</div>`:""}
     ${warum?`<div class="lk-warum">${warum}</div>`:""}
   </article>`;
