@@ -804,7 +804,22 @@ def md_uhr(radar, prices, bf_hist):
     return radar
 
 
-def bf_uhr(prices, bf_hist):
+# ── Regel LU1 (Lucas 09.12. 08:32, Garhwal – Hindustan: Auswärtssieg nach dem 0:1 bei 1,40, ohne Tor bis zur 34. auf 1,56,
+# dann kam der Ausgleich — „es ist komplett egal, ob das Team führt oder nicht, es geht nur um die Quote … erwartete Quote
+# 1,2, sie steht aber bei 1,5 … vielleicht nur auf der Seite darstellen und nicht als Push"): das Gegenstück zu LD1 — die
+# Quote liegt DEUTLICH ÜBER dem, was die Uhr allein erwarten ließe (Geld gegen diese Auswahl). Vorab festgelegt
+# (09.12.2026 08:45 Wien): gleiche Fenster/Stand-Regeln wie LD1 (12–20 Min ohne Tor, LD3), Sieg / Über-Unter x,5 / HZ-Tore,
+# Markt ≥ €3k, Quote jetzt 1,20–8, jetzt ≥ 15 % über der Uhr-Erwartung und schon im Abruf davor ≥ 8 % darüber, höchstens
+# 60 % darüber. Sieg-Markt RELATIV gerechnet (Uhr-Änderung der fairen Quote auf die echte Quote, Buch bis 115 %) — Garhwal:
+# Uhr ~1,36 statt 1,56 → +15 % (Lucas schätzte „1,2 statt 1,5"; mit 20 % wäre genau dieser Fall nicht dabei gewesen). Jede Auswahl (auch das führende Team). Je Spiel die stärkste. Nur Seite (Betfair-Tab) + still ins Buch
+# (art „bfUhrHoch", die Auswahl selbst zur Quote jetzt — trifft sie SELTENER als ihre Quote sagt, hat die Abweichung
+# etwas getaugt). Prüfung LU1 nach 60; Märkte unter/über €10k getrennt. Kein Push.
+LU_UEBER, LU_UEBER_VOR, LU_UEBER_MAX, LU_MIN_MARKT = 0.15, 0.08, 0.60, 3000
+LU_BUCH_MAX = 1.15       # Sieg-Markt: Buch bis 115 % (dünne Märkte; Garhwal 112 %), LD1 bleibt bei 110 % (LD5)
+
+
+def bf_uhr(prices, bf_hist, hoch=None):
+    """LD1 (Quote fällt gegen die Uhr) → Rückgabe. hoch (Liste): LU1 (Quote steigt gegen die Uhr) wird dort angehängt."""
     import markout as _m
     aus = []
     for m in (prices or {}).get("matches") or []:
@@ -837,14 +852,14 @@ def bf_uhr(prices, bf_hist):
             continue
         dt = (ts(jetzt_p["ts"]) - ts(p0["ts"])).total_seconds() / 60
         mo0 = {k: v[1] for k, v in ((p0.get("sel") or {}).get("Match Odds") or {}).items() if isinstance(v, list) and isinstance(v[1], (int, float)) and v[1] > 1}
-        best = None
+        best, best_h = None, None
         for mk, sel in jetzt_p["sel"].items():
             if not LD_MAERKTE.match(mk) or (mk.startswith("First Half") and (li.get("is_ht") or (isinstance(mn, (int, float)) and mn > 45))):
                 continue
             if _linie_durch(mk, list(sc(jetzt_p))):
                 continue
             mk_eur = sum((v[0] or 0) for v in sel.values() if isinstance(v, list))
-            if mk_eur < LD_MIN_MARKT:
+            if mk_eur < min(LD_MIN_MARKT, LU_MIN_MARKT):
                 continue
             for n, v in sel.items():
                 w0 = ((p0.get("sel") or {}).get(mk) or {}).get(n)
@@ -852,9 +867,24 @@ def bf_uhr(prices, bf_hist):
                 if not (isinstance(v, list) and isinstance(w0, list) and isinstance(wv, list)):
                     continue
                 q1, q0, qv = v[1], w0[1], wv[1]
-                if not all(isinstance(x, (int, float)) and x > 1 for x in (q1, q0, qv)) or not 1.40 <= q1 <= 6 or q1 >= q0:
+                if not all(isinstance(x, (int, float)) and x > 1 for x in (q1, q0, qv)):
                     continue
                 st_ = list(sc(jetzt_p))
+                if hoch is not None and mk_eur >= LU_MIN_MARKT and 1.20 <= q1 <= 8:      # LU1: Quote steigt gegen die Uhr
+                    erw = _m.uhr_erwartung(mk, n, q0, m0, mn, st_, mo0, m.get("home"), m.get("away"), buch_max=LU_BUCH_MAX, relativ=True)
+                    erw_v = _m.uhr_erwartung(mk, n, q0, m0, mv, st_, mo0, m.get("home"), m.get("away"), buch_max=LU_BUCH_MAX, relativ=True)
+                    if erw and erw_v:
+                        ueber = q1 / erw - 1
+                        if LU_UEBER <= ueber <= LU_UEBER_MAX and qv >= erw_v * (1 + LU_UEBER_VOR) and (best_h is None or ueber > best_h["ueber"]):
+                            best_h = {"id": mid, "heim": m.get("home"), "gast": m.get("away"), "liga": m.get("league"),
+                                      "land": m.get("country"), "anpfiff": m.get("kickoff"),
+                                      "top5": bool(TOP5_RX.search(str(m.get("league") or ""))), "regel": "LU1", "min": mn,
+                                      "stand": st_, "markt": mk, "auswahl": n, "q0": q0, "quote": q1, "erwartet": round(erw, 2),
+                                      "ueber": ueber, "fensterMin": round(dt), "spielMin": [m0, mn], "marktEur": round(mk_eur),
+                                      "rot": [li.get("red_v1") or 0, li.get("red_v2") or 0] if (li.get("red_v1") or li.get("red_v2")) else None,
+                                      "seit": p0["ts"]}
+                if mk_eur < LD_MIN_MARKT or not 1.40 <= q1 <= 6 or q1 >= q0:
+                    continue
                 # LD5 (24.11., Lucas zu Al-Raed 1:0: „sowas doch wertlos, wenn 1:0"): das führende Team im Sieg-Markt fällt mit
                 # der Zeit von selbst — nie ein Fall „gegen die Uhr", egal was das Modell sagt
                 if mk == "Match Odds" and st_[0] != st_[1] and n == (m.get("home") if st_[0] > st_[1] else m.get("away")):
@@ -882,8 +912,14 @@ def bf_uhr(prices, bf_hist):
         if best:
             best["unter"] = round(100 * best["unter"], 1)
             aus.append(best)
+        if best_h is not None and hoch is not None:
+            best_h["ueber"] = round(100 * best_h["ueber"], 1)
+            hoch.append(best_h)
     aus.sort(key=lambda x: -x["unter"])
-    print(f"  bf-uhr: {len(aus)} live gegen die Uhr")
+    if hoch is not None:
+        hoch.sort(key=lambda x: -x["ueber"])
+        del hoch[30:]
+    print(f"  bf-uhr: {len(aus)} live gegen die Uhr (fällt), {len(hoch or [])} steigt gegen die Uhr (LU1)")
     return aus[:30]
 
 
@@ -3627,7 +3663,7 @@ WDH_ARTEN = ("serie", "zufluss", "live", "pinn", "pserie", "wal", "stake")
 # 16.11. (Lucas: „Top 3 und Druckradar messen wir, aber in der Statistik ist es nicht drin"): beide als eigene Arten.
 # Top 3 wie top3.py misst: je Spiel nur der ERSTE Einzug („top3"/„top3p"), jede spätere Auswahl im selben Spiel „top3Spaeter".
 UEBERSICHT_ARTEN = ("top3", "top3p", "druck", "druckVorn")
-STAT_ARTEN = {*UEBERSICHT_ARTEN, "serieLay41", "serieLayUhr", "profiWal", "profiEin", "pinnLinie", "ki", "kiModell", "kiTop3", "kiUeber", "kiUeberU", "t12", "t12p", "stake", "serie", "zufluss", "live", "ht", "fix", "pinn", "pserie", "wal", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "ueberQuote", "ueberQuoteTop3", "bfDrop", "bfUhr", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "serieLang", "dropNachh", "dropDruck", "cm1", "mm1", "mm1Bein", "mm2", "mmA", "mmABein", "mmAU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "polyEcht"}
+STAT_ARTEN = {*UEBERSICHT_ARTEN, "serieLay41", "serieLayUhr", "profiWal", "profiEin", "pinnLinie", "ki", "kiModell", "kiTop3", "kiUeber", "kiUeberU", "t12", "t12p", "stake", "serie", "zufluss", "live", "ht", "fix", "pinn", "pserie", "wal", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "ueberQuote", "ueberQuoteTop3", "bfDrop", "bfUhr", "bfUhrHoch", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "serieLang", "dropNachh", "dropDruck", "cm1", "mm1", "mm1Bein", "mm2", "mmA", "mmABein", "mmAU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "polyEcht"}
 
 
 # 09.11. (Lucas: Barcelona „offen"): von Hand nachgeschlagene Ergebnisse für Public-Signale, die vor dem eigenen
@@ -4359,6 +4395,7 @@ def main() -> int:
     hr = laden_bf("stake_highroller.json", ".st")      # einzelne Highroller-Wetten mit Zeitstempel (für die Serien)
     finder = eigen("hz_finder.json", default={})            # hz_finder.py (eigener Lauf)
 
+    _lu1 = []
     daten = {
         "generatedAt": iso(JETZT),
         "polyGesund": (poly_gesund or [])[-80:] if isinstance(poly_gesund, list) else [],
@@ -4404,7 +4441,8 @@ def main() -> int:
         "pinnLinien": pinn_linien(prices),
         "bfDrops": bf_drops(prices, bf_hist),   # 17.11. Regel BD1
         "fruehBewegt": _frueh_bewegt(),          # 18.11. Regel FB1 (Beobachtung)
-        "bfUhr": bf_uhr(prices, bf_hist),        # 18.11. Regel LD1 (Beobachtung)
+        "bfUhr": bf_uhr(prices, bf_hist, hoch=_lu1),        # 18.11. Regel LD1 (Beobachtung) · 09.12. LU1 in _lu1
+        "bfUhrHoch": _lu1,                       # 09.12. Regel LU1: Quote steigt gegen die Uhr (Seite + still)
         "bfNachhaltig": bf_nachhaltig(prices, bf_hist),   # 24.11. Regel LD7 (Beobachtung)
         "speicher": speicher_check(),           # 17.11. (Lucas: Speicher/Performance immer im Hinterkopf)
         "t3Dyn": eigen("t3_gewichte.json", ".push_state", default=None),   # 17.11. Top-3-Regel 7

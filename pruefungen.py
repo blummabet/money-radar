@@ -77,6 +77,8 @@ REGISTER = [
      "arten": ["kiUeberU"], "ab": "2026-12-07T21:30", "ziel": 60, "vergleich": ["kiUeber"]},
     {"id": "T12", "frage": "Top 3 neu (Lucas 08.12.: nur KI-Über ohne Top-5 und Polymarket-Dauerzufluss live ohne Top-5, Druck-Radar als Zusatzpunkt): über 60 abgerechnete Einzüge (t12 + t12p) besser als das alte Top 3 (top3 + top3p, gleicher Zeitraum) und Untergrenze (− 1 Standardfehler) über null? Dann bleibt T12 auf der Startseite; sonst kommt der Kasten weg. Dazu: mit Druck-Zusatz gegen ohne.",
      "arten": ["t12", "t12p"], "ab": "2026-12-08T13:00", "ziel": 60, "vergleich": ["top3", "top3p"]},
+    {"id": "LU1", "frage": "Quote steigt gegen die Uhr (Lucas 09.12., Garhwal – Hindustan): trifft die Auswahl über 60 Fälle SELTENER, als ihre Quote sagt (Treffer unter erwartet, Rendite der Auswahl mit Obergrenze + 1 Standardfehler unter null)? Dann taugt die Abweichung als Warnung gegen diese Seite. Märkte unter und über €10k getrennt; dazu nach Abstand zur Uhr (15–20 %, 20–30 %, 30–60 %).",
+     "arten": ["bfUhrHoch"], "ab": "2026-12-09T09:00", "ziel": 60, "vergleich": ["bfUhr"]},
     {"id": "P25", "frage": "Gegenwind-Sperre: laufen die gesperrten schlechter als die gesendeten Public-Picks?",
      "arten": ["publicGegenwind"], "ab": "2026-11-14T00:00", "ziel": 30, "vergleich": ["public"]},
     {"id": "P28", "frage": "Quote läuft gegen das Geld: laufen die gesperrten schlechter als die gesendeten Public-Picks?",

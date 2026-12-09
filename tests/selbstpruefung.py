@@ -618,6 +618,36 @@ def _():
     assert wf.index("live_stats.py") < wf.index("apif_pinn.py") and wf.index("name: Pushes") < wf.index("apif_pinn.py")
 
 
+@pruefe("LU1: Quote steigt gegen die Uhr — erkannt auch beim führenden Team, dünner Markt ab €3k, still gebucht (Lucas 09.12. Garhwal)")
+def _():
+    import build
+    import push
+    from datetime import timedelta
+    J = build.JETZT
+    sel = lambda h, x, a: {"Match Odds": {"Garhwal FC": [1500, h], "The Draw": [80, x], "Hindustan FC": [3000, a]}}
+    pt = lambda vor, minute, h, x, a: {"ts": (J - timedelta(minutes=vor)).isoformat(), "sc": [0, 1], "min": minute, "sel": sel(h, x, a)}
+    # 0:1 seit der 13., Hindustan 1,40 (19.) → 1,50 (29.) → 1,56 (34.), kein Tor
+    hist = {"1": [pt(25, 14, 5.0, 4.4, 1.45), pt(21, 17, 5.2, 4.5, 1.42), pt(16, 19, 5.3, 4.5, 1.40), pt(6, 29, 4.4, 4.2, 1.50),
+                  pt(1, 34, 4.2, 4.0, 1.56)]}
+    prices = {"matches": [{"matchId": "1", "kickoff": (J - timedelta(minutes=35)).isoformat(), "home": "Garhwal FC", "away": "Hindustan FC",
+                           "league": "Indian Delhi Premier League", "liveInfo": {"time": 34}}]}
+    hoch = []
+    build.bf_uhr(prices, hist, hoch=hoch)
+    gleich(len(hoch), 1)
+    h = hoch[0]
+    gleich((h["auswahl"], h["quote"], h["q0"], h["regel"], h["marktEur"]), ("Hindustan FC", 1.56, 1.40, "LU1", 4580))
+    assert 14 <= h["ueber"] <= 16 and 1.34 <= h["erwartet"] <= 1.38, h          # Uhr ~1,36, echte Quote 1,56 → +15 %
+    # ohne Abweichung (Quote fällt wie die Uhr) → nichts
+    hist2 = {"1": [pt(25, 14, 5.0, 4.4, 1.45), pt(21, 17, 5.2, 4.5, 1.42), pt(16, 19, 5.3, 4.5, 1.40), pt(6, 29, 6.0, 4.6, 1.33),
+                   pt(1, 34, 6.5, 4.7, 1.30)]}
+    hoch2 = []
+    build.bf_uhr(prices, hist2, hoch=hoch2)
+    gleich(hoch2, [])
+    b = list(push.lu1_still({"bfUhrHoch": hoch}))
+    gleich((b[0][0], b[0][1], b[0][3]["art"], b[0][3]["regel"]), ("lh|1|Match Odds|Hindustan FC|0:1", None, "bfUhrHoch", "LU1"))
+    assert push.lu1_still in push.ARTEN
+
+
 @pruefe("Stake-Push live: Stand BEI der Wette aus dem Betfair-Torverlauf, Warnung wenn seitdem ein Tor fiel (Lucas 09.12. Garhwal)")
 def _():
     import push

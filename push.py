@@ -2287,6 +2287,20 @@ def bf_uhr_still(d):
                 "stand": st, "minute": x.get("min"), "rot": x.get("rot"), "eur": x.get("neu"), "regel": "LD1"})
 
 
+def lu1_still(d):
+    """09.12. Regel LU1: Quote steigt gegen die Uhr (build.bf_uhr → bfUhrHoch) still ins Buch — die Auswahl selbst zur Quote
+    jetzt, je Spiel + Markt + Auswahl + Stand einmal. Kein Push (Lucas: „nur auf der Seite darstellen")."""
+    for x in d.get("bfUhrHoch") or []:
+        if not isinstance(x.get("quote"), (int, float)) or x["quote"] <= 1:
+            continue
+        st = x.get("stand") or [0, 0]
+        yield (f"lh|{x['id']}|{x['markt']}|{x['auswahl']}|{st[0]}:{st[1]}", None, None,
+               {"art": "bfUhrHoch", "id": x["id"], "heim": x["heim"], "gast": x["gast"], "liga": x.get("liga"),
+                "anpfiff": x.get("anpfiff"), "top5": x.get("top5"), "live": True, "markt": x["markt"], "auswahl": x["auswahl"],
+                "quote": x["quote"], "quoteStart": x.get("q0"), "erwartet": x.get("erwartet"), "ueber": x.get("ueber"),
+                "marktEur": x.get("marktEur"), "stand": st, "minute": x.get("min"), "rot": x.get("rot"), "regel": "LU1"})
+
+
 def ld7_still(d):
     """24.11. Regel LD7: nachhaltiger Quoten-Drop live (build.bf_nachhaltig) still ins Buch, mit Druck-Index des Teams
     (bei Über: der höhere Index beider Teams) — je Spiel + Markt + Auswahl + Stand einmal."""
@@ -2560,7 +2574,7 @@ def ki_ueber(d):
 
 
 # 16.11. (Lucas: AI-Picks abdrehen, wenn kein Potenzial): ki_top3 aus, der AI-Pick mit Geld ist beendet (A4)
-ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pinn_linien_still, bf_drops_still, bf_uhr_still, pk1_still, cm1_push, mm2_push, ki_ueber, cpo_still, tp_still, profi_still, ld7_still)
+ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pinn_linien_still, bf_drops_still, bf_uhr_still, pk1_still, cm1_push, mm2_push, ki_ueber, cpo_still, tp_still, profi_still, ld7_still, lu1_still)
 
 
 # ── Wächter: meldet, wenn eine Datenquelle hängt (einmal), und wenn sie wieder da ist ─────────

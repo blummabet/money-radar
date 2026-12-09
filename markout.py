@@ -300,7 +300,7 @@ def _sieg_p(lh, la, d):
     return h, r, g
 
 
-def uhr_erwartung(markt, auswahl, q0, m0, m1, stand, sieg_q0=None, heim=None, gast=None):
+def uhr_erwartung(markt, auswahl, q0, m0, m1, stand, sieg_q0=None, heim=None, gast=None, buch_max=1.10, relativ=False):
     """Quote, die die Spielzeit allein von Minute m0 bis m1 ergäbe (kein Tor dazwischen). None, wenn nicht rechenbar.
     Tor-Linien: Poisson. Sieg-Markt: Rest-Tor-Raten beider Teams aus den drei Sieg-Quoten damals (sieg_q0 =
     {auswahl: quote}). REIN."""
@@ -333,7 +333,8 @@ def uhr_erwartung(markt, auswahl, q0, m0, m1, stand, sieg_q0=None, heim=None, ga
         s = sum(roh)
         # 24.11. (Al-Raed 1:0, 45': Erwartung 1,70 statt ~1,41): in dünnen Märkten sind die gezeigten Quoten oft alte
         # Kurse — Remis 2,0 / Auswärts 6 neben 1,47 ergibt ein „Buch" mit 38 % Marge. Nur ein plausibles Buch rechnen.
-        if not 0.97 <= s <= 1.10:
+        # 09.12. LU1 (Garhwal – Hindustan, Buch 112 %): für „steigt gegen die Uhr" bis 115 % (buch_max), LD1 bleibt bei 110 %
+        if not 0.97 <= s <= buch_max:
             return None
         ziel = [x / s for x in roh]
         d = stand[0] - stand[1]
@@ -350,5 +351,11 @@ def uhr_erwartung(markt, auswahl, q0, m0, m1, stand, sieg_q0=None, heim=None, ga
         fak = (SPIEL_ENDE - m1) / max(1.0, SPIEL_ENDE - m0)
         p = _sieg_p(best[1] * fak, best[2] * fak, d)
         i = 0 if auswahl == heim else 1 if auswahl == remis else 2 if auswahl == gast else None
-        return round(1 / p[i], 3) if i is not None and p[i] > 0.005 else None
+        if i is None or p[i] <= 0.005:
+            return None
+        # 09.12. LU1 (relativ): die Uhr-Änderung der fairen Quote auf die echte Quote q0 anwenden — im dünnen Markt liegt
+        # die Marge oft ganz auf alten Kursen der anderen Auswahlen (Garhwal 5,3 / 4,5 neben echten 1,40 für Hindustan)
+        if relativ:
+            return round(q0 * ziel[i] / p[i], 3)
+        return round(1 / p[i], 3)
     return None
