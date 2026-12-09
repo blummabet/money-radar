@@ -2300,6 +2300,36 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .lk-sig div.warn{color:var(--bf);font-weight:700}.lk-sig div.an{font-weight:700}
 .lk-warum{font-size:12.5px;line-height:1.45;color:var(--text);background:var(--panel);border-radius:10px;padding:8px 10px}
 /* 09.12. 18:08 (Lucas „in der Höhe ist genug Platz … Druck und so auch"): Geldverlauf, Druck-Block, Quellen-Chips */
+/* 09.12. 20:36 Markt-Board (Lucas: „eine Spalte ist ein Markt, da sind mehrere Spiele drin … alle und nur live mit einem
+   Schalter … ob ich es gut lesen kann und ob ich es verwende") — Test, unten auf der Betfair-Seite */
+.mkb-sch{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px} .mkb-sch small{color:var(--text-3);font-size:11.5px}
+.mkb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:10px;align-items:start;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.mkb-sp>*,.mkb-c>*{flex:none}
+.mkb-sp{scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-width:0;background:color-mix(in srgb, var(--panel) 55%, transparent);border-radius:14px;padding:8px}
+.mkb-k{display:flex;align-items:baseline;gap:6px;padding:4px 4px 2px} .mkb-k h4{margin:0;font-size:13px;font-weight:800;color:var(--text)}
+.mkb-k span{margin-left:auto;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums} .mkb-k span b{color:var(--bf)}
+.mkb-c{border:1px solid var(--line);border-radius:12px;background:var(--panel-2);padding:9px 10px 8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.mkb-c.mkb-live{box-shadow:inset 3px 0 0 var(--down)}
+.mkb-c1{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3);min-width:0}
+.mkb-c1 .flag{flex:none} .mkb-c1 em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mkb-c1 b{margin-left:auto;flex:none;font-variant-numeric:tabular-nums;color:var(--text-2)} .mkb-c1 b.lv{color:var(--down)}
+.mkb-t{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;font-size:12.5px;font-weight:700;line-height:1.3}
+.mkb-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mkb-t i{font-style:normal;font-variant-numeric:tabular-nums}
+.mkb-g{display:flex;align-items:baseline;gap:6px} .mkb-g b{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--bf);font-variant-numeric:tabular-nums}
+.mkb-g small{font-size:11px;color:var(--text-3)} .mkb-g small.neu{color:var(--up);font-weight:700}
+.mkb-g em{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--text-3);white-space:nowrap}
+.mkb-v{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:1px;background:var(--panel)}
+.mkb-v i{display:block;height:100%}
+.mkb-l{display:flex;flex-direction:column;gap:2px;font-size:11.5px}
+.mkb-l div{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;column-gap:6px;align-items:center}
+.mkb-l div>i{width:8px;height:8px;border-radius:2px} .mkb-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
+.mkb-l b{font-variant-numeric:tabular-nums} .mkb-l em{font-style:normal;color:var(--text-3);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
+.mkb-l div.top span{color:var(--text);font-weight:700}
+.mkb-f{display:flex;align-items:flex-end;gap:2px;height:20px} .mkb-f i{flex:1 1 0;background:color-mix(in srgb, var(--bf) 45%, transparent);border-radius:1px}
+.mkb-f i.j{background:var(--bf)}
+.mkb-mehr{font-size:11.5px;color:var(--text-3);text-align:center;padding:2px}
+.mkb-leer{font-size:12px;color:var(--text-3);padding:10px 4px}
+@media (max-width:700px){.mkb{grid-auto-columns:82%}}
 .lk-g{display:flex;flex-direction:column;gap:4px}
 /* 09.12. 18:10 Lucas „Chip mit torreich und so, was wir da haben": Form (TP1), Liga-Norm, Quote gegen die Uhr */
 .lk-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:-2px}
@@ -5696,6 +5726,74 @@ function mwQuoteFarbe(z){
   const d = (q/q60-1)*100;
   return [d<=-1 ? "var(--up)" : d>=1 ? "var(--down)" : "var(--text-3)", d];
 }
+// ── Markt-Board (Test, 09.12.) ────────────────────────────────────────────────────────────────────────────────────────
+// Spalten = Märkte, Karten = Spiele, sortiert nach Geld im Markt. Entschiedene Märkte (eine Auswahl unter 1,06) fliegen raus,
+// sonst stünden live lauter „Unter 2,5 @ 1,01" oben.
+const MB = {live:false, neu:false};
+const MB_SPALTEN = [
+  ["1X2", "Sieg-Markt", n => n==="Match Odds"],
+  ["Ü/U 2,5", "Tore Endstand 2,5", n => n==="Over/Under 2.5 Goals"],
+  ["Ü/U 3,5+", "Tore 3,5 und höher", n => /^Over\/Under ([3-9])\.5 Goals$/.test(n)],
+  ["HZ 1X2", "Halbzeit-Sieger", n => n==="Half Time"],
+  ["HZ Ü/U", "Tore 1. Halbzeit", n => /^First Half Goals \d\.5$/.test(n)],
+];
+function mbSchalten(k){ MB[k] = !MB[k]; const b = document.getElementById("mkb-box"); if(b && D) b.innerHTML = markteBoardInhalt(D); }
+function markteBoard(D){ return `<div id="mkb-box">${markteBoardInhalt(D)}</div>`; }
+function mbFarben(m, sp){
+  if(/Over|Under|First Half Goals/.test(m.name)) return a => /^Over/.test(a) ? "var(--up)" : "var(--pin)";
+  return a => a==="The Draw" ? "var(--text-3)" : a===sp.heim ? "var(--bf)" : "var(--poly)";
+}
+function mbKarten(D){
+  const spalten = MB_SPALTEN.map(()=>[]);
+  for(const sp of lf(D.radar.spiele||[])){
+    if(MB.live && !sp.live) continue;
+    const gesehen = new Set();
+    for(const m of [...(sp.maerkteDetail||[]), ...(sp.maerkteAbs||[])]){
+      if(!m || gesehen.has(m.name)) continue; gesehen.add(m.name);
+      const sx = MB_SPALTEN.findIndex(x=>x[2](m.name)); if(sx<0) continue;
+      const aw = (m.auswahl||[]).filter(a=>a.eur>0); if(aw.length<2) continue;
+      if(aw.some(a=>a.quote && a.quote<1.06)) continue;
+      const wert = MB.neu ? (m.neu||0) : (m.eur||0); if(wert<=0) continue;
+      spalten[sx].push({sp, m, aw, wert});
+    }
+  }
+  // in „Ü/U 3,5+" und „HZ Ü/U" je Spiel nur die Linie mit dem meisten Geld
+  [2,4].forEach(i=>{ const best = new Map(); spalten[i].forEach(k=>{ const b = best.get(k.sp.id); if(!b || k.wert>b.wert) best.set(k.sp.id, k); }); spalten[i] = [...best.values()]; });
+  spalten.forEach(l=>l.sort((a,b)=>b.wert-a.wert));
+  return spalten;
+}
+function mbFluss(sp, markt){
+  const T = (sp.saeulen?.teile||[]).filter(t=>t.markt===markt); if(!T.length) return "";
+  const n = T[0].w.length, von = Math.max(0, n-9), w = Array.from({length:n-von}, (_,i)=>T.reduce((s,t)=>s+(t.w[von+i]||0),0));
+  const mx = Math.max(...w); if(!(mx>0) || w.filter(v=>v>0).length<2) return "";
+  return `<div class="mkb-f" title="Geld in diesem Markt je ${sp.saeulen.schritt||10} Min">${w.map((v,i)=>`<i class="${i===w.length-1?"j":""}" style="height:${v>0?Math.max(8,Math.round(v/mx*100)):0}%"></i>`).join("")}</div>`;
+}
+function mbKarte(k){
+  const {sp, m, aw} = k, f = mbFarben(m, sp), sum = aw.reduce((s,a)=>s+a.eur,0) || 1;
+  const top = aw.reduce((a,b)=>b.eur>a.eur?b:a);
+  const lv = sp.live, st = lv?.stand;
+  const zeit = lv ? `<b class="lv">● ${lv.min!=null?lv.min+"'":"live"}</b>`
+    : sp.anpfiff ? `<b>${new Date(sp.anpfiff).toLocaleString("de-AT",{weekday:new Date(sp.anpfiff).toDateString()===new Date().toDateString()?undefined:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Vienna"})}</b>` : "";
+  const name = a => a==="The Draw" ? "Remis" : auswahlDe(a);
+  const linie = /^(Over\/Under [4-9]|First Half Goals)/.test(m.name) || m.name==="Over/Under 3.5 Goals" ? `<em>${esc(marktDe(m.name))}</em>` : "";
+  const reihen = [...aw].sort((a,b)=>b.eur-a.eur).slice(0,3);
+  return `<div class="mkb-c${lv?" mkb-live":""}">
+    <div class="mkb-c1">${/^[a-z]{2}$/i.test(sp.land||"")?flagge(sp.land):`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`}<em>${esc(sp.liga||"")}</em>${zeit}</div>
+    <div class="mkb-t"><span>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
+    <div class="mkb-g"><b>${eur(m.eur)}</b>${m.neu>=500?`<small class="neu">+${eur(m.neu)} neu</small>`:""}${linie}</div>
+    <div class="mkb-v">${[...aw].sort((a,b)=>b.eur-a.eur).map(a=>`<i style="width:${(100*a.eur/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*a.eur/sum)} %"></i>`).join("")}</div>
+    <div class="mkb-l">${reihen.map(a=>`<div class="${a===top?"top":""}"><i style="background:${f(a.name)}"></i><span>${esc(name(a.name))}</span><b>${Math.round(100*a.eur/sum)} %</b><em>${a.quote?q2(a.quote):"–"}</em></div>`).join("")}</div>
+    ${mbFluss(sp, m.name)}
+  </div>`;
+}
+function markteBoardInhalt(D){
+  const S = mbKarten(D), N = innerWidth<=700 ? 6 : 8;
+  const knopf = (k, an, aus) => `<div class="seg"><button class="${!MB[k]?"an":""}" onclick="MB['${k}']&&mbSchalten('${k}')">${aus}</button><button class="${MB[k]?"an":""}" onclick="MB['${k}']||mbSchalten('${k}')">${an}</button></div>`;
+  return `<div class="mkb-sch">${knopf("live","Nur live","Alle")}${knopf("neu","Neu (30 Min)","Geld gesamt")}<small>Balken = Verteilung des Geldes im Markt · Säulen = Geld je 10 Min · roter Rand = live</small></div>
+  <div class="mkb">${MB_SPALTEN.map(([t,h],i)=>{ const L = S[i], ges = L.reduce((s,k)=>s+k.wert,0);
+    return `<div class="mkb-sp"><div class="mkb-k" title="${esc(h)}"><h4>${t}</h4><span>${L.length} · <b>${eur(ges)}</b></span></div>
+      ${L.length ? L.slice(0,N).map(mbKarte).join("") + (L.length>N?`<div class="mkb-mehr">+ ${L.length-N} weitere</div>`:"") : `<div class="mkb-leer">${MB.live?"Gerade kein Live-Spiel mit diesem Markt.":"Kein Spiel mit diesem Markt."}</div>`}</div>`; }).join("")}</div>`;
+}
 function geldWand(D){ return `<div id="mw-box">${geldWandInhalt(D)}</div>`; }
 function geldWandInhalt(D){
   const mc = D.marktCharts; if(!mc) return `<div class="leer">Die Geld-Wand erscheint mit dem nächsten Abruf.</div>`;
@@ -5778,6 +5876,7 @@ function seiteBetfair(D){
     <div class="panel c5"><div class="ph"><h3>Halbzeit-Geld</h3><span class="hint">Geld auf die 1. Halbzeit</span></div>${hzKarten(hzl.slice(0,4))}${hzl.length>4?liste("Alle Halbzeit-Spiele als Liste",hzl.length,hzTabelle(hzl,"hz-bf")):""}</div>
     <div class="panel c12"><div class="ph"><h3>Hitparade der Märkte</h3><span class="hint">Platz nach Geld im Markt · ▲▼ = Plätze seit 1 h</span></div>${hitparade(D, window.innerWidth<700?10:15)}</div>
     <div class="panel c12">${liste(`Alle ${alle.length} Spiele aus ${D.radar.ligen} Ligen als Liste`, "", `<div id="bf-alle">${bfAlleInhalt(alle)}</div>`)}</div>
+    <div class="panel c12"><div class="ph"><h3>🧪 Markt-Board</h3><span class="hint">Test · eine Spalte je Markt, darin die Spiele mit dem meisten Geld</span></div>${markteBoard(D)}</div>
     ${auswertung(`<div class="panel c12">${liste(`Wo das Geld trägt: hohes Geld je Liga, letzte ${(D.ligaBilanz||{}).fensterTage||90} Tage`, "", `<div class="kk-klein" style="margin:10px 0 12px">Ein Kästchen je Markt mit hohem Einsatz · „trägt" erst ab 99 % Sicherheit</div>${ligaKaestchen(D.ligaBilanz)}`)}</div>
     ${((D.pushBilanz||{}).teile||{}).serie?.length?`<div class="panel c12">${liste(`🔁 Dauerzufluss: wie die Pushes liefen (seit ${tagKurz(D.pushBilanz.seit)})`, "", `<div class="kk-klein" style="margin:10px 0 12px">Zur Push-Quote abgerechnet, 2 % Kommission · Balken = so oft getroffen, Strich = was die Quote sagte</div>${istSoll(D.pushBilanz.teile.serie.map(g=>({name:esc(g.name), unter:`${g.n} Tipps`, ist:g.treffer, soll:g.erwartet, roi:g.roi})))}`)}</div>`:""}`, "Liga-Bilanz und Dauerzufluss-Pushes")}
   </div>`;
