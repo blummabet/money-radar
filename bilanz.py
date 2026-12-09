@@ -56,6 +56,8 @@ ARTEN = {"serie": "Dauerzufluss", "pserie": "Dauerzufluss Polymarket", "wal": "W
          "mmABein": "MM2: die übrigen Märkte desselben Pushs (nicht einzeln gepusht)",
          "kiUeber": "A5: KI-Modell auf Über ohne Top-5 — Test-Push in Money (ab 07.12.)",
          "kiUeberU": "A6: zum A5-Push die Über-Linie darunter, still gemessen (ab 07.12.)",
+         "stakeKS": "KS1: große Stake-Einzelwette (ab $10k) im kleinen Spiel (Betfair < €30k, Wette ≥ halb so groß) — Push in Money (ab 09.12.)",
+         "stakeKSaus": "KS1-Vergleich: dieselben Stake-Großwetten in größeren Spielen, still (ab 09.12.)",
          "t12": "T12: Top 3 neu — KI-Über ohne Top-5, erster Einzug, still (ab 08.12.)",
          "t12p": "T12: Top 3 neu — Polymarket-Dauerzufluss live ohne Top-5, erster Einzug, still (ab 08.12.)",
          "mmAU": "MM3: Über 2,5 (sonst 1,5) aufs ganze Spiel aus dem Angriffs-Bild — Tipp-Zeile im MM2-Push (ab 05.12.)",
@@ -347,7 +349,7 @@ def stake_ergebnis(bets, auswahl, nur_sieg=False):
 
 
 def stake_abrechnen(buch, jetzt):
-    offen = [b for b in buch if b.get("art") == "stake" and b.get("status") == "offen" and str(b.get("id")).startswith("stake:")]
+    offen = [b for b in buch if b.get("art") in ("stake", "stakeKS", "stakeKSaus") and b.get("status") == "offen" and str(b.get("id")).startswith("stake:")]
     if not offen:
         return
     try:

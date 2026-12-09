@@ -1387,6 +1387,48 @@ def poly(track, upcoming, whale_ledger, offen_maerkte=None, trades_ledger=None, 
 # ── Stake ────────────────────────────────────────────────────────────────────────
 ARTEN = {None: "Burst", "spiel": "Spiel-Burst", "tore": "Torlinien-Burst", "klein": "Kleine Liga"}
 
+# REGEL KS1 (Lucas 09.12. 13:28, Kuching City – Borneo Samarinda, $19.584 auf 1. HZ Über 1,5 @ 1,85, kam nie: „eine 2. Liga
+# England ist nicht dieselbe wie eine 2. Liga Peru — das müssen wir anders lösen"). Die Einteilung nach Ebenen ließ alles
+# durchfallen, was nicht „Ebene 3/Reserve" hieß (ASEAN = „kontinental"), und die Stake-Norm taugt nicht als Größe (der Feed
+# zeigt nur Wetten ab $1.000 → Median überall ≈ $2.000, Premier League $2.344, ASEAN $1.765). Die Größe eines Spiels ist das
+# Betfair-Geld auf genau diesem Spiel. Hier nur die Vorauswahl der Stake-Wetten; das Betfair-Spiel und der Größenvergleich
+# kommen in push.stake (dort steht das Spiel-Matching). Vorab festgelegt:
+#   Fußball · Einzelwette · ab $10.000 · Quote ab 1,35 · höchstens 30 Min alt · live bis Minute 75 (unbekannt zählt mit) ·
+#   vor Anpfiff nur in den letzten 3 h vor Anpfiff (früher ist das Betfair-Geld noch nicht da und jedes Spiel sähe klein aus).
+# Gemessen 04.–09.12. gegen das Betfair-Geld vor Anpfiff: ~4–5 Spiele am Tag.
+KS1_MIN_USD, KS1_MIN_Q, KS1_ALTER_MIN, KS1_LIVE_MAX_MIN, KS1_VOR_H = 10000, 1.35, 30, 75, 3
+
+
+def stake_ks1(hr):
+    """Große Stake-Einzelwetten im Fußball für Regel KS1 (Vorauswahl ohne Betfair). REIN bis auf JETZT."""
+    aus = []
+    for w in (hr or {}).get("wetten") or []:
+        if not isinstance(w, dict) or w.get("kat") != "Fußball" or w.get("kombi") or int(w.get("nBeine") or 1) != 1:
+            continue
+        if not stake_ok(w) or float(w.get("einsatzUsd") or 0) < KS1_MIN_USD:
+            continue
+        q = w.get("beinQuote") or w.get("quote")
+        if not isinstance(q, (int, float)) or q < KS1_MIN_Q:
+            continue
+        t, ko = ts(w.get("ts")), ts(w.get("anpfiff"))
+        if not t or (JETZT - t).total_seconds() > KS1_ALTER_MIN * 60:
+            continue
+        if w.get("phase") == "live":
+            m = w.get("spielminute")
+            if isinstance(m, (int, float)) and m > KS1_LIVE_MAX_MIN:
+                continue
+        elif w.get("phase") == "vor":
+            if not ko or ko <= JETZT or (ko - t).total_seconds() > KS1_VOR_H * 3600:
+                continue
+        else:
+            continue
+        aus.append({"betId": w.get("id"), "eventId": w.get("eventId"), "spiel": w.get("event"), "liga": w.get("liga"),
+                    "markt": w.get("markt"), "auswahl": w.get("auswahl"), "auswahlId": w.get("auswahlId"), "quote": q,
+                    "usd": round(float(w["einsatzUsd"])), "zeit": w.get("ts"), "phase": w.get("phase"),
+                    "minute": w.get("spielminute"), "anpfiff": w.get("anpfiff"), "kat": "Fußball"})
+    aus.sort(key=lambda x: x["zeit"] or "")
+    return aus
+
 
 def _norm_name(t):
     """„Atlético de Madrid" und „Atletico Madrid" sind dieselbe Auswahl."""
@@ -3663,7 +3705,7 @@ WDH_ARTEN = ("serie", "zufluss", "live", "pinn", "pserie", "wal", "stake")
 # 16.11. (Lucas: „Top 3 und Druckradar messen wir, aber in der Statistik ist es nicht drin"): beide als eigene Arten.
 # Top 3 wie top3.py misst: je Spiel nur der ERSTE Einzug („top3"/„top3p"), jede spätere Auswahl im selben Spiel „top3Spaeter".
 UEBERSICHT_ARTEN = ("top3", "top3p", "druck", "druckVorn")
-STAT_ARTEN = {*UEBERSICHT_ARTEN, "serieLay41", "serieLayUhr", "profiWal", "profiEin", "pinnLinie", "ki", "kiModell", "kiTop3", "kiUeber", "kiUeberU", "t12", "t12p", "stake", "serie", "zufluss", "live", "ht", "fix", "pinn", "pserie", "wal", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "ueberQuote", "ueberQuoteTop3", "bfDrop", "bfUhr", "bfUhrHoch", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "serieLang", "dropNachh", "dropDruck", "cm1", "mm1", "mm1Bein", "mm2", "mmA", "mmABein", "mmAU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "polyEcht"}
+STAT_ARTEN = {*UEBERSICHT_ARTEN, "serieLay41", "serieLayUhr", "profiWal", "profiEin", "pinnLinie", "ki", "kiModell", "kiTop3", "kiUeber", "kiUeberU", "t12", "t12p", "stake", "stakeKS", "stakeKSaus", "serie", "zufluss", "live", "ht", "fix", "pinn", "pserie", "wal", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "ueberQuote", "ueberQuoteTop3", "bfDrop", "bfUhr", "bfUhrHoch", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "serieLang", "dropNachh", "dropDruck", "cm1", "mm1", "mm1Bein", "mm2", "mmA", "mmABein", "mmAU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "polyEcht"}
 
 
 # 09.11. (Lucas: Barcelona „offen"): von Hand nachgeschlagene Ergebnisse für Public-Signale, die vor dem eigenen
@@ -4460,6 +4502,7 @@ def main() -> int:
         "toepfe": geld_toepfe(radar, {**(upcoming or {}), **(live_m or {})}, hr, pfl, pbel),
         "auchWoanders": dict(AUCH_WOANDERS),
         "stake": stake(burst),
+        "stakeKS": stake_ks1(hr),                # 09.12. Regel KS1: große Stake-Einzelwette in einem kleinen Spiel
         "hz": hz(finder),
         "fehler": FEHLER,
     }

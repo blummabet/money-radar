@@ -57,6 +57,9 @@ WAL_STARK_FAKTOR = 3.0
 W9_MIN_UG, W9_MIN_N = 3.0, 100
 W11_MIN_USD = 1000           # W11: Top-Profi ab 3× eigenem Schnitt, aber nie unter $1.000
 STAKE_BF_ANTEIL, STAKE_USD_EUR = 0.05, 0.92    # Regel S7 (22.11.): Spiel-Burst/Top 5 erst ab 5 % des Betfair-Volumens
+# Regel KS1 (09.12.): große Stake-Einzelwette (Vorauswahl build.stake_ks1) in einem KLEINEN Spiel — klein heißt: auf Betfair
+# liegen auf genau diesem Spiel unter €30k, und der Einsatz ist mindestens halb so groß wie dieses ganze Betfair-Geld.
+KS1_SPIEL_MAX, KS1_ANTEIL = 30000, 0.5
 STAKE_TOP5_MIN_USD = 50000   # Regel ST5 (12.11.)
 STAKE_ES_TIER1 = re.compile(r"\b(blast|iem|intel extreme|pgl|esl pro league|esl one|major|starladder|perfect world|"
                             r"the international|riyadh|esports world cup|ewc|worlds|world championship|msi|vct|champions tour|masters)\b", re.I)  # Regel ST6
@@ -1132,6 +1135,65 @@ def _bf_sieg_quote(spiel, auswahl, markt, radar):
     return None
 
 
+_KS1_RAUSCHEN = {"club", "city", "united", "sport", "sports", "sporting", "football", "futbol", "calcio", "deportivo", "atletico",
+                 "athletic", "reserve", "reserves", "women", "youth"}
+
+
+def _ks1_worte(name):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
+    return {x for x in re.split(r"[^a-z0-9]+", t) if len(x) >= 4 and x not in _KS1_RAUSCHEN}
+
+
+def _ks1_spiel(w, radar):
+    """Regel KS1: Betfair-Spiel, wenn der Namensanfang nicht passt (Kuching City FC – Borneo Samarinda bei Stake, Kuching FA –
+    Pusamania Borneo FC bei Betfair). Beide Seiten teilen ein Namenswort, oder eine Seite und der Anpfiff (± 20 Min) —
+    und nur, wenn genau ein Spiel passt. REIN."""
+    teile = [x.strip() for x in str(w.get("spiel") or "").split(" - ")]
+    if len(teile) != 2:
+        return None
+    h0, g0, ko = _ks1_worte(teile[0]), _ks1_worte(teile[1]), ts(w.get("anpfiff"))
+    treffer = []
+    for sp in radar:
+        h, g = bool(h0 & _ks1_worte(sp.get("heim"))), bool(g0 & _ks1_worte(sp.get("gast")))
+        k = ts(sp.get("anpfiff"))
+        nah = bool(ko and k and abs((ko - k).total_seconds()) <= 20 * 60)
+        if (h and g) or ((h or g) and nah):
+            treffer.append(sp)
+    return treffer[0] if len(treffer) == 1 else None
+
+
+def _ks1_beleg(w, sp, radar):
+    """Regel KS1: die Stake-Auswahl beim Betfair-Spiel buchen, damit sie über unsere Ergebnisse abgerechnet wird — Sieg,
+    Tore aufs ganze Spiel und auf die 1. Halbzeit (x.5 als Betfair-Markt, asiatische Linien als „Pinnacle Total").
+    Andere Märkte (Torschütze, n-tes Tor …) über die Stake-Wette selbst. REIN."""
+    markt, a = str(w.get("markt") or "").strip(), str(w.get("auswahl") or "").strip()
+    basis = {"liga": sp.get("liga") or w.get("liga"), "anpfiff": sp.get("anpfiff") or w.get("anpfiff"),
+             "live": w.get("phase") == "live", "quote": w.get("quote"), "usd": w.get("usd"), "sport": "Fußball",
+             "minute": w.get("minute"), "id": str(sp.get("id")), "heim": sp.get("heim"), "gast": sp.get("gast"),
+             "top5": bool(sp.get("top5"))}
+    mt = re.match(r"^(over|under)\s+(\d+(?:\.\d+)?)$", a, re.I)
+    hz = re.match(r"^(1st half|first half|half time)\b", markt, re.I)
+    if mt and re.search(r"(^|- |half time )(total|total goals|asian total|over/under|goals over/under)$", markt, re.I):
+        r, linie = mt.group(1).capitalize(), mt.group(2)
+        if linie.endswith(".5"):
+            m_ = f"First Half Goals {linie}" if hz else f"Over/Under {linie} Goals"
+            return {**basis, "markt": m_, "auswahl": f"{r} {linie} Goals"}
+        return {**basis, "markt": ("First Half " if hz else "") + "Pinnacle Total", "auswahl": f"{r} {linie}"}
+    if not hz and re.search(r"^(1x2|match result|match winner|winner|fulltime result)$", markt, re.I):
+        teile = [x.strip().lower() for x in str(w.get("spiel") or "").split(" - ")]
+        al = a.lower()
+        h, g = str(sp.get("heim") or "").lower(), str(sp.get("gast") or "").lower()
+        wer = ("The Draw" if al in ("draw", "remis", "x") else
+               sp.get("heim") if len(teile) == 2 and (h[:5] in al or teile[0][:5] in al) else
+               sp.get("gast") if len(teile) == 2 and (g[:5] in al or teile[1][:5] in al) else None)
+        if wer:
+            return {**basis, "markt": "Match Odds", "auswahl": wer}
+    if not w.get("betId"):
+        return None
+    return {**basis, "id": f"stake:{w.get('eventId')}", "markt": markt or None, "auswahl": a, "stakeBets": [w["betId"]]}
+
+
 def _stake_beleg(g, z, auswahl, quote, radar):
     """10.11. (Stake-Check, Lucas „ja"): den GESENDETEN Stake-Push selbst ins Buch — genau diese Auswahl zu genau dieser
     Quote. Fußball mit Betfair-Spiel und Sieg-/Tor-Markt: über unsere Ergebnisse; sonst (E-Sport, Sondermärkte): über die
@@ -1390,6 +1452,51 @@ def stake(d):
             tp = _stake_team_push(tm[3], gruppe)
             if tp:
                 yield tp
+
+    # ── Regel KS1: große Einzelwette in einem kleinen Spiel (Spielgröße = Betfair-Geld auf diesem Spiel) ──
+    for w in d.get("stakeKS") or []:
+        t0 = ts(w.get("zeit"))
+        bsp = bf_spiel(w) or _ks1_spiel(w, radar)
+        bf_eur = (bsp or {}).get("eur") if isinstance((bsp or {}).get("eur"), (int, float)) else None
+        if not t0 or not bsp or not bf_eur:
+            continue                    # ohne Betfair-Spiel keine Größe — kein Urteil
+        bf_name = f"{bsp.get('heim')} - {bsp.get('gast')}"       # Stand/Minute über das Betfair-Spiel selbst
+        ant = round((w.get("usd") or 0) * STAKE_USD_EUR / bf_eur, 3)
+        klein = bf_eur < KS1_SPIEL_MAX and ant >= KS1_ANTEIL
+        beleg = _ks1_beleg(w, bsp, radar)
+        if beleg:
+            beleg.update(art="stakeKS" if klein else "stakeKSaus", bfEur=round(bf_eur), bfAnteil=ant, regel="KS1",
+                         stakeMarkt=w.get("markt"), stakeAuswahl=w.get("auswahl"), stakeQuote=w.get("quote"))
+        key = f"ks|{w.get('eventId')}|{w.get('auswahlId') or w.get('auswahl')}"
+        if not klein:
+            if beleg:
+                yield key + "|aus", None, None, beleg
+            continue
+        if w.get("phase") == "live":
+            phase = "live" + (f" {w['minute']}'" if isinstance(w.get("minute"), (int, float)) else "")
+            sb = stand_bei(bf_name, t0)
+            if sb:
+                phase += f" · Stand bei der Wette {sb[0][0]}:{sb[0][1]}" + (" (Tor um diese Zeit)" if sb[1] else "")
+            alt_min = (JETZT - t0).total_seconds() / 60
+            if alt_min >= 4:
+                phase += f" (Wette um {t0.astimezone(ZoneInfo('Europe/Vienna')):%H:%M}, vor {alt_min:.0f} Min)"
+            jl = jetzt_live(bf_name)
+            if jl:
+                phase += f"\n⏱ jetzt {jl[0]}' · Stand {jl[1][0]}:{jl[1][1]}"
+                if sb and not sb[1] and list(jl[1]) != list(sb[0]):
+                    phase += "\n⚠️ seit der Wette ist ein Tor gefallen — die Quote gilt so nicht mehr"
+        else:
+            ko = ts(w.get("anpfiff"))
+            phase = f"Anpfiff {ko.astimezone(ZoneInfo('Europe/Vienna')):%H:%M}" if ko else "vor Anpfiff"
+        mal = (w.get("usd") or 0) * STAKE_USD_EUR / bf_eur
+        text = (f"🟢 <b>Stake · Großwette im kleinen Spiel</b>\n"
+                f"<b>{e(w.get('spiel'))}</b>\n{e(w.get('liga'))} · {phase}\n\n"
+                f"💵 <b>{geld(w.get('usd'), '$')}</b> in einer Wette auf <b>{e(w.get('auswahl'))}</b> @ {q2(w.get('quote'))}\n"
+                f"🗂 {e(w.get('markt'))}\n"
+                f"🏦 Auf Betfair liegen auf dem ganzen Spiel nur {geld(bf_eur)} — die Wette allein ist "
+                + (f"{q2(mal)}-mal so viel" if mal >= 1 else f"{round(100 * mal)} % davon") + "\n"
+                f"<i>Neue Regel KS1 · wird gemessen, noch kein Beleg</i>")
+        yield key, text, None, beleg
 
 
 def _geld_block(fl, minuten, vorher=None, seit=None):

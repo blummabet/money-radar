@@ -677,6 +677,48 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("KS1: Stake-Großwette im kleinen Spiel — Größe = Betfair-Geld auf dem Spiel, nicht die Spielklasse (Lucas 09.12. Kuching)")
+def _():
+    import push, build
+    from datetime import timedelta
+    alt_p, alt_b = push.JETZT, build.JETZT
+    try:
+        jetzt = alt_p.replace(hour=12, minute=0, second=0, microsecond=0)
+        push.JETZT = build.JETZT = jetzt
+        iso = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")
+        w = {"id": "sport:1", "ts": iso(jetzt - timedelta(minutes=8)), "einsatzUsd": 19584.48, "quote": 1.85, "beinQuote": 1.85,
+             "kombi": False, "nBeine": 1, "sport": "soccer", "kat": "Fußball", "liga": "ASEAN Club Championship",
+             "event": "Kuching City FC - Borneo Samarinda", "eventId": "e1", "markt": "1st Half - Asian Total", "auswahl": "Over 1.5",
+             "auswahlId": "a1", "anpfiff": iso(jetzt - timedelta(minutes=30)), "phase": "live", "spielminute": 23}
+        gross = {**w, "id": "sport:2", "event": "Chelsea FC - Liverpool FC", "eventId": "e2", "auswahlId": "a2", "markt": "1x2",
+                 "auswahl": "Chelsea FC", "liga": "Premier League", "quote": 2.1, "beinQuote": 2.1}
+        raus = [{**w, "id": "sport:3", "einsatzUsd": 9000}, {**w, "id": "sport:4", "beinQuote": 1.3, "quote": 1.3},
+                {**w, "id": "sport:5", "spielminute": 80}, {**w, "id": "sport:6", "ts": iso(jetzt - timedelta(minutes=40))},
+                {**w, "id": "sport:7", "kombi": True}, {**w, "id": "sport:8", "phase": "vor", "anpfiff": iso(jetzt + timedelta(hours=5))}]
+        ks = build.stake_ks1({"wetten": [w, gross] + raus})
+        gleich([x["betId"] for x in ks], ["sport:1", "sport:2"])
+        d = {"stakeKS": ks, "stake": {"heute": []},
+             "radar": {"spiele": [{"id": "7", "heim": "Kuching FA", "gast": "Pusamania Borneo FC", "eur": 20913, "liga": "Other",
+                                   "anpfiff": iso(jetzt - timedelta(minutes=30)), "live": {"min": 30, "stand": [1, 0]}},
+                                  {"id": "8", "heim": "Chelsea", "gast": "Liverpool", "eur": 882121, "top5": True}]}}
+        aus = list(push.stake(d))
+        gleich(sorted(x[0] for x in aus), ["ks|e1|a1", "ks|e2|a2|aus"])
+        k = next(x for x in aus if x[0] == "ks|e1|a1")
+        assert "Großwette im kleinen Spiel" in k[1] and "Over 1.5" in k[1] and "Stand 1:0" in k[1], k[1]
+        gleich((k[3]["art"], k[3]["markt"], k[3]["auswahl"], k[3]["id"], k[3]["regel"]), ("stakeKS", "First Half Goals 1.5", "Over 1.5 Goals", "7", "KS1"))
+        g = next(x for x in aus if x[0].endswith("|aus"))
+        gleich((g[1], g[3]["art"], g[3]["markt"], g[3]["auswahl"]), (None, "stakeKSaus", "Match Odds", "Chelsea"))
+        # ohne Betfair-Spiel: nichts
+        gleich(list(push.stake({**d, "radar": {"spiele": []}})), [])
+        # Abrechnung: First Half Goals 1.5 über den Halbzeitstand
+        import bilanz
+        gleich((bilanz.gewonnen("First Half Goals 1.5", "Over 1.5 Goals", "A", "B", [2, 1], [1, 1]),
+                bilanz.gewonnen("First Half Pinnacle Total", "Over 1.25", "A", "B", [2, 1], [1, 0])), (True, "halbverlust"))
+        assert "stakeKS" in bilanz.ARTEN and "stakeKSaus" in build.STAT_ARTEN
+    finally:
+        push.JETZT, build.JETZT = alt_p, alt_b
+
+
 @pruefe("R51: Betfair vor Anpfiff Top-5/Europacup nur ab ×2 Liga-Norm und Seite ≥ 85 % (Lucas 08.12. Barcelona – Man City)")
 def _():
     import public

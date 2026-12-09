@@ -47,6 +47,9 @@ jobs:
           STAKE_SPIEL_MAX: '50'
           STAKE_TOR_MAX: '50'
           STAKE_KLEIN_MAX: '50'
+          # 09.12. Regel KS1 (Lucas: „eine 2. Liga England ist nicht dieselbe wie eine 2. Liga Peru"): „Kleine Liga" nach Ebene
+          # 3/Reserve ist aus — ersetzt durch KS1 (build.stake_ks1 + push.stake: Spielgröße = Betfair-Geld auf dem Spiel).
+          STAKE_KLEIN_PUSH: 'false'
         run: |
           export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
           PY=python3
