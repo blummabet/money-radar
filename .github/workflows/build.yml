@@ -157,8 +157,8 @@ jobs:
       # Mac-Runner (stake.yml, poly-fluss.yml) — das alte Projekt wird nicht mehr angestoßen und nicht mehr gelesen.
       # 09.12. (Lucas: „wieso sind die Stake-Sachen so verspätet … angleichen wie bei Betfair"): Stake wurde HIER angestoßen —
       # NACH dem Laden des Stake-Stands. Jeder Bau las also den Abruf vom Lauf davor (~5–6 Min alt), dazu bis 5 Min, bis eine
-      # Wette überhaupt abgerufen war: 6–11 Min bis zum Push. Jetzt stößt der Schritt „Nächsten Lauf anstoßen" Stake ~105 s vor
-      # dem nächsten Bau an; der Mac-Lauf braucht ~70 s, der nächste Bau lädt einen Abruf von ~1–2 Min.
+      # Wette überhaupt abgerufen war: 6–11 Min bis zum Push. Jetzt stößt der Schritt „Nächsten Lauf anstoßen" Stake ~150 s vor
+      # dem nächsten Bau an; der Mac-Lauf braucht 100–125 s, der nächste Bau lädt einen Abruf von ~2 Min.
       - name: Stake auf dem Mac anstoßen (nur wenn der letzte Abruf fehlt oder alt ist)
         if: github.event_name != 'push' && !inputs.push_test
         env:
@@ -414,8 +414,8 @@ jobs:
           # 01.11. (Kette stand 08:06–09:24 UTC): GitHub meldete created_at eine Stunde ZU SPÄT (Zeitumstellung in den USA) →
           # Rest ~3.900 s, der Schritt schlief bis in den Job-Deckel, nichts wurde angestoßen. Rest nie über 300 s.
           [ $rest -gt 300 ] && { echo "created_at liegt in der Zukunft — Rest auf 0"; rest=0; }
-          # 09.12.: Stake ~105 s vor dem nächsten Bau abrufen (s. „Stake auf dem Mac anstoßen")
-          STAKE_VOR=105
+          # 09.12.: Stake ~150 s vor dem nächsten Bau abrufen (Mac-Lauf gemessen 100–125 s) (s. „Stake auf dem Mac anstoßen")
+          STAKE_VOR=150
           [ $rest -gt $STAKE_VOR ] && sleep $(( rest - STAKE_VOR ))
           gh api -X POST "repos/${{ github.repository }}/actions/workflows/stake.yml/dispatches" -f ref=main && echo "Stake angestoßen" || echo "Stake nicht angestoßen"
           rest=$(( rest > STAKE_VOR ? STAKE_VOR : rest ))
