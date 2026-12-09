@@ -2328,6 +2328,8 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .mkb-g small{font-size:11px;color:var(--text-3)} .mkb-g small.neu{color:var(--up);font-weight:700}
 .mkb-g em{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--text-3);white-space:nowrap}
 .mkb-vw{position:relative;padding:3px 0}
+.mkb-bas{font-size:10.5px;color:var(--text-3);margin-bottom:-3px}
+.mkb-t span.dr{color:var(--hz)} .mkb-t span.dr::after{content:" ▲ drückt";font-size:10px;font-weight:800;letter-spacing:.01em}
 .mkb-vw u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);border-radius:1px;box-shadow:0 0 0 1px var(--panel-2)}
 .mkb-v{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:1px;background:var(--panel)}
 .mkb-v i{display:block;height:100%}
@@ -5745,9 +5747,18 @@ function mwQuoteFarbe(z){
 // sonst stünden live lauter „Unter 2,5 @ 1,01" oben.
 const MB = {live:false, neu:false, markiert:false, mehr:[0,0,0,0,0]};
 // Anteil, den die Quote erwarten ließe: 1/Quote (zum Geld-Durchschnitt, sonst jetzt), auf 100 % gerechnet
-function mbErwartung(aw){
-  const inv = aw.map(a=>{ const q = (a.qGeld && a.qGeld[0]>1) ? a.qGeld[0] : a.quote; return q>1 ? 1/q : 0; });
+function mbErwartung(aw, jetzt){
+  const inv = aw.map(a=>{ const q = (!jetzt && a.qGeld && a.qGeld[0]>1) ? a.qGeld[0] : a.quote; return q>1 ? 1/q : 0; });
   const s = inv.reduce((x,y)=>x+y,0); return s>0 ? inv.map(v=>v/s) : null;
+}
+// 09.12. 21:51 (Lucas: „wenn eine Mannschaft vorne ist, kommt ja meistens Geld auf den, der vorne ist … sollte ja wirklich
+// nur das frische Geld zählen"): live zählt nur das neue Geld (30 Min) gegen die JETZIGE Quote — wer führt, hat eine kleine
+// Quote und damit eine hohe Erwartung, Geld hinterher fällt also nicht auf. Vor Anpfiff: alles Geld gegen die Quote, zu der
+// es gesetzt wurde.
+function mbBasis(sp, m, aw){
+  const frisch = !!sp.live && (m.neu||0) >= 500;
+  const w = frisch ? (a => a.neu||0) : (a => a.eur||0);
+  return {frisch, w, sum: aw.reduce((x,a)=>x+w(a),0), er: mbErwartung(aw, frisch)};
 }
 const MB_SPALTEN = [   // Kürzel, Titel, Untertitel, Farbe, Markt
   ["1X2", "1X2", "Sieg-Markt", "var(--bf)", n => n==="Match Odds"],
@@ -5764,9 +5775,9 @@ function mbMehr(i){ MB.mehr[i] += 8; mbNeu(); }
 function mbHeiss(D, sp, m, aw){
   const h = [];
   // 09.12. 21:46: mehr Geld auf einer Seite, als ihre Quote erwarten ließe (≥ 20 Punkte und ≥ 1,5-fach, Markt ab €5k)
-  const er = aw && mbErwartung(aw), sum = aw ? aw.reduce((x,a)=>x+a.eur,0) : 0;
-  if(er && sum>=5000) aw.forEach((a,i)=>{ const an = a.eur/sum;
-    if(an-er[i]>=0.20 && an>=1.5*er[i]) h.push(["var(--hz)", `⚖️ ${esc(a.name==="The Draw"?"Remis":auswahlDe(a.name))} ${Math.round(100*an)} % statt ${Math.round(100*er[i])} %`]); });
+  const b = aw && mbBasis(sp, m, aw), er = b && b.er, sum = b ? b.sum : 0;
+  if(er && sum >= (b.frisch ? 2000 : 5000)) aw.forEach((a,i)=>{ const an = b.w(a)/sum;
+    if(an-er[i]>=0.20 && an>=1.5*er[i]) h.push(["var(--hz)", `⚖️ ${esc(a.name==="The Draw"?"Remis":auswahlDe(a.name))} ${Math.round(100*an)} % ${b.frisch?"vom neuen Geld ":""}statt ${Math.round(100*er[i])} %`]); });
   if((m.neu||0) >= Math.max(2000, 0.25*(m.eur||0))) h.push(["var(--hz)", `🔥 ${Math.round(100*m.neu/m.eur)} % neu`]);
   if((D.bfUhrHoch||[]).some(x=>String(x.id)===String(sp.id) && (!x.markt || x.markt===m.name))) h.push(["var(--down)", "📈 gegen die Uhr"]);
   const se = (D.serien||[]).find(x=>String(x.id)===String(sp.id) && x.markt===m.name);
@@ -5804,22 +5815,24 @@ function mbFluss(sp, markt){
   return `<div class="mkb-f" title="Geld in diesem Markt je ${sp.saeulen.schritt||10} Min">${w.map((v,i)=>`<i class="${i===w.length-1?"j":""}" style="height:${v>0?Math.max(8,Math.round(v/mx*100)):0}%"></i>`).join("")}</div>`;
 }
 function mbKarte(k){
-  const {sp, m, aw} = k, f = mbFarben(m, sp), sum = aw.reduce((s,a)=>s+a.eur,0) || 1, heiss = k.heiss || [];
-  const er = mbErwartung(aw), erw = a => er ? er[aw.indexOf(a)] : null;
-  const top = aw.reduce((a,b)=>b.eur>a.eur?b:a);
+  const {sp, m, aw} = k, f = mbFarben(m, sp), B = mbBasis(sp, m, aw), sum = B.sum || 1, heiss = k.heiss || [];
+  const er = B.er, erw = a => er ? er[aw.indexOf(a)] : null;
+  const top = aw.reduce((a,b)=>B.w(b)>B.w(a)?b:a);
   const lv = sp.live, st = lv?.stand;
+  // 09.12. 21:51 Lucas: „dezent, dass man auf einen Blick sieht, das Team drückt" — Druck-Radar ab Index 55
+  const drx = lv && (D.druck?.spiele||[]).find(x=>String(x.id)===String(sp.id)), dr = drx && drx.index>=55 ? drx.seite : null;
   const zeit = lv ? `<b class="lv">● ${lv.min!=null?lv.min+"'":"live"}</b>`
     : sp.anpfiff ? `<b>${new Date(sp.anpfiff).toLocaleString("de-AT",{weekday:new Date(sp.anpfiff).toDateString()===new Date().toDateString()?undefined:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Vienna"})}</b>` : "";
   const name = a => a==="The Draw" ? "Remis" : auswahlDe(a);
   const linie = /^(Over\/Under [4-9]|First Half Goals)/.test(m.name) || m.name==="Over/Under 3.5 Goals" ? `<em>${esc(marktDe(m.name))}</em>` : "";
-  const reihen = [...aw].sort((a,b)=>b.eur-a.eur).slice(0,3);
+  const reihen = [...aw].sort((a,b)=>B.w(b)-B.w(a)).slice(0,3);
   return `<div class="mkb-c${heiss.length?" heiss":""}" ${klick(esc(sp.heim)+" – "+esc(sp.gast), ()=>ohneHuelle(spielDetail(sp)))}>
     ${heiss.length?`<div class="mkb-h">${heiss.map(([c,t])=>`<span style="--c:${c}">${t}</span>`).join("")}</div>`:""}
     <div class="mkb-c1">${/^[a-z]{2}$/i.test(sp.land||"")?flagge(sp.land):`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`}<em>${esc(sp.liga||"")}</em>${zeit}</div>
-    <div class="mkb-t"><span>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
+    <div class="mkb-t"><span${dr==="heim"?' class="dr"':""}>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span${dr==="gast"?' class="dr"':""}>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
     <div class="mkb-g"><b>${eur(m.eur)}</b>${m.neu>=500?`<small class="neu">+${eur(m.neu)} neu</small>`:""}${linie}</div>
-    <div class="mkb-vw"><div class="mkb-v">${[...aw].sort((a,b)=>b.eur-a.eur).map(a=>`<i style="width:${(100*a.eur/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*a.eur/sum)} %"></i>`).join("")}</div>${erw(top)!=null?`<u style="left:${(100*erw(top)).toFixed(1)}%" title="So viel Geld auf ${esc(name(top.name))} ließe die Quote erwarten: ${Math.round(100*erw(top))} %"></u>`:""}</div>
-    <div class="mkb-l">${reihen.map(a=>{ const an = a.eur/sum, e = erw(a), ue = e!=null && an-e>=0.20 && an>=1.5*e;
+    ${B.frisch?`<div class="mkb-bas">Verteilung: nur das neue Geld · Quote jetzt</div>`:""}<div class="mkb-vw"><div class="mkb-v">${[...aw].sort((a,b)=>B.w(b)-B.w(a)).map(a=>`<i style="width:${(100*B.w(a)/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*B.w(a)/sum)} %"></i>`).join("")}</div>${erw(top)!=null?`<u style="left:${(100*erw(top)).toFixed(1)}%" title="So viel Geld auf ${esc(name(top.name))} ließe die Quote erwarten: ${Math.round(100*erw(top))} %"></u>`:""}</div>
+    <div class="mkb-l">${reihen.map(a=>{ const an = B.w(a)/sum, e = erw(a), ue = e!=null && an-e>=0.20 && an>=1.5*e;
       return `<div class="${a===top?"top":""}"><i style="background:${f(a.name)}"></i><span>${esc(name(a.name))}</span><b>${Math.round(100*an)} %</b><u class="${ue?"ueber":""}" title="erwartet nach Quote">${e!=null?Math.round(100*e)+" %":""}</u><em>${a.quote?q2(a.quote):"–"}</em></div>`; }).join("")}</div>
     ${k.mit && k.mit.length ? `<div class="mkb-mit">auch markiert in ${k.mit.map(j=>`<i style="--c:${MB_SPALTEN[j][3]}">${MB_SPALTEN[j][0]}</i>`).join("")}</div>` : ""}
     ${mbFluss(sp, m.name)}
@@ -5833,6 +5846,7 @@ function markteBoardInhalt(D){
   S.forEach((L,i)=>L.forEach(k=>{ k.mit = k.heiss.length ? (wo.get(String(k.sp.id))||[]).filter(j=>j!==i) : []; }));
   const heissN = S.reduce((s,L)=>s+L.filter(k=>k.heiss.length).length,0);
   if(MB.markiert) S.forEach((L,i)=>{ S[i] = L.filter(k=>k.heiss.length); });
+  else S.forEach(L=>L.sort((a,b)=>(b.heiss.length>0)-(a.heiss.length>0) || b.wert-a.wert));   // markierte zuerst
   const knopf = (k, an, aus) => `<div class="seg"><button class="${!MB[k]?"an":""}" onclick="MB['${k}']&&mbSchalten('${k}')">${aus}</button><button class="${MB[k]?"an":""}" onclick="MB['${k}']||mbSchalten('${k}')">${an}</button></div>`;
   return `<div class="mkb-sch">${knopf("live","Nur live","Alle")}${knopf("neu","Neu (30 Min)","Geld gesamt")}${knopf("markiert",`Nur markierte · ${heissN}`,"Alle Karten")}<small>Balken = wohin das Geld geht · Strich im Balken und graue % = so viel ließe die Quote erwarten · Säulen = Geld je 10 Min · antippen = Spiel öffnen</small></div>
   <div class="mkb">${MB_SPALTEN.map(([kz,t,h,c],i)=>{ const L = S[i], ges = L.reduce((s,k)=>s+k.wert,0), n = N + MB.mehr[i];
