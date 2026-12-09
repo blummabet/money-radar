@@ -2327,10 +2327,14 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .mkb-g{display:flex;align-items:baseline;gap:6px} .mkb-g b{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--bf);font-variant-numeric:tabular-nums}
 .mkb-g small{font-size:11px;color:var(--text-3)} .mkb-g small.neu{color:var(--up);font-weight:700}
 .mkb-g em{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--text-3);white-space:nowrap}
+.mkb-vw{position:relative;padding:3px 0}
+.mkb-vw u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);border-radius:1px;box-shadow:0 0 0 1px var(--panel-2)}
 .mkb-v{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:1px;background:var(--panel)}
 .mkb-v i{display:block;height:100%}
 .mkb-l{display:flex;flex-direction:column;gap:2px;font-size:11.5px}
-.mkb-l div{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;column-gap:6px;align-items:center}
+.mkb-l div{display:grid;grid-template-columns:8px minmax(0,1fr) auto 30px auto;column-gap:6px;align-items:center}
+.mkb-l u{text-decoration:none;font-size:10.5px;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums} .mkb-l u.ueber{color:var(--hz);font-weight:800}
+.mkb-mit{display:flex;gap:4px;align-items:center;font-size:10.5px;color:var(--text-3)} .mkb-mit i{font-style:normal;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--c);color:var(--chip-text)}
 .mkb-l div>i{width:8px;height:8px;border-radius:2px} .mkb-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
 .mkb-l b{font-variant-numeric:tabular-nums} .mkb-l em{font-style:normal;color:var(--text-3);font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
 .mkb-l div.top span{color:var(--text);font-weight:700}
@@ -5739,7 +5743,12 @@ function mwQuoteFarbe(z){
 // ── Markt-Board (Test, 09.12.) ────────────────────────────────────────────────────────────────────────────────────────
 // Spalten = Märkte, Karten = Spiele, sortiert nach Geld im Markt. Entschiedene Märkte (eine Auswahl unter 1,06) fliegen raus,
 // sonst stünden live lauter „Unter 2,5 @ 1,01" oben.
-const MB = {live:false, neu:false, mehr:[0,0,0,0,0]};
+const MB = {live:false, neu:false, markiert:false, mehr:[0,0,0,0,0]};
+// Anteil, den die Quote erwarten ließe: 1/Quote (zum Geld-Durchschnitt, sonst jetzt), auf 100 % gerechnet
+function mbErwartung(aw){
+  const inv = aw.map(a=>{ const q = (a.qGeld && a.qGeld[0]>1) ? a.qGeld[0] : a.quote; return q>1 ? 1/q : 0; });
+  const s = inv.reduce((x,y)=>x+y,0); return s>0 ? inv.map(v=>v/s) : null;
+}
 const MB_SPALTEN = [   // Kürzel, Titel, Untertitel, Farbe, Markt
   ["1X2", "1X2", "Sieg-Markt", "var(--bf)", n => n==="Match Odds"],
   ["2,5", "Über/Unter 2,5", "Tore bis Abpfiff", "var(--up)", n => n==="Over/Under 2.5 Goals"],
@@ -5748,11 +5757,16 @@ const MB_SPALTEN = [   // Kürzel, Titel, Untertitel, Farbe, Markt
   ["HZ Ü", "Halbzeit-Tore", "Über/Unter 1. HZ", "var(--poly)", n => /^First Half Goals \d\.5$/.test(n)],
 ];
 function mbNeu(){ const b = document.getElementById("mkb-box"); if(b && D){ const x = b.querySelector(".mkb")?.scrollLeft||0; b.innerHTML = markteBoardInhalt(D); const m = b.querySelector(".mkb"); if(m) m.scrollLeft = x; } }
-function mbSchalten(k){ MB[k] = !MB[k]; MB.mehr = [0,0,0,0,0]; mbNeu(); }
+// live zählt, was jetzt reinkommt: „Nur live" stellt die Sortierung auf „Neu" (zurückschalten geht)
+function mbSchalten(k){ MB[k] = !MB[k]; if(k==="live" && MB.live) MB.neu = true; MB.mehr = [0,0,0,0,0]; mbNeu(); }
 function mbMehr(i){ MB.mehr[i] += 8; mbNeu(); }
 // Markierung: hier passiert gerade etwas (neues Geld ≥ ein Viertel des Markts, Quote gegen die Uhr, Dauerzufluss)
-function mbHeiss(D, sp, m){
+function mbHeiss(D, sp, m, aw){
   const h = [];
+  // 09.12. 21:46: mehr Geld auf einer Seite, als ihre Quote erwarten ließe (≥ 20 Punkte und ≥ 1,5-fach, Markt ab €5k)
+  const er = aw && mbErwartung(aw), sum = aw ? aw.reduce((x,a)=>x+a.eur,0) : 0;
+  if(er && sum>=5000) aw.forEach((a,i)=>{ const an = a.eur/sum;
+    if(an-er[i]>=0.20 && an>=1.5*er[i]) h.push(["var(--hz)", `⚖️ ${esc(a.name==="The Draw"?"Remis":auswahlDe(a.name))} ${Math.round(100*an)} % statt ${Math.round(100*er[i])} %`]); });
   if((m.neu||0) >= Math.max(2000, 0.25*(m.eur||0))) h.push(["var(--hz)", `🔥 ${Math.round(100*m.neu/m.eur)} % neu`]);
   if((D.bfUhrHoch||[]).some(x=>String(x.id)===String(sp.id) && (!x.markt || x.markt===m.name))) h.push(["var(--down)", "📈 gegen die Uhr"]);
   const se = (D.serien||[]).find(x=>String(x.id)===String(sp.id) && x.markt===m.name);
@@ -5790,7 +5804,8 @@ function mbFluss(sp, markt){
   return `<div class="mkb-f" title="Geld in diesem Markt je ${sp.saeulen.schritt||10} Min">${w.map((v,i)=>`<i class="${i===w.length-1?"j":""}" style="height:${v>0?Math.max(8,Math.round(v/mx*100)):0}%"></i>`).join("")}</div>`;
 }
 function mbKarte(k){
-  const {sp, m, aw} = k, f = mbFarben(m, sp), sum = aw.reduce((s,a)=>s+a.eur,0) || 1, heiss = mbHeiss(D, sp, m);
+  const {sp, m, aw} = k, f = mbFarben(m, sp), sum = aw.reduce((s,a)=>s+a.eur,0) || 1, heiss = k.heiss || [];
+  const er = mbErwartung(aw), erw = a => er ? er[aw.indexOf(a)] : null;
   const top = aw.reduce((a,b)=>b.eur>a.eur?b:a);
   const lv = sp.live, st = lv?.stand;
   const zeit = lv ? `<b class="lv">● ${lv.min!=null?lv.min+"'":"live"}</b>`
@@ -5803,19 +5818,26 @@ function mbKarte(k){
     <div class="mkb-c1">${/^[a-z]{2}$/i.test(sp.land||"")?flagge(sp.land):`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`}<em>${esc(sp.liga||"")}</em>${zeit}</div>
     <div class="mkb-t"><span>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
     <div class="mkb-g"><b>${eur(m.eur)}</b>${m.neu>=500?`<small class="neu">+${eur(m.neu)} neu</small>`:""}${linie}</div>
-    <div class="mkb-v">${[...aw].sort((a,b)=>b.eur-a.eur).map(a=>`<i style="width:${(100*a.eur/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*a.eur/sum)} %"></i>`).join("")}</div>
-    <div class="mkb-l">${reihen.map(a=>`<div class="${a===top?"top":""}"><i style="background:${f(a.name)}"></i><span>${esc(name(a.name))}</span><b>${Math.round(100*a.eur/sum)} %</b><em>${a.quote?q2(a.quote):"–"}</em></div>`).join("")}</div>
+    <div class="mkb-vw"><div class="mkb-v">${[...aw].sort((a,b)=>b.eur-a.eur).map(a=>`<i style="width:${(100*a.eur/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*a.eur/sum)} %"></i>`).join("")}</div>${erw(top)!=null?`<u style="left:${(100*erw(top)).toFixed(1)}%" title="So viel Geld auf ${esc(name(top.name))} ließe die Quote erwarten: ${Math.round(100*erw(top))} %"></u>`:""}</div>
+    <div class="mkb-l">${reihen.map(a=>{ const an = a.eur/sum, e = erw(a), ue = e!=null && an-e>=0.20 && an>=1.5*e;
+      return `<div class="${a===top?"top":""}"><i style="background:${f(a.name)}"></i><span>${esc(name(a.name))}</span><b>${Math.round(100*an)} %</b><u class="${ue?"ueber":""}" title="erwartet nach Quote">${e!=null?Math.round(100*e)+" %":""}</u><em>${a.quote?q2(a.quote):"–"}</em></div>`; }).join("")}</div>
+    ${k.mit && k.mit.length ? `<div class="mkb-mit">auch markiert in ${k.mit.map(j=>`<i style="--c:${MB_SPALTEN[j][3]}">${MB_SPALTEN[j][0]}</i>`).join("")}</div>` : ""}
     ${mbFluss(sp, m.name)}
   </div>`;
 }
 function markteBoardInhalt(D){
   const S = mbKarten(D), N = innerWidth<=700 ? 6 : 8;
+  S.forEach(L=>L.forEach(k=>{ k.heiss = mbHeiss(D, k.sp, k.m, k.aw); }));
+  const wo = new Map();   // Spiel → Spalten, in denen es markiert ist
+  S.forEach((L,i)=>L.forEach(k=>{ if(k.heiss.length){ const id = String(k.sp.id); wo.set(id, [...(wo.get(id)||[]), i]); } }));
+  S.forEach((L,i)=>L.forEach(k=>{ k.mit = k.heiss.length ? (wo.get(String(k.sp.id))||[]).filter(j=>j!==i) : []; }));
+  const heissN = S.reduce((s,L)=>s+L.filter(k=>k.heiss.length).length,0);
+  if(MB.markiert) S.forEach((L,i)=>{ S[i] = L.filter(k=>k.heiss.length); });
   const knopf = (k, an, aus) => `<div class="seg"><button class="${!MB[k]?"an":""}" onclick="MB['${k}']&&mbSchalten('${k}')">${aus}</button><button class="${MB[k]?"an":""}" onclick="MB['${k}']||mbSchalten('${k}')">${an}</button></div>`;
-  const heiss = S.reduce((s,L)=>s+L.filter(k=>mbHeiss(D,k.sp,k.m).length).length,0);
-  return `<div class="mkb-sch">${knopf("live","Nur live","Alle")}${knopf("neu","Neu (30 Min)","Geld gesamt")}<small>${heiss?`<b style="color:var(--hz)">${heiss} markiert</b> · `:""}Balken = Verteilung im Markt · Säulen = Geld je 10 Min · antippen = Spiel öffnen</small></div>
+  return `<div class="mkb-sch">${knopf("live","Nur live","Alle")}${knopf("neu","Neu (30 Min)","Geld gesamt")}${knopf("markiert",`Nur markierte · ${heissN}`,"Alle Karten")}<small>Balken = wohin das Geld geht · Strich im Balken und graue % = so viel ließe die Quote erwarten · Säulen = Geld je 10 Min · antippen = Spiel öffnen</small></div>
   <div class="mkb">${MB_SPALTEN.map(([kz,t,h,c],i)=>{ const L = S[i], ges = L.reduce((s,k)=>s+k.wert,0), n = N + MB.mehr[i];
     return `<div class="mkb-sp" style="--sc:${c}"><div class="mkb-k"><span class="ic">${kz}</span><h4>${t}<small>${h}</small></h4><span>${L.length} Spiele<b>${eur(ges)}</b></span></div>
-      ${L.length ? L.slice(0,n).map(mbKarte).join("") + (L.length>n?`<button class="mkb-more" onclick="mbMehr(${i})">${Math.min(8,L.length-n)} weitere laden · noch ${L.length-n}</button>`:"") : `<div class="mkb-leer">${MB.live?"Gerade kein Live-Spiel mit diesem Markt.":"Kein Spiel mit diesem Markt."}</div>`}</div>`; }).join("")}</div>`;
+      ${L.length ? L.slice(0,n).map(mbKarte).join("") + (L.length>n?`<button class="mkb-more" onclick="mbMehr(${i})">${Math.min(8,L.length-n)} weitere laden · noch ${L.length-n}</button>`:"") : `<div class="mkb-leer">${MB.markiert?"Gerade nichts markiert.":MB.live?"Gerade kein Live-Spiel mit diesem Markt.":"Kein Spiel mit diesem Markt."}</div>`}</div>`; }).join("")}</div>`;
 }
 function geldWand(D){ return `<div id="mw-box">${geldWandInhalt(D)}</div>`; }
 function geldWandInhalt(D){
