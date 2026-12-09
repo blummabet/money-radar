@@ -2282,6 +2282,8 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .lk-spiel span{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .lk-held{border-top:1px solid var(--line);padding-top:10px}
 .lk-held>b{display:block;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--bf)}
+.lk-held.mittel>b{font-size:34px} .lk-held.klein>b{font-size:26px;color:color-mix(in srgb, var(--bf) 70%, var(--text-2))}
+.lk-m .uhr{font-style:normal;font-size:11px;font-weight:700;color:var(--down);margin-left:4px;white-space:nowrap}
 .lk-held small{display:block;margin-top:5px;font-size:12px;color:var(--text-2)}.lk-held small b{color:var(--text)}
 .lk-mk{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
 .lk-m{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:4px;font-size:12.5px}
@@ -4459,8 +4461,9 @@ function liveKarte(t){
 }
 // 09.12. Entwurf (Lucas: „wenn mehrere Spiele live, schwer die richtig gute Ansicht … wie die FootyLab-Karten"): je
 // Live-Spiel eine Karte zum Wischen — eine große Zahl, die 3 Märkte mit dem meisten neuen Geld, Signale (Druck, KI, Uhr,
-// Polymarket/Stake), ein Satz „warum". Nur sichtbar mit ?lk=neu, bis Lucas den Entwurf abnimmt.
-const LK_NEU = /[?&#]lk=neu/.test(location.href);
+// Polymarket/Stake), ein Satz „warum". Seit 09.12. für alle (Lucas „Ja"), die alten Karten nur noch mit ?lk=alt.
+// 09.12. 18:05 Lucas „Ja": die neuen Live-Karten für alle; die alten nur noch mit ?lk=alt
+const LK_NEU = !/[?&#]lk=alt/.test(location.href);
 function lkDaten(D, t){
   const sp = (D.radar?.spiele||[]).find(s=>String(s.id)===String(t.id)) || {};
   // neues Geld je Markt (Fenster des Radars, meist 15 Min) — nur Auswahlen ab Quote 1,30 und nur Märkte, die noch offen
@@ -4500,10 +4503,13 @@ function lkKarte(D, t){
   // Betfair: die 3 Märkte mit dem meisten neuen Geld (15 Min), führende Auswahl mit Anteil, Quote jetzt gegen Anpfiff
   // je Markt: wohin das neue Geld geht (Anteil), Quote jetzt und vor 60 Min — q60 ist in dünnen Märkten manchmal ein
   // Platzhalter (Unter 4,5 „20,00"), darum nur, wenn plausibel
-  const mk = x.mk.slice(0,3).map(m=>{
-    const a = m.top, q = a.quote, q0 = a.q60;
-    const pf = q && q0 && q0/q <= 2 && q/q0 <= 2 && Math.abs(q/q0-1)>=0.03 ? `<em class="${q<q0?"ab":"auf"}" title="Quote vor 60 Minuten">${q<q0?"▼":"▲"} vor 1 h ${q2(q0)}</em>` : "";
-    return `<div class="lk-m"><span class="n">${esc(marktDe(m.name))} · <b>${esc(ausw(m))}</b> ${m.anteil} % · ${eur(m.neu)}</span><span class="q">${q2(q)}${pf}</span>
+  // 09.12. 18:05 (Lucas „Ja" zu fünf Punkten): (1) keine „vor 1 h"-Pfeile mehr — live fällt fast jede Quote mit der Uhr
+  // (LD1 gemessen: wertlos); ein Hinweis nur, wenn die Quote GEGEN die Uhr steigt (LU1). (2) Märkte unter €1k und unter
+  // €500 bzw. unter 15 % des neuen Geldes sind Rauschen („Ergebnis 0-0 · €234").
+  const mk = x.mk.filter(m=>m.neu>=1000 || (m.neu>=500 && m.neu>=0.15*x.d15)).slice(0,3).map(m=>{
+    const a = m.top, q = a.quote;
+    const pf = x.hoch && x.hoch.auswahl===a.name ? `<em class="uhr" title="Quote steigt, obwohl die Zeit sie fallen ließe (LU1)">▲ gegen die Uhr</em>` : "";
+    return `<div class="lk-m"><span class="n">${esc(marktDe(m.name))} · <b>${esc(ausw(m))}</b> ${m.anteil}&nbsp;%&nbsp;· ${eur(m.neu)}</span><span class="q">${q2(q)}${pf}</span>
       <span class="bar"><i style="width:${Math.min(100,m.anteil)}%"></i></span></div>`; }).join("");
   const sig = [];
   if(x.serie){ const z = x.serie, n = z.n||z.nMax, e = z.eur||z.eurMax, q0 = z.quoteStart||z.qErst, q = z.quote||z.qJetzt;
@@ -4517,21 +4523,24 @@ function lkKarte(D, t){
   const pm = t.q?.poly, sk = t.q?.stake;
   if(pm?.betrag>=1000) sig.push(["🧠", `Polymarket ${usd(pm.betrag)}${pm.auf?` · meist ${esc(nm(pm.auf))}`:""}`]);
   if(sk?.betrag>=1000) sig.push(["🟢", `Stake ${usd(sk.betrag)} in ${sk.wetten||"?"} Wetten`]);
-  if(x.gegenLauf) sig.push(["↩", `Live-Geld auf ${esc(nm(x.top))}, obwohl hinten`, "warn"]);
+  // gegen den Lauf steht als Satz unten (sonst doppelt) — dort mit „seit Anpfiff", damit es nicht dem 15-Min-Geld oben widerspricht
   // ein Satz warum — das stärkste Signal in Worten
   const warum = x.serie ? `Abruf für Abruf fließt Geld auf ${esc(auswahlDe(x.serie.auswahl))}${x.serie.dauerMin?` — seit ${x.serie.dauerMin} Min`:""}, ${x.serie.n||x.serie.nMax}-mal hintereinander${x.hoch&&x.hoch.auswahl!==x.serie.auswahl?`, während die Quote von ${esc(auswahlDe(x.hoch.auswahl))} gegen die Uhr steigt`:""}.`
     : x.hoch ? `Geld läuft gegen ${esc(auswahlDe(x.hoch.auswahl))}: die Quote steigt, obwohl die Zeit sie fallen ließe.`
     : x.ki ? `Das KI-Modell sieht ${esc(x.ki.tipp||auswahlDe(x.ki.auswahl))} bei fair ${q2(x.ki.fair)} — der Markt bietet ${q2(x.ki.quote)}.`
-    : x.gegenLauf ? `Das Live-Geld geht auf ${esc(nm(x.top))}, obwohl ${esc(nm(x.top))} zurückliegt.`
-    : (x.dr && x.dr.index>=55) ? `${esc(nm(x.dr.seite))} drückt (Index ${x.dr.index})${x.top&&x.top===x.dr.seite?" und das Geld geht mit":""}.`
-    : x.d15 >= 2000 && m0 && m0.anteil >= 70 ? `Das neue Geld geht vor allem auf ${esc(ausw(m0))}: ${eur(m0.neu)} in ${x.fenster} Min, ${m0.anteil} % davon auf diese Seite.`
+    : x.gegenLauf ? `↩ Seit Anpfiff geht das Live-Geld vor allem auf ${esc(nm(x.top))}, obwohl ${esc(nm(x.top))} zurückliegt.`
+    // (4) nur, was die Zeilen darüber nicht schon sagen: Druck UND Geld auf derselben Seite
+    : (x.dr && x.dr.index>=55 && x.top && x.top===x.dr.seite) ? `${esc(nm(x.dr.seite))} drückt (Index ${x.dr.index}) und das Geld geht mit.`
     : "";
   const takt = min!=null ? Math.min(100, min/90*100) : null;
+  // (3) die große Zahl nach Größe: €4,9k darf nicht so laut sein wie €64k
+  const betrag = x.d15 >= 2000 ? x.d15 : x.neuGes>0 ? x.neuGes : (t.gesamt||0);
+  const groesse = held[0].startsWith("×") || betrag >= 20000 ? "" : betrag >= 5000 ? " mittel" : " klein";
   return `<article class="lk" ${klick(esc(t.heim)+" – "+esc(t.gast), ohneHuelle(topfDetail(t)))}>
     ${takt!=null?`<span class="lk-uhr" style="width:${takt.toFixed(0)}%"></span>`:""}
-    <div class="lk-kopf">${t.land?flagge(t.land):sportIco(t.sport)}<span class="lk-liga">${esc(ligaName(t.liga)||t.sport||"")}</span><span class="lk-min">● ${min!=null?min+"'":t.live?.ht?"HZ":"live"}</span></div>
+    <div class="lk-kopf">${/^[a-z]{2}$/i.test(t.land||"")?flagge(t.land):t.sport==="Fußball"?`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`:sportIco(t.sport)}<span class="lk-liga">${esc(ligaName(t.liga)||t.sport||"")}</span><span class="lk-min">● ${min!=null?min+"'":t.live?.ht?"HZ":"live"}</span></div>
     <div class="lk-spiel"><b>${esc(t.heim)}</b><span>${st?st[0]:""}</span><b>${esc(t.gast)}</b><span>${st?st[1]:""}</span></div>
-    <div class="lk-held"><b>${held[0]}</b><small>${held[1]}${auf?` · ${auf}`:""}</small></div>
+    <div class="lk-held${groesse}"><b>${held[0]}</b><small>${held[1]}${auf?` · ${auf}`:""}</small></div>
     ${mk?`<div class="lk-mk">${mk}</div>`:""}
     ${sig.length?`<div class="lk-sig">${sig.slice(0,6).map(([i,txt,c])=>`<div${c?` class="${c}"`:""}><span>${i}</span><span>${txt}</span></div>`).join("")}</div>`:""}
     ${warum?`<div class="lk-warum">${warum}</div>`:""}
