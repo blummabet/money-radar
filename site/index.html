@@ -2332,7 +2332,9 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 @keyframes mkbNeu{0%{transform:scale(1.25);box-shadow:0 0 0 0 color-mix(in srgb, var(--up) 60%, transparent)}100%{transform:scale(1);box-shadow:0 0 0 8px transparent}}
 @media (prefers-reduced-motion:reduce){.mkb-neu{animation:none}}
 .mkb-bas{font-size:10.5px;color:var(--text-3);margin-bottom:-3px}
-.mkb-t span.dr{color:var(--hz)} .mkb-t span.dr::after{content:" ▲ drückt";font-size:10px;font-weight:800;letter-spacing:.01em}
+/* 10.12. Lucas: Teams im selben Rot wie die Minute, wenn live (drückendes Team bleibt pink) */
+.mkb-c.mkb-lv .mkb-t span, .mkb-c.mkb-lv .mkb-t i{color:var(--down)}
+.mkb-c .mkb-t span.dr{color:var(--hz)} .mkb-t span.dr::after{content:" ▲ drückt";font-size:10px;font-weight:800;letter-spacing:.01em}
 .mkb-vw u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);border-radius:1px;box-shadow:0 0 0 1px var(--panel-2)}
 .mkb-v{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:1px;background:var(--panel)}
 .mkb-v i{display:block;height:100%}
@@ -5845,7 +5847,7 @@ function mbKarte(k){
   const name = a => a==="The Draw" ? "Remis" : auswahlDe(a);
   const linie = /^(Over\/Under [4-9]|First Half Goals)/.test(m.name) || m.name==="Over/Under 3.5 Goals" ? `<em>${esc(marktDe(m.name))}</em>` : "";
   const reihen = [...aw].sort((a,b)=>B.w(b)-B.w(a)).slice(0,3);
-  return `<div class="mkb-c${heiss.length?" heiss":""}" ${klick(esc(sp.heim)+" – "+esc(sp.gast), ()=>ohneHuelle(spielDetail(sp)))}>
+  return `<div class="mkb-c${heiss.length?" heiss":""}${lv?" mkb-lv":""}" ${klick(esc(sp.heim)+" – "+esc(sp.gast), ()=>ohneHuelle(spielDetail(sp)))}>
     ${heiss.length?`<div class="mkb-h">${heiss.map(([c,t])=>`<span style="--c:${c}">${t}</span>`).join("")}</div>`:""}
     <div class="mkb-c1">${/^[a-z]{2}$/i.test(sp.land||"")?flagge(sp.land):`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`}<em>${esc(sp.liga||"")}</em>${zeit}</div>
     <div class="mkb-t"><span${dr==="heim"?' class="dr"':""}>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span${dr==="gast"?' class="dr"':""}>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
