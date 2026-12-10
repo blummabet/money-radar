@@ -2328,6 +2328,9 @@ body.auf-cards #ligaschalter,body.auf-statistik #ligaschalter{display:none}
 .mkb-g small{font-size:11px;color:var(--text-3)} .mkb-g small.neu{color:var(--up);font-weight:700}
 .mkb-g em{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--text-3);white-space:nowrap}
 .mkb-vw{position:relative;padding:3px 0}
+.mkb-neu{align-self:center;font-size:10px;font-weight:900;letter-spacing:.03em;padding:2px 6px;border-radius:6px;background:var(--up);color:var(--chip-text);animation:mkbNeu 1.6s ease-out 1}
+@keyframes mkbNeu{0%{transform:scale(1.25);box-shadow:0 0 0 0 color-mix(in srgb, var(--up) 60%, transparent)}100%{transform:scale(1);box-shadow:0 0 0 8px transparent}}
+@media (prefers-reduced-motion:reduce){.mkb-neu{animation:none}}
 .mkb-bas{font-size:10.5px;color:var(--text-3);margin-bottom:-3px}
 .mkb-t span.dr{color:var(--hz)} .mkb-t span.dr::after{content:" ▲ drückt";font-size:10px;font-weight:800;letter-spacing:.01em}
 .mkb-vw u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--text);border-radius:1px;box-shadow:0 0 0 1px var(--panel-2)}
@@ -5767,6 +5770,21 @@ const MB_SPALTEN = [   // Kürzel, Titel, Untertitel, Farbe, Markt
   ["HZ", "Halbzeit 1X2", "wer führt zur Pause", "var(--hz)", n => n==="Half Time"],
   ["HZ Ü", "Halbzeit-Tore", "Über/Unter 1. HZ", "var(--poly)", n => /^First Half Goals \d\.5$/.test(n)],
 ];
+// 10.12. Lucas („kleinen Badge mit Neu, wenn frisch was reinkam seit letzter Aktualisierung"): Geld je Spiel und Markt
+// vom vorigen Datenstand merken; kam seitdem ≥ €500 dazu, steht „NEU +€x" auf der Karte (bis zum nächsten Stand)
+const MB_STAND = {gen:null, alt:null, jetzt:null};
+function mbStand(D){
+  if(MB_STAND.gen === D.generatedAt) return;
+  const m = new Map();
+  for(const sp of D.radar.spiele||[]) for(const x of [...(sp.maerkteDetail||[]), ...(sp.maerkteAbs||[])])
+    if(x && !m.has(sp.id+"|"+x.name)) m.set(sp.id+"|"+x.name, x.eur||0);
+  MB_STAND.alt = MB_STAND.jetzt; MB_STAND.jetzt = m; MB_STAND.gen = D.generatedAt;
+}
+function mbSeitStand(sp, m){
+  if(!MB_STAND.alt) return 0;
+  const a = MB_STAND.alt.get(sp.id+"|"+m.name);
+  return a==null ? 0 : (m.eur||0) - a;
+}
 function mbNeu(){ const b = document.getElementById("mkb-box"); if(b && D){ const x = b.querySelector(".mkb")?.scrollLeft||0; b.innerHTML = markteBoardInhalt(D); const m = b.querySelector(".mkb"); if(m) m.scrollLeft = x; } }
 // live zählt, was jetzt reinkommt: „Nur live" stellt die Sortierung auf „Neu" (zurückschalten geht)
 function mbSchalten(k){ MB[k] = !MB[k]; if(k==="live" && MB.live) MB.neu = true; MB.mehr = [0,0,0,0,0]; mbNeu(); }
@@ -5831,7 +5849,7 @@ function mbKarte(k){
     ${heiss.length?`<div class="mkb-h">${heiss.map(([c,t])=>`<span style="--c:${c}">${t}</span>`).join("")}</div>`:""}
     <div class="mkb-c1">${/^[a-z]{2}$/i.test(sp.land||"")?flagge(sp.land):`<span class="flag" style="display:inline-grid;place-items:center">🌍</span>`}<em>${esc(sp.liga||"")}</em>${zeit}</div>
     <div class="mkb-t"><span${dr==="heim"?' class="dr"':""}>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span${dr==="gast"?' class="dr"':""}>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
-    <div class="mkb-g"><b>${eur(m.eur)}</b>${m.neu>=500?`<small class="neu">+${eur(m.neu)} neu</small>`:""}${linie}</div>
+    <div class="mkb-g">${(()=>{ const d = mbSeitStand(sp, m); return d>=500 ? `<span class="mkb-neu" title="seit der letzten Aktualisierung">NEU +${eur(d)}</span>` : ""; })()}<b>${eur(m.eur)}</b>${m.neu>=500?`<small class="neu">+${eur(m.neu)} in 30 Min</small>`:""}${linie}</div>
     ${B.frisch?`<div class="mkb-bas">Verteilung: nur das neue Geld · Quote jetzt</div>`:""}<div class="mkb-vw"><div class="mkb-v">${[...aw].sort((a,b)=>B.w(b)-B.w(a)).map(a=>`<i style="width:${(100*B.w(a)/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*B.w(a)/sum)} %"></i>`).join("")}</div>${erw(top)!=null?`<u style="left:${(100*erw(top)).toFixed(1)}%" title="So viel Geld auf ${esc(name(top.name))} ließe die Quote erwarten: ${Math.round(100*erw(top))} %"></u>`:""}</div>
     <div class="mkb-l">${reihen.map(a=>{ const an = B.w(a)/sum, e = erw(a), ue = e!=null && an-e>=0.20 && an>=1.5*e && B.sum >= (B.frisch ? 2000 : 20000);
       return `<div class="${a===top?"top":""}"><i style="background:${f(a.name)}"></i><span>${esc(name(a.name))}</span><b>${Math.round(100*an)} %</b><u class="${ue?"ueber":""}" title="erwartet nach Quote">${e!=null?Math.round(100*e)+" %":""}</u><em>${a.quote?q2(a.quote):"–"}</em></div>`; }).join("")}</div>
@@ -5840,6 +5858,7 @@ function mbKarte(k){
   </div>`;
 }
 function markteBoardInhalt(D){
+  mbStand(D);
   const S = mbKarten(D), N = innerWidth<=700 ? 6 : 8;
   S.forEach(L=>L.forEach(k=>{ k.heiss = mbHeiss(D, k.sp, k.m, k.aw); }));
   const wo = new Map();   // Spiel → Spalten, in denen es markiert ist
