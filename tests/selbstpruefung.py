@@ -677,6 +677,15 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("Polymarket-Suche: København = Copenhagen, München = Munich, Akzente egal (Lucas 10.12. Kopenhagen nicht gekauft)")
+def _():
+    import push
+    assert push._paar_gleich("FC Copenhagen", "Lugano", "FC København", "FC Lugano")
+    assert push._paar_gleich("Bayern Munich", "Inter", "FC Bayern München", "Inter Milan")
+    assert push._paar_gleich("Malmo FF", "Sevilla", "Malmö FF", "Sevilla FC")
+    assert not push._paar_gleich("FC Copenhagen", "Lugano", "Brondby", "FC Lugano")
+
+
 @pruefe("A7: KI-Modell — 10 Min nach einem Tor kein Pick, Über 2,5 nach Tor über Startquote veraltet (Lucas 10.12.)")
 def _():
     import ki_picks

@@ -272,8 +272,30 @@ def _tn(x):
 
 
 def _team_gleich(a, b):
-    a, b = _tn(a), _tn(b)
+    a, b = _tn(_flach(a)), _tn(_flach(b))
     return bool(a and b) and (a in b or b in a or a[:5] == b[:5])
+
+
+# 10.12. (Lucas: FC Copenhagen – Lugano kam im Public, auf Polymarket nicht gekauft — dort heißt es „FC København"):
+# Städte, die Betfair englisch und Polymarket in der Landessprache schreiben (oder umgekehrt). Vor dem Vergleich
+# werden Akzente/ø/æ/ß abgeflacht und diese Namen auf eine Form gebracht.
+_STADT = {"kobenhavn": "copenhagen", "koebenhavn": "copenhagen", "munchen": "munich", "muenchen": "munich",
+          "koln": "cologne", "koeln": "cologne", "praha": "prague", "beograd": "belgrade", "bucuresti": "bucharest",
+          "kyiv": "kiev", "kijev": "kiev", "lisboa": "lisbon", "sevilla": "seville", "torino": "turin", "roma": "rome",
+          "milano": "milan", "napoli": "naples", "moskva": "moscow", "athina": "athens", "zurich": "zurich",
+          "geneve": "geneva", "wien": "vienna", "warszawa": "warsaw", "krakow": "cracow", "goteborg": "gothenburg",
+          "malmo": "malmo", "bruxelles": "brussels", "brussel": "brussels", "antwerpen": "antwerp", "den haag": "the hague",
+          "sankt": "saint", "st": "saint", "sporting cp": "sporting lisbon"}
+
+
+def _flach(x):
+    """Akzente und Sonderbuchstaben weg (ø → o, æ → ae, ß → ss), Städtenamen vereinheitlicht. REIN."""
+    import unicodedata
+    x = str(x or "").lower().replace("ø", "o").replace("æ", "ae").replace("ß", "ss").replace("đ", "d").replace("ł", "l")
+    x = unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode()
+    for k, v in _STADT.items():
+        x = re.sub(rf"\b{re.escape(k)}\b", v, x)
+    return x
 
 
 def _team_aehnlich(a, b):
@@ -282,7 +304,7 @@ def _team_aehnlich(a, b):
     import difflib
 
     def n(x):
-        x = re.sub(r"\((ksa|uae|qat|egy|kuw|bhr|omn|w|u\d+)\)", "", str(x or "").lower())
+        x = re.sub(r"\((ksa|uae|qat|egy|kuw|bhr|omn|w|u\d+)\)", "", _flach(x))
         x = re.sub(r"\b(saudi club|club|fc|sc|cf|ac)\b", "", x)
         x = re.sub(r"^\s*(al|el)[\s-]+", "", x.strip())
         return re.sub(r"[^a-z0-9]", "", x)
