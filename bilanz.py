@@ -56,6 +56,8 @@ ARTEN = {"serie": "Dauerzufluss", "pserie": "Dauerzufluss Polymarket", "wal": "W
          "mmABein": "MM2: die übrigen Märkte desselben Pushs (nicht einzeln gepusht)",
          "kiUeber": "A5: KI-Modell auf Über ohne Top-5 — Test-Push in Money (ab 07.12.)",
          "kiUeberU": "A6: zum A5-Push die Über-Linie darunter, still gemessen (ab 07.12.)",
+         "ulDarunter": "UL1: live ≥ 80 % des neuen Geldes auf Unter X,5 → Über (X−1),5, still (ab 10.12.)",
+         "ulGleich": "UL1-Gegenthese: dasselbe Unter-Geld → Über X,5 selbst, still (ab 10.12.)",
          "stakeKS": "KS1: große Stake-Einzelwette (ab $10k) im kleinen Spiel (Betfair < €30k, Wette ≥ halb so groß) — Push in Money (ab 09.12.)",
          "stakeKSaus": "KS1-Vergleich: dieselben Stake-Großwetten in größeren Spielen, still (ab 09.12.)",
          "t12": "T12: Top 3 neu — KI-Über ohne Top-5, erster Einzug, still (ab 08.12.)",

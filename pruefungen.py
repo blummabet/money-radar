@@ -79,6 +79,8 @@ REGISTER = [
      "arten": ["t12", "t12p"], "ab": "2026-12-08T13:00", "ziel": 60, "vergleich": ["top3", "top3p"]},
     {"id": "LU1", "frage": "Quote steigt gegen die Uhr (Lucas 09.12., Garhwal – Hindustan): trifft die Auswahl über 60 Fälle SELTENER, als ihre Quote sagt (Treffer unter erwartet, Rendite der Auswahl mit Obergrenze + 1 Standardfehler unter null)? Dann taugt die Abweichung als Warnung gegen diese Seite. Märkte unter und über €10k getrennt; dazu nach Abstand zur Uhr (15–20 %, 20–30 %, 30–60 %).",
      "arten": ["bfUhrHoch"], "ab": "2026-12-09T09:00", "ziel": 60, "vergleich": ["bfUhr"]},
+    {"id": "UL1", "frage": "Live ≥ 80 % des neuen Geldes (≥ €3k, 15 Min) auf Unter X,5 (Lucas 10.12., Shashemene – NIB): Bringt Über (X−1),5 (Quote 1,40–5,00) über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Vergleich: Über X,5 selbst (Lucas' These, das Unter-Geld sei Over-Lay). Ja → Push in Money; nein → bleibt still.",
+     "arten": ["ulDarunter"], "ab": "2026-12-10T12:00", "ziel": 100, "vergleich": ["ulGleich"]},
     {"id": "KS2", "frage": "Große Stake-Einzelwette im kleinen Spiel (Lucas 09.12., Kuching – Borneo Samarinda; KS2: live höchstens 12 Min alt, kein Tor seit der Wette): ab $10.000, Quote ab 1,35, auf Betfair liegen auf dem Spiel unter €30k und der Einsatz ist mindestens halb so groß. Über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Vergleich: dieselben Großwetten in größeren Spielen (stakeKSaus). Ja → bleibt, ggf. Public; nein → Push aus.",
      "arten": ["stakeKS"], "ab": "2026-12-09T13:00", "ziel": 100, "vergleich": ["stakeKSaus"]},
     {"id": "P25", "frage": "Gegenwind-Sperre: laufen die gesperrten schlechter als die gesendeten Public-Picks?",

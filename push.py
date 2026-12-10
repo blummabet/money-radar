@@ -2418,6 +2418,52 @@ def lu1_still(d):
                 "marktEur": x.get("marktEur"), "stand": st, "minute": x.get("min"), "rot": x.get("rot"), "regel": "LU1"})
 
 
+# Regel UL1 (Lucas 10.12. 12:38, Shashemene – NIB: 99 % des neuen Geldes auf Unter 2,5, er nahm Über 1,5 → 1:1): „es wird echt
+# oft das Under gespielt … ich geh davon aus, dass die das Over wollen und Under layen" — still gemessen, kein Push. Auslöser:
+# live bis Minute 80, in einer Über/Unter-X,5-Linie (1,5 bis 4,5, ganzes Spiel) im letzten Fenster (live 15 Min) ≥ €3k neues
+# Geld und davon ≥ 80 % auf Unter, Über X,5 steht noch bei höchstens 15. Gebucht werden zwei Bücher, je Spiel + Linie einmal (beim ersten Auslösen):
+#   ulDarunter — Über (X−1),5 zur Quote jetzt, wenn 1,40 bis 5,00 (Lucas' Spiel: „mindestens 1 Linie darunter")
+#   ulGleich   — Über X,5 selbst zur Quote jetzt, wenn bis 15 (Lucas' These: das Unter-Geld ist in Wahrheit Over-Lay)
+UL1_NEU_MIN, UL1_ANTEIL, UL1_MIN_MAX, UL1_Q_MIN, UL1_Q_MAX, UL1_Q_GLEICH_MAX = 3000, 0.80, 80, 1.40, 5.0, 15.0
+
+
+def ul1_still(d):
+    for sp in ((d.get("radar") or {}).get("spiele") or []):
+        lv = sp.get("live")
+        if not lv or (isinstance(lv.get("min"), (int, float)) and lv["min"] > UL1_MIN_MAX):
+            continue
+        mk = {}
+        for m in (sp.get("maerkteDetail") or []) + (sp.get("maerkteAbs") or []):
+            if isinstance(m, dict) and m.get("name") not in mk:
+                mk[m.get("name")] = m
+        for name, m in mk.items():
+            r = re.match(r"^Over/Under (\d)\.5 Goals$", str(name))
+            if not r or not 1 <= int(r.group(1)) <= 4:
+                continue
+            x = int(r.group(1))
+            aw = {a.get("name"): a for a in (m.get("auswahl") or []) if isinstance(a, dict)}
+            u, o = aw.get(f"Under {x}.5 Goals"), aw.get(f"Over {x}.5 Goals")
+            neu = sum(max(0, a.get("neu") or 0) for a in aw.values())
+            if not u or neu < UL1_NEU_MIN or (u.get("neu") or 0) < UL1_ANTEIL * neu:
+                continue
+            # fast entschiedene Linie (Über X,5 über 15): Unter-Geld dort ist Abschluss-Geld, kein Signal
+            if not o or not isinstance(o.get("quote"), (int, float)) or o["quote"] > UL1_Q_GLEICH_MAX:
+                continue
+            basis = {"id": sp.get("id"), "heim": sp.get("heim"), "gast": sp.get("gast"), "liga": sp.get("liga"),
+                     "anpfiff": sp.get("anpfiff"), "top5": sp.get("top5"), "live": True, "stand": lv.get("stand"),
+                     "minute": lv.get("min"), "regel": "UL1", "unterNeu": round(u.get("neu") or 0), "marktNeu": round(neu),
+                     "unterLinie": f"Under {x}.5 Goals", "unterQuote": u.get("quote")}
+            dm = mk.get(f"Over/Under {x - 1}.5 Goals") if x >= 2 else None
+            da = {a.get("name"): a for a in ((dm or {}).get("auswahl") or []) if isinstance(a, dict)}.get(f"Over {x - 1}.5 Goals")
+            if da and isinstance(da.get("quote"), (int, float)) and UL1_Q_MIN <= da["quote"] <= UL1_Q_MAX:
+                yield (f"ul|{sp.get('id')}|{x}|d", None, None,
+                       {**basis, "art": "ulDarunter", "markt": f"Over/Under {x - 1}.5 Goals", "auswahl": f"Over {x - 1}.5 Goals",
+                        "quote": da["quote"]})
+            if o["quote"] > 1.01:
+                yield (f"ul|{sp.get('id')}|{x}|g", None, None,
+                       {**basis, "art": "ulGleich", "markt": name, "auswahl": f"Over {x}.5 Goals", "quote": o["quote"]})
+
+
 def ld7_still(d):
     """24.11. Regel LD7: nachhaltiger Quoten-Drop live (build.bf_nachhaltig) still ins Buch, mit Druck-Index des Teams
     (bei Über: der höhere Index beider Teams) — je Spiel + Markt + Auswahl + Stand einmal."""
@@ -2691,7 +2737,7 @@ def ki_ueber(d):
 
 
 # 16.11. (Lucas: AI-Picks abdrehen, wenn kein Potenzial): ki_top3 aus, der AI-Pick mit Geld ist beendet (A4)
-ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pinn_linien_still, bf_drops_still, bf_uhr_still, pk1_still, cm1_push, mm2_push, ki_ueber, cpo_still, tp_still, profi_still, ld7_still, lu1_still)
+ARTEN = (serie, zufluss, live, bf_halbzeit, halbzeit, pinnacle, wale, stake, pinn_linien_still, bf_drops_still, bf_uhr_still, pk1_still, cm1_push, mm2_push, ki_ueber, cpo_still, tp_still, profi_still, ld7_still, lu1_still, ul1_still)
 
 
 # ── Wächter: meldet, wenn eine Datenquelle hängt (einmal), und wenn sie wieder da ist ─────────

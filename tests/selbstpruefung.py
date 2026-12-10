@@ -677,6 +677,26 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("UL1: live ≥ 80 % neues Geld auf Unter X,5 → still Über (X−1),5 und Über X,5 (Lucas 10.12. Shashemene)")
+def _():
+    import push, bilanz, build
+    def m(x, u, o, uq, oq):
+        return {"name": f"Over/Under {x}.5 Goals", "eur": 10000, "auswahl": [
+            {"name": f"Under {x}.5 Goals", "quote": uq, "eur": 8000, "neu": u}, {"name": f"Over {x}.5 Goals", "quote": oq, "eur": 2000, "neu": o}]}
+    sp = {"id": "1", "heim": "Shashemene Kenema", "gast": "NIB FC", "liga": "Ethiopian Higher League", "live": {"min": 61, "stand": [1, 0]},
+          "maerkteDetail": [m(2, 10748, 163, 1.27, 4.5), m(1, 132, 1537, 2.68, 1.59)], "maerkteAbs": [m(3, 5983, 17, 1.05, 21.0)]}
+    aus = {k: b for k, _, _, b in push.ul1_still({"radar": {"spiele": [sp]}})}
+    gleich(sorted(aus), ["ul|1|2|d", "ul|1|2|g"])   # 3,5: Über bei 21,00 = fast entschieden → nichts
+    gleich((aus["ul|1|2|d"]["art"], aus["ul|1|2|d"]["auswahl"], aus["ul|1|2|d"]["quote"]), ("ulDarunter", "Over 1.5 Goals", 1.59))
+    gleich((aus["ul|1|2|g"]["art"], aus["ul|1|2|g"]["auswahl"], aus["ul|1|2|g"]["quote"]), ("ulGleich", "Over 2.5 Goals", 4.5))
+    # unter €3k neu, unter 80 % oder nach der 80. → nichts
+    for sp2 in ({**sp, "maerkteDetail": [m(2, 2000, 100, 1.27, 4.5)], "maerkteAbs": []},
+                {**sp, "maerkteDetail": [m(2, 7000, 3000, 1.27, 4.5)], "maerkteAbs": []},
+                {**sp, "live": {"min": 85, "stand": [1, 0]}}, {**sp, "live": None}):
+        gleich(list(push.ul1_still({"radar": {"spiele": [sp2]}})), [])
+    assert "ulDarunter" in bilanz.ARTEN and "ulGleich" in build.STAT_ARTEN and push.ul1_still in push.ARTEN
+
+
 @pruefe("KS1: Stake-Großwette im kleinen Spiel — Größe = Betfair-Geld auf dem Spiel, nicht die Spielklasse (Lucas 09.12. Kuching)")
 def _():
     import push, build
