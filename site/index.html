@@ -4632,7 +4632,7 @@ function lkKarte(D, t){
     sig.push(["🔁", `Dauerzufluss vorhin ${z.nMax||z.n}× · ${eur(z.eurMax||z.eur)} auf ${esc(auswahlDe(z.auswahl))}${z.qErst&&z.qJetzt?` · ${q2(z.qErst)} → jetzt ${q2(z.qJetzt)}`:""}`]); }
   // Druck steht als eigener Block (lkDruck)
   if(x.ki) sig.push(["🤖", `KI: ${esc(x.ki.tipp||auswahlDe(x.ki.auswahl))} @ ${q2(x.ki.quote)} · fair ${q2(x.ki.fair)}`]);
-  if(x.hoch) sig.push(["📈", `${esc(auswahlDe(x.hoch.auswahl))} ${q2(x.hoch.q0)} → ${q2(x.hoch.quote)}, +${dez(x.hoch.ueber)} % über der Uhr`, "warn"]);
+  if(x.hoch) sig.push(["📈", `${esc(auswahlDe(x.hoch.auswahl))} jetzt ${q2(x.hoch.quote)}, normal wären ${q2(x.hoch.erwartet)} (+${dez(x.hoch.ueber)} %)`, "warn"]);
   if(x.fall) sig.push(["📉", `${esc(auswahlDe(x.fall.auswahl))} ${q2(x.fall.q0)} → ${q2(x.fall.quote)}, ${dez(x.fall.unter)} % unter der Uhr`]);
   const pm = t.q?.poly, sk = t.q?.stake;
   // Quellen als Chips: Betfair gesamt, Polymarket, Stake — je in der Farbe der Quelle
@@ -6098,10 +6098,10 @@ function steigtListe(liste){
     return `<details class="pll-z"><summary>
         <span class="pll-zt"><span class="mk-live">● ${x.min!=null?x.min+"'":"live"}</span><br><b class="pll-st">${(x.stand||[]).join(":")}</b></span>
         <span class="pll-sp"><b>${esc(x.heim)} – ${esc(x.gast)}</b><small>${flagge(x.land)} ${esc(ligaName(x.liga)||x.liga||"")} · ${eur(x.marktEur||0)} im Markt${duenn}${x.rot?` · 🟥 ${x.rot.join(":")}`:""}</small></span>
-        <span class="pll-ms"><span class="pll-m" style="--c:var(--down)"><small>${mk}</small>▲ ${esc(auswahlDe(x.auswahl))}<em>${q2(x.q0)} → ${q2(x.quote)} · +${dez(x.ueber)} % über der Uhr</em></span></span>
+        <span class="pll-ms"><span class="pll-m" style="--c:var(--down)"><small>${mk}</small>▲ ${esc(auswahlDe(x.auswahl))}<em>jetzt ${q2(x.quote)} · normal wären ${q2(x.erwartet)} · +${dez(x.ueber)} %</em></span></span>
       </summary><div class="pll-auf"><div class="fb-t">
         <span>${x.spielMin?`${x.spielMin[0]}' ${q2(x.q0)} → ${x.spielMin[1]}' ${q2(x.quote)}`:""} · kein Tor dazwischen</span>
-        <span>nur mit der Uhr wären ~${q2(x.erwartet)} zu erwarten — die Quote liegt ${dez(x.ueber)} % darüber: Geld läuft gegen ${esc(auswahlDe(x.auswahl))}</span></div>
+        <span>von ${q2(x.q0)} auf ~${q2(x.erwartet)} wäre der normale Anstieg durch die Zeit — steht sie bei ${q2(x.quote)}, liegt sie ${dez(x.ueber)} % darüber: Geld läuft gegen ${esc(auswahlDe(x.auswahl))}</span></div>
         ${sp?`<button class="chip" ${klickSpiel({id:x.id, heim:x.heim, gast:x.gast})}>Spiel öffnen</button>`:""}</div></details>`; }).join("")}</div>`;
 }
 function uhrListe(liste){
@@ -6111,7 +6111,7 @@ function uhrListe(liste){
     return `<details class="pll-z"><summary>
         <span class="pll-zt"><span class="mk-live">● ${x.min!=null?x.min+"'":"live"} · ${(x.stand||[]).join(":")}</span></span>
         <span class="pll-sp"><b>${esc(x.heim)} – ${esc(x.gast)}</b><small>${flagge(x.land)} ${esc(ligaName(x.liga)||x.liga||"")}${x.rot?` · 🟥 ${x.rot.join(":")}`:""}</small></span>
-        <span class="pll-ms"><span class="pll-m f" style="--c:${bdFarbe(x.markt)}"><small>${mk}</small>▼ ${esc(auswahlDe(x.auswahl))}<em>${q2(x.q0)} → ${q2(x.quote)} · ${dez(x.unter)} % unter der Uhr</em></span></span>
+        <span class="pll-ms"><span class="pll-m f" style="--c:${bdFarbe(x.markt)}"><small>${mk}</small>▼ ${esc(auswahlDe(x.auswahl))}<em>jetzt ${q2(x.quote)} · normal wären ${q2(x.erwartet)} · −${dez(x.unter)} %</em></span></span>
       </summary><div class="pll-auf"><div class="fb-t">
         <span>${x.spielMin?`${x.spielMin[0]}' ${q2(x.q0)}`:`vor ${x.fensterMin} Min ${q2(x.q0)}`} · nur mit der Uhr wären ~${q2(x.erwartet)} zu erwarten · jetzt ${q2(x.quote)}</span>
         <span>${x.neu>0?`+${eur(x.neu)} auf diese Auswahl`:"kaum neues Geld auf die Auswahl"} · ${eur(x.marktEur)} im Markt${x.rot?` · Rote Karte im Spiel (${x.rot.join(":")})`:""}</span></div>
