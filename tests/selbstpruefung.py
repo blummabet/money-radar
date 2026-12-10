@@ -677,6 +677,16 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("A7: KI-Modell — 10 Min nach einem Tor kein Pick, Über 2,5 nach Tor über Startquote veraltet (Lucas 10.12.)")
+def _():
+    import ki_picks
+    st = {"o25": 1.71, "u25": 2.2, "hw": 4.3, "dr": 4.0, "aw": 1.9}
+    assert ki_picks.veraltet(("ou", 2.5, "over"), 2.42, st, 15, [0, 1])          # Preis von vor dem Tor
+    assert not ki_picks.veraltet(("ou", 2.5, "over"), 1.45, st, 15, [0, 1])      # nach dem Tor gefallen: ok
+    assert not ki_picks.veraltet(("ou", 2.5, "over"), 2.42, st, 15, [0, 0])      # ohne Tor: Uhr lässt sie steigen
+    assert ki_picks.TOR_RUHE_MIN == 10
+
+
 @pruefe("R52: vor Anpfiff gesperrt, wenn die Quote gegen die Ø Geld-Quote ODER die Quote vor 60 Min um ≥ 3 % stieg (Lucas 10.12. Palace)")
 def _():
     import public

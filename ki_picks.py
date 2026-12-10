@@ -29,6 +29,9 @@ REGEL A2 (10.11.2026 19:40 Wien, Lucas: „was sind das für wilde Picks?" — R
       UNTER der Startquote liegen; steht sie gleich oder darüber, ist sie veraltet → raus.
     • Unter 2,5 bei weniger als 3 Toren ab der 20. Minute: dasselbe gegen die Start-Unter-2,5-Quote.
 
+REGEL A7 (10.12.2026 ~19:10 Wien, Lucas: drei A5-Pushes in der 15. direkt nach dem 0:1 mit Über-2,5-Quoten von vor dem
+  Tor — „was mache ich mit der Info?"): 10 Min nach einem Tor kein Pick, und Über 2,5 gilt bei Toren > 0 als veraltet,
+  solange sie nicht unter der Startquote liegt (ab Minute 0, nicht erst ab der 20.).
 REGEL A3 (10.11.2026 20:00 Wien, Lucas „ja" — Häcken – Chelsea W: Pick in der 28. bei 0:1, in der 42. stand 0:0):
   alles wie A2, dazu: verschwindet in den Live-Daten ein Tor (Spielstand geht zurück — aberkannt oder Datenfehler),
   gilt der Spielstand dieses Spiels als unsicher → für den Rest der Partie keine AI-Picks mehr, offene AI-Picks des
@@ -70,6 +73,7 @@ BASIS = Path(__file__).resolve().parent
 DATEN = BASIS / "site" / "data.json"
 PREISE = BASIS / ".bf" / "betfair_prices.json"
 START = BASIS / ".push_state" / "ki_start.json"
+TOR_RUHE_MIN = 10   # A7 (10.12.): so lange nach einem Tor keine Picks
 STANDMAX = BASIS / ".push_state" / "ki_standmax.json"     # A3: höchster gesehener Stand je Spiel
 JETZT = datetime.now(timezone.utc)
 
@@ -272,9 +276,18 @@ def _text(sp, k, auswahl):
 
 def veraltet(k, q, st, minute, stand):
     """A2: Quote steht noch auf dem Stand vor Anpfiff, obwohl die Lage sie längst gedrückt haben müsste."""
-    if minute < 20 or not st:
+    if not st:
         return False
     h, g = stand
+    # A7 (Lucas 10.12. 19:03, drei A5-Pushes um 19:02 in der 15. bei 0:1 — Jagiellonia Über 2,5 @ 2,42, Rennes @ 1,67,
+    # KuPS @ 2,14: „die Over 2,5 hatten niemals diese Quote"): nach einem Tor MUSS Über billiger sein als vor Anpfiff.
+    # Steht Über X,5 bei Toren > 0 noch auf oder über der Startquote, ist der Preis von vor dem Tor → raus. Ab Minute 0.
+    if k[0] == "ou" and k[2] == "over" and h + g > 0 and k[1] == 2.5:
+        s_q = st.get("o25")
+        if isinstance(s_q, (int, float)) and q >= s_q * 0.98:
+            return True
+    if minute < 20:
+        return False
     if k[0] == "mo":
         s_q = {"heim": st.get("hw"), "gast": st.get("aw"), "remis": st.get("dr")}.get(k[1])
         fuer = (k[1] == "heim" and h > g) or (k[1] == "gast" and g > h) or (k[1] == "remis" and h == g)
@@ -339,6 +352,13 @@ def kandidaten(d, preise, start, unsicher=frozenset()):
             blick.append({**kopf, "fehlt": [x for x, ok in (("ab der 15. Minute", minute >= MIN_VON),
                                                            ("Startquote (Spiel lief schon vor dem Test)", bool(st)),
                                                            ("frische Live-Statistik", stats_ok)) if not ok]})
+            continue
+        # A7: in den ersten 10 Min nach einem Tor sind die Live-Quoten oft noch vom Stand davor (Markt gesperrt, Abruf
+        # zu früh) — kein Pick. Tor-Zeit = wann unser Abruf das Tor zuerst sah (radar.saeulen.tore[].t).
+        tz = [_ts(t.get("t")) for t in ((sp.get("saeulen") or {}).get("tore") or []) if isinstance(t, dict)]
+        tz = [t for t in tz if t]
+        if tz and JETZT - max(tz) < timedelta(minutes=TOR_RUHE_MIN):
+            blick.append({**kopf, "fehlt": [f"{TOR_RUHE_MIN} Min Ruhe nach dem Tor (Quoten noch von davor)"]})
             continue
         info["imFenster"] += 1
         dr = e.get("druck") or {}

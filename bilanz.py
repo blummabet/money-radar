@@ -607,6 +607,11 @@ def top3_messung(buch):
 # Lucas 10.11. („muss void sein, darf nicht zählen"): Pushes, die zu einem Preis rausgingen, den es nie gab. Je Eintrag
 # Markt-/Spiel-Id + Zeitfenster (UTC) der Belege. Gilt für alle Arten (pserie, top3p, publicErg …), auch nachträglich.
 VOID_MANUELL = [
+    # 10.12. A5 um 19:02 direkt nach dem 0:1 (unser Abruf sah das Tor 18:01:21 UTC), Über-2,5-Quoten von vor dem Tor
+    # gebucht (Jagiellonia @ 2,42, Rennes @ 1,67, KuPS @ 2,14) — seit A7 gesperrt
+    ("36367718", "2026-12-10T17:55:00+00:00", "2026-12-10T18:15:00+00:00", "A5 mit Quote von vor dem Tor (A7)", {"kiUeber", "kiUeberU"}),
+    ("36367800", "2026-12-10T17:55:00+00:00", "2026-12-10T18:15:00+00:00", "A5 mit Quote von vor dem Tor (A7)", {"kiUeber", "kiUeberU"}),
+    ("36381146", "2026-12-10T17:55:00+00:00", "2026-12-10T18:15:00+00:00", "A5 mit Quote von vor dem Tor (A7)", {"kiUeber", "kiUeberU"}),
     # 09.12. KS1 am ersten Lauf: Ratchaburi – Manila Digger, Stake-Wette 12:17 UTC (18., 0:0) auf HZ Über 0,5 erst um 12:36
     # gepusht/gebucht, als es schon 1:0 stand — gewonnen, bevor gebucht (seit KS2: live ≤ 12 Min, kein Tor seit der Wette)
     ("36417545", "2026-12-09T12:25:00+00:00", "2026-12-09T13:30:00+00:00", "Wette vor einem Tor, erst danach gebucht", {"stakeKS", "stakeKSaus"}),
