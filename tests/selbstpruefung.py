@@ -677,6 +677,21 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("R52: vor Anpfiff gesperrt, wenn die Quote gegen die Ø Geld-Quote ODER die Quote vor 60 Min um ≥ 3 % stieg (Lucas 10.12. Palace)")
+def _():
+    import public
+    g = {"heim": "Jagiellonia Bialystock", "gast": "Crystal Palace", "maerkteDetail": [{"name": "Match Odds", "auswahl": [
+        {"name": "Crystal Palace", "quote": 1.92, "q60": 1.74, "qGeld": [1.881, 281121]}]}]}
+    m = {"spiel": "Jagiellonia Bialystock – Crystal Palace", "auswahl": "Crystal Palace", "live": False}
+    grund, _b = public.quote_lage(m, [g], [])
+    assert grund and grund.startswith("R52"), grund
+    g["maerkteDetail"][0]["auswahl"][0].update(q60=1.90)          # vor 60 Min schon 1,90 → nur 1 %, Ø Geld 1,88 → 2 %: frei
+    gleich(public.quote_lage(m, [g], [])[0], None)
+    g["maerkteDetail"][0]["auswahl"][0].update(q60=2.05, qGeld=[2.02, 50000])   # fällt → Bonus wie bisher
+    gleich(public.quote_lage(m, [g], []), (None, 2))
+    assert public.REGEL == "R52"
+
+
 @pruefe("UL1: live ≥ 80 % neues Geld auf Unter X,5 → still Über (X−1),5 und Über X,5 (Lucas 10.12. Shashemene)")
 def _():
     import push, bilanz, build
@@ -752,7 +767,7 @@ def _():
 @pruefe("R51: Betfair vor Anpfiff Top-5/Europacup nur ab ×2 Liga-Norm und Seite ≥ 85 % (Lucas 08.12. Barcelona – Man City)")
 def _():
     import public
-    gleich(public.REGEL, "R51")
+    assert public.REGEL >= "R51"   # R51 bleibt gültig, auch wenn später eine neue Regel-Nummer gilt
     c = lambda **k: {"m": {"art": "zufluss", "top5": True, "live": False}, "vt": 0.9, "xnorm": 2.5, **k}
     gleich(public.r51_sperre(c()), None)
     assert "×0.8" in public.r51_sperre(c(xnorm=0.8))                              # Barcelona – Man City
