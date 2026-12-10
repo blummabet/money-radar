@@ -5774,9 +5774,10 @@ function mbMehr(i){ MB.mehr[i] += 8; mbNeu(); }
 // Markierung: hier passiert gerade etwas (neues Geld ≥ ein Viertel des Markts, Quote gegen die Uhr, Dauerzufluss)
 function mbHeiss(D, sp, m, aw){
   const h = [];
-  // 09.12. 21:46: mehr Geld auf einer Seite, als ihre Quote erwarten ließe (≥ 20 Punkte und ≥ 1,5-fach, Markt ab €5k)
+  // 09.12. 21:46: mehr Geld auf einer Seite, als ihre Quote erwarten ließe (≥ 20 Punkte und ≥ 1,5-fach)
   const b = aw && mbBasis(sp, m, aw), er = b && b.er, sum = b ? b.sum : 0;
-  if(er && sum >= (b.frisch ? 2000 : 5000)) aw.forEach((a,i)=>{ const an = b.w(a)/sum;
+  // vor Anpfiff erst ab €20k im Markt (10.12.: bei €11k machen ein, zwei Wetten schon „70 % statt 38 %"); live ab €2k frisch
+  if(er && sum >= (b.frisch ? 2000 : 20000)) aw.forEach((a,i)=>{ const an = b.w(a)/sum;
     if(an-er[i]>=0.20 && an>=1.5*er[i]) h.push(["var(--hz)", `⚖️ ${esc(a.name==="The Draw"?"Remis":auswahlDe(a.name))} ${Math.round(100*an)} % ${b.frisch?"vom neuen Geld ":""}statt ${Math.round(100*er[i])} %`]); });
   if((m.neu||0) >= Math.max(2000, 0.25*(m.eur||0))) h.push(["var(--hz)", `🔥 ${Math.round(100*m.neu/m.eur)} % neu`]);
   if((D.bfUhrHoch||[]).some(x=>String(x.id)===String(sp.id) && (!x.markt || x.markt===m.name))) h.push(["var(--down)", "📈 gegen die Uhr"]);
@@ -5832,7 +5833,7 @@ function mbKarte(k){
     <div class="mkb-t"><span${dr==="heim"?' class="dr"':""}>${esc(sp.heim)}</span><i>${st?st[0]:""}</i><span${dr==="gast"?' class="dr"':""}>${esc(sp.gast)}</span><i>${st?st[1]:""}</i></div>
     <div class="mkb-g"><b>${eur(m.eur)}</b>${m.neu>=500?`<small class="neu">+${eur(m.neu)} neu</small>`:""}${linie}</div>
     ${B.frisch?`<div class="mkb-bas">Verteilung: nur das neue Geld · Quote jetzt</div>`:""}<div class="mkb-vw"><div class="mkb-v">${[...aw].sort((a,b)=>B.w(b)-B.w(a)).map(a=>`<i style="width:${(100*B.w(a)/sum).toFixed(1)}%;background:${f(a.name)}${a===top?"":";opacity:.55"}" title="${esc(name(a.name))} ${Math.round(100*B.w(a)/sum)} %"></i>`).join("")}</div>${erw(top)!=null?`<u style="left:${(100*erw(top)).toFixed(1)}%" title="So viel Geld auf ${esc(name(top.name))} ließe die Quote erwarten: ${Math.round(100*erw(top))} %"></u>`:""}</div>
-    <div class="mkb-l">${reihen.map(a=>{ const an = B.w(a)/sum, e = erw(a), ue = e!=null && an-e>=0.20 && an>=1.5*e;
+    <div class="mkb-l">${reihen.map(a=>{ const an = B.w(a)/sum, e = erw(a), ue = e!=null && an-e>=0.20 && an>=1.5*e && B.sum >= (B.frisch ? 2000 : 20000);
       return `<div class="${a===top?"top":""}"><i style="background:${f(a.name)}"></i><span>${esc(name(a.name))}</span><b>${Math.round(100*an)} %</b><u class="${ue?"ueber":""}" title="erwartet nach Quote">${e!=null?Math.round(100*e)+" %":""}</u><em>${a.quote?q2(a.quote):"–"}</em></div>`; }).join("")}</div>
     ${k.mit && k.mit.length ? `<div class="mkb-mit">auch markiert in ${k.mit.map(j=>`<i style="--c:${MB_SPALTEN[j][3]}">${MB_SPALTEN[j][0]}</i>`).join("")}</div>` : ""}
     ${mbFluss(sp, m.name)}
@@ -5846,7 +5847,8 @@ function markteBoardInhalt(D){
   S.forEach((L,i)=>L.forEach(k=>{ k.mit = k.heiss.length ? (wo.get(String(k.sp.id))||[]).filter(j=>j!==i) : []; }));
   const heissN = S.reduce((s,L)=>s+L.filter(k=>k.heiss.length).length,0);
   if(MB.markiert) S.forEach((L,i)=>{ S[i] = L.filter(k=>k.heiss.length); });
-  else S.forEach(L=>L.sort((a,b)=>(b.heiss.length>0)-(a.heiss.length>0) || b.wert-a.wert));   // markierte zuerst
+  // 10.12. Lucas („wieso ist Lech Posen €11k weiter oben als Bournemouth €88k?"): immer nach Geld sortiert, die Markierung
+  // ist nur der Rand; nur Markierte zeigt der Schalter
   const knopf = (k, an, aus) => `<div class="seg"><button class="${!MB[k]?"an":""}" onclick="MB['${k}']&&mbSchalten('${k}')">${aus}</button><button class="${MB[k]?"an":""}" onclick="MB['${k}']||mbSchalten('${k}')">${an}</button></div>`;
   return `<div class="mkb-sch">${knopf("live","Nur live","Alle")}${knopf("neu","Neu (30 Min)","Geld gesamt")}${knopf("markiert",`Nur markierte · ${heissN}`,"Alle Karten")}<small>Balken = wohin das Geld geht · Strich im Balken und graue % = so viel ließe die Quote erwarten · Säulen = Geld je 10 Min · antippen = Spiel öffnen</small></div>
   <div class="mkb">${MB_SPALTEN.map(([kz,t,h,c],i)=>{ const L = S[i], ges = L.reduce((s,k)=>s+k.wert,0), n = N + MB.mehr[i];
