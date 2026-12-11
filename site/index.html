@@ -5820,6 +5820,9 @@ function mbKarten(D){
       const sx = MB_SPALTEN.findIndex(x=>x[4](m.name)); if(sx<0) continue;
       const aw = (m.auswahl||[]).filter(a=>a.eur>0); if(aw.length<2) continue;
       if(aw.some(a=>a.quote && a.quote<1.06)) continue;
+      // 11.12. Lucas („die 2 in Bolivien machen so keinen Sinn, mit einer 1,14"): in den Tore-Spalten nur Linien, bei denen
+      // beide Seiten mindestens 1,20 stehen — auf der fast sicheren Seite liegt sonst immer fast das ganze Geld
+      if([1,2,4].includes(sx) && aw.some(a=>a.quote && a.quote<1.20)) continue;
       const wert = MB.neu ? (m.neu||0) : (m.eur||0); if(wert<=0) continue;
       spalten[sx].push({sp, m, aw, wert});
     }
