@@ -244,6 +244,31 @@ def quote_info(m, radar):
     return None
 
 
+def schluss_mitschreiben(stand, radar, jetzt):
+    """13.12. (Lucas „ja, gegen die Betfair-Quote mitmessen"): Für jeden gesendeten Public-Tipp vor Anpfiff die Betfair-
+    Quote der Auswahl bei jedem Lauf bis zum Anpfiff überschreiben → die letzte vor Anpfiff ist die Schlussquote
+    (schlussB, schlussBTs, anpfiff). Live-Tipps haben keine Schlussquote. Nur die letzten 24 h. Ändert nichts am Kanal."""
+    n = 0
+    for e in stand.get("liste") or []:
+        if not e.get("gesendet") or e.get("live"):
+            continue
+        t0 = _ts(e.get("zeit"))
+        if not t0 or (jetzt - t0).total_seconds() > 24 * 3600:
+            continue
+        sk = _norm(e.get("spiel"))
+        g = next((x for x in radar or [] if _norm(f"{x.get('heim')} – {x.get('gast')}") == sk), None)
+        if not g:
+            continue
+        ko = _ts(g.get("anpfiff"))
+        if not ko or jetzt >= ko or g.get("live"):
+            continue
+        qi = quote_info(e, [g])
+        if qi and isinstance(qi.get("q"), (int, float)) and qi["q"] > 1:
+            e["schlussB"], e["schlussBTs"], e["anpfiff"] = qi["q"], jetzt.strftime("%Y-%m-%dT%H:%M:%SZ"), g.get("anpfiff")
+            n += 1
+    return n
+
+
 def passt(m) -> bool:
     """m: {art, liga, quote, …} — gilt die Public-Regel 1 für diese Meldung (ohne Kontingent)?"""
     art, q, liga = m.get("art"), m.get("quote"), str(m.get("liga") or "")

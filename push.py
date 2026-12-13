@@ -3324,6 +3324,10 @@ def main() -> int:
             import traceback
             print(f"  public: {exc}")
             print("   " + " | ".join(l.strip() for l in traceback.format_exc().strip().splitlines()[-6:]))
+        try:                         # 13.12.: Betfair-Schlussquote für gesendete Public-Tipps vor Anpfiff (CLV)
+            public.schluss_mitschreiben(pub_stand, (d.get("radar") or {}).get("spiele"), JETZT)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  public-schluss: {exc}")
         public.speichern(pub_stand)
         try:                         # 10.11.: Cocobet auf X — höchstens 3 je Stunde, nichts, was im Public steht
             nx = _x_post().lauf(pub_stand, JETZT, lambda t: senden(token, chat, t, link=False), public._norm)

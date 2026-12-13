@@ -3869,8 +3869,15 @@ def _pub_zeile(p, zeilen, buch, erg_pub, erg_poly, nz):
             if _pub_hand(PUBLIC_VOID, t0.strftime("%Y-%m-%d"), nz(p.get("spiel"))):
                 void, w_ = True, None
             r_ = 0.0 if void else (round(q_p - 1, 3) if w_ == 1 else -1.0) if w_ is not None and q_p else None
+            # 13.12. (Lucas „gegen die Betfair-Quote mitmessen"): CLV = gesendete Quote ÷ Betfair-Schlussquote − 1, wenn die
+            # letzte mitgeschriebene Quote höchstens 20 Min vor Anpfiff lag (public.schluss_mitschreiben). Nur vor Anpfiff.
+            clv_p = None
+            sb_, sbt_, ko_ = p.get("schlussB"), ts(p.get("schlussBTs")), ts(p.get("anpfiff"))
+            if (not p.get("live") and isinstance(q_p, (int, float)) and isinstance(sb_, (int, float)) and sb_ > 1
+                    and sbt_ and ko_ and sbt_ >= ko_ - timedelta(minutes=20)):
+                clv_p = round(100 * (q_p / sb_ - 1), 1)
             zeilen.append([t0.strftime("%Y-%m-%dT%H:%M"), art_p, r_, w_,
-                           q_p, None, best[6], best[7], 1 if p.get("live") else 0, best[9],
+                           q_p, clv_p, best[6], best[7], 1 if p.get("live") else 0, best[9],
                            str(p.get("auswahl") or "")[:40] or best[10], best[11] if len(best) > 11 else None])
             _vorko_anhaengen(zeilen[-1], t0, p.get("anpfiff") or (p.get("m") or {}).get("anpfiff"), p.get("live"))
             # 30.11. (Lucas „ja", Prüfungen LV1 und SP1): Weg in den Kanal (live / Termin / sehr stark …) bzw. Sperr-Regel

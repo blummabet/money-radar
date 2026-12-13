@@ -677,6 +677,23 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("Public-CLV: Betfair-Schlussquote wird bis Anpfiff mitgeschrieben (Lucas 13.12.)")
+def _():
+    import public
+    from datetime import datetime, timezone, timedelta
+    j = datetime(2026, 12, 12, 13, 50, tzinfo=timezone.utc)
+    st = {"liste": [{"zeit": "2026-12-12T13:17", "spiel": "Hertha Berlin – SV Darmstadt", "auswahl": "Hertha Berlin", "gesendet": True,
+                     "live": False, "quote": 1.64},
+                    {"zeit": "2026-12-12T13:20", "spiel": "Hertha Berlin – SV Darmstadt", "auswahl": "Hertha Berlin", "gesendet": False}]}
+    g = {"heim": "Hertha Berlin", "gast": "SV Darmstadt", "anpfiff": "2026-12-12T14:00:00Z",
+         "maerkteDetail": [{"name": "Match Odds", "auswahl": [{"name": "Hertha Berlin", "quote": 1.58}]}]}
+    gleich(public.schluss_mitschreiben(st, [g], j), 1)
+    gleich((st["liste"][0]["schlussB"], st["liste"][0]["anpfiff"]), (1.58, "2026-12-12T14:00:00Z"))
+    assert "schlussB" not in st["liste"][1]
+    gleich(public.schluss_mitschreiben(st, [g], j + timedelta(minutes=15)), 0)
+    gleich(st["liste"][0]["schlussB"], 1.58)
+
+
 @pruefe("Polymarket-Suche: København = Copenhagen, München = Munich, Akzente egal (Lucas 10.12. Kopenhagen nicht gekauft)")
 def _():
     import push
