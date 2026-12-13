@@ -727,6 +727,11 @@ def _():
     assert st["liste"][1]["startFav"] == 1.17 and "startB" not in st["liste"][1]
     assert "startFav" not in st["liste"][2], "vor Anpfiff gesendet: nichts"
     gleich(public.start_mitschreiben(st, [g], j), 0)       # nur einmal
+    import pruefungen
+    z = ["2026-12-13T17:04", "public", 0.44, 1, 1.44] + [None] * 18 + [1.17, 1.17]
+    z[8] = 1
+    fv = lambda zs: next(x for x in pruefungen.stand(zs) if x["id"] == "FV1")["n"]  # noqa: E731
+    gleich((fv([z]), fv([z[:4] + [1.9] + z[5:]]), fv([z[:4] + [1.6] + z[5:24] + [1.5]])), (0, 1, 0))
 
 
 @pruefe("Polymarket-Suche: København = Copenhagen, München = Munich, Akzente egal (Lucas 10.12. Kopenhagen nicht gekauft)")

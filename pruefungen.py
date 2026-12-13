@@ -79,6 +79,8 @@ REGISTER = [
      "arten": ["t12", "t12p"], "ab": "2026-12-08T13:00", "ziel": 60, "vergleich": ["top3", "top3p"]},
     {"id": "LU1", "frage": "Quote steigt gegen die Uhr (Lucas 09.12., Garhwal – Hindustan): trifft die Auswahl über 60 Fälle SELTENER, als ihre Quote sagt (Treffer unter erwartet, Rendite der Auswahl mit Obergrenze + 1 Standardfehler unter null)? Dann taugt die Abweichung als Warnung gegen diese Seite. Märkte unter und über €10k getrennt; dazu nach Abstand zur Uhr (15–20 %, 20–30 %, 30–60 %).",
      "arten": ["bfUhrHoch"], "ab": "2026-12-09T09:00", "ziel": 60, "vergleich": ["bfUhr"]},
+    {"id": "FV1", "frage": "Favorit live (Lucas 13.12., Viking 1,17 vor Anpfiff, zur Pause 1,44): Live-Public-Tipps in Spielen mit klarem Favoriten (Siegquote vor Anpfiff ≤ 1,40), gesendet zu Quote ≥ 1,50 — über 40 Tipps besser als die übrigen Live-Public-Tipps (Rendite ± Standardfehler, Treffer vs. erwartet)? Getrennt: Auswahl = der Favorit (startB ≤ 1,40) vs. andere Märkte. Ja → Topf-Bonus vorschlagen; nein → bleibt Messung.",
+     "arten": ["public"], "filter": {"live": True, "startFavMax": 1.40, "quoteMin": 1.50}, "ab": "2026-12-13T17:00", "ziel": 40, "vergleich": ["public"]},
     {"id": "UL1", "frage": "Live ≥ 80 % des neuen Geldes (≥ €3k, 15 Min) auf Unter X,5 (Lucas 10.12., Shashemene – NIB): Bringt Über (X−1),5 (Quote 1,40–5,00) über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Vergleich: Über X,5 selbst (Lucas' These, das Unter-Geld sei Over-Lay). Ja → Push in Money; nein → bleibt still.",
      "arten": ["ulDarunter"], "ab": "2026-12-10T12:00", "ziel": 100, "vergleich": ["ulGleich"]},
     {"id": "KS2", "frage": "Große Stake-Einzelwette im kleinen Spiel (Lucas 09.12., Kuching – Borneo Samarinda; KS2: live höchstens 12 Min alt, kein Tor seit der Wette): ab $10.000, Quote ab 1,35, auf Betfair liegen auf dem Spiel unter €30k und der Einsatz ist mindestens halb so groß. Über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Vergleich: dieselben Großwetten in größeren Spielen (stakeKSaus). Ja → bleibt, ggf. Public; nein → Push aus.",
@@ -121,7 +123,10 @@ def stand(zeilen, jetzt=None):
         ok = lambda z: (("live" not in f or bool(z[8]) == f["live"]) and ("top5" not in f or bool(z[7]) == f["top5"])  # noqa: E731
                         and (not weg or (len(z) > 20 and any(str(z[20] or "").startswith(w) for w in weg)))
                         and ("quote" not in f or (isinstance(z[4], (int, float)) and f["quote"][0] <= z[4] < f["quote"][1]))
-                        and ("druckMin" not in f or (len(z) > 22 and z[22] is not None and (z[21] or 0) >= f["druckMin"])))
+                        and ("druckMin" not in f or (len(z) > 22 and z[22] is not None and (z[21] or 0) >= f["druckMin"]))
+                        # 13.12. FV1: Favorit vor Anpfiff ≤ startFavMax (Index 24), Quote jetzt ≥ quoteMin
+                        and ("startFavMax" not in f or (len(z) > 24 and isinstance(z[24], (int, float)) and z[24] <= f["startFavMax"]
+                                                         and isinstance(z[4], (int, float)) and z[4] >= f.get("quoteMin", 1))))
         zahl = lambda arten, mit_f=False: sum(1 for z in zeilen if z[1] in arten and z[0] >= p["ab"] and z[2] is not None  # noqa: E731
                                               and not _void(z) and (not mit_f or ok(z)))
         n = zahl(p["arten"], True) if p["arten"] else None
