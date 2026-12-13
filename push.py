@@ -1665,6 +1665,28 @@ def verteilung(d, b):
     return None
 
 
+def _poly_ein_wallet(d, x):
+    """13.12. (Lucas, Lorient – Lille: „$245k in 40 Min … kann mir nicht vorstellen, dass die Kohle erst jetzt kam" — es war
+    fast alles EIN Wallet, $208k in vier Käufen): wie viel der Serie von der größten Adresse kam. Grundlage sind die größten
+    Einzelkäufe des Markts (polyFluss.gross, Top 5) — also eher zu wenig als zu viel. Zeile nur ab 40 % des Betrags. REIN."""
+    m = next((m for m in ((d.get("polyFluss") or {}).get("maerkte") or []) if m.get("key") == x.get("id")), None)
+    if not m or not x.get("usd"):
+        return ""
+    je = {}
+    for g in m.get("gross") or []:
+        if g.get("auf") == x.get("auswahl") and g.get("wallet") and (g.get("vor") or 0) <= (x.get("dauerMin") or 40):
+            je[g["wallet"]] = je.get(g["wallet"], 0) + (g.get("usd") or 0)
+    if not je:
+        return ""
+    w, b = max(je.items(), key=lambda t: t[1])
+    if b < 0.4 * x["usd"]:
+        return ""
+    n = sum(1 for g in m.get("gross") or [] if g.get("wallet") == w and g.get("auf") == x.get("auswahl")
+            and (g.get("vor") or 0) <= (x.get("dauerMin") or 40))
+    return (f"👤 davon <b>{geld(round(b), '$')} von 1 Wallet</b> ({n} {'Kauf' if n == 1 else 'Käufe'}, {w[:6]}…{w[-4:]}) — "
+            f"{'fast alles ein Käufer' if b >= 0.75 * x['usd'] else 'ein großer Käufer dabei'}\n")
+
+
 def _poly_geld_block(d, x, lab):
     """Lucas 09.11. (Phantom – ILLYRIANS: „$9,3k — ist das jetzt viel oder wenig? Keinen Plan, wie viel gesamt auf dem
     Markt liegt"): wie beim Betfair-Push der ganze Markt je Seite als Balken, das neue Geld dahinter.
@@ -2101,7 +2123,8 @@ def serie(d):
                 # Lucas 26.10. („erst 92 %, dann 97 % auf die andere Seite — wie geht das?"): der Anteil gilt nur für DIESES
                 # Zeitfenster, nicht für den ganzen Markt — steht jetzt dabei, samt Summe aller Käufe darin
                 + f"<i>= {round(x.get('anteil') or 0)} % aller Käufe in diesen {x['dauerMin']} Min "
-                  f"({geld(round(x['usd'] * 100 / max(1, x.get('anteil') or 100)), '$')}, nicht nur Wale)</i>\n\n"
+                  f"({geld(round(x['usd'] * 100 / max(1, x.get('anteil') or 100)), '$')}, nicht nur Wale)</i>\n"
+                + _poly_ein_wallet(d, x) + "\n"
                 + (lambda blk: (f"<i>Die Liste zeigt, wer auf Sieg hält — das neue Geld läuft gegen {e(mg.group(1))}.</i>\n"
                                 if blk and lab.startswith("gegen ") else "") + blk)(_poly_geld_block(d, x, lab))
                 + f"<code>{_balken(x['saeulen'])}</code> <i>letzte 4 h, je Säule 10 Min</i>\n"

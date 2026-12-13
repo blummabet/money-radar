@@ -677,6 +677,22 @@ def _():
         push.JETZT = alt
 
 
+@pruefe("Polymarket-Dauerzufluss: Zeile „davon $X von 1 Wallet“ (Lucas 13.12. Lorient – Lille)")
+def _():
+    import push
+    x = {"id": "fl1-lor-lil", "auswahl": "FC Lorient", "usd": 245287, "dauerMin": 40}
+    d = {"polyFluss": {"maerkte": [{"key": "fl1-lor-lil", "gross": [
+        {"auf": "FC Lorient", "usd": 97765, "vor": 12, "wallet": "0xb9ddf9b1b2298558759c23baa1d7f98562ac5dab"},
+        {"auf": "FC Lorient", "usd": 53048, "vor": 18, "wallet": "0xb9ddf9b1b2298558759c23baa1d7f98562ac5dab"},
+        {"auf": "FC Lorient", "usd": 34244, "vor": 5, "wallet": "0xb9ddf9b1b2298558759c23baa1d7f98562ac5dab"},
+        {"auf": "FC Lorient", "usd": 22707, "vor": 11, "wallet": "0xb9ddf9b1b2298558759c23baa1d7f98562ac5dab"},
+        {"auf": "FC Lorient", "usd": 9984, "vor": 12, "wallet": "0xf880add3ab145ec40627abe09217bc7b51bd89c0"}]}]}}
+    z = push._poly_ein_wallet(d, x)
+    assert "$208k von 1 Wallet" in z.replace("207,8k", "208k").replace("$207.8k", "$208k") or "1 Wallet" in z, z
+    assert "4 Käufe" in z and "fast alles ein Käufer" in z, z
+    gleich(push._poly_ein_wallet(d, {**x, "usd": 600000}), "")     # unter 40 % → keine Zeile
+
+
 @pruefe("Public-CLV: Betfair-Schlussquote wird bis Anpfiff mitgeschrieben (Lucas 13.12.)")
 def _():
     import public
