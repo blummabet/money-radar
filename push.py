@@ -3351,6 +3351,10 @@ def main() -> int:
             public.schluss_mitschreiben(pub_stand, (d.get("radar") or {}).get("spiele"), JETZT)
         except Exception as exc:  # noqa: BLE001
             print(f"  public-schluss: {exc}")
+        try:                         # 13.12.: Betfair-Siegquoten vor Anpfiff für gesendete Live-Public-Tipps (Favorit live)
+            public.start_mitschreiben(pub_stand, (d.get("radar") or {}).get("spiele"), JETZT)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  public-start: {exc}")
         public.speichern(pub_stand)
         try:                         # 10.11.: Cocobet auf X — höchstens 3 je Stunde, nichts, was im Public steht
             nx = _x_post().lauf(pub_stand, JETZT, lambda t: senden(token, chat, t, link=False), public._norm)

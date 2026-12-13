@@ -710,6 +710,25 @@ def _():
     gleich(st["liste"][0]["schlussB"], 1.58)
 
 
+@pruefe("Favorit live: Siegquoten vor Anpfiff für Live-Public-Tipps aus der Spielreihe (Lucas 13.12. Viking)")
+def _():
+    import public
+    from datetime import datetime, timezone
+    j = datetime(2026, 12, 13, 17, 5, tzinfo=timezone.utc)
+    ko = int(datetime(2026, 12, 13, 16, 0, tzinfo=timezone.utc).timestamp() // 60)
+    st = {"liste": [{"zeit": "2026-12-13T17:04", "spiel": "Viking – Ham-Kam", "auswahl": "Viking", "gesendet": True, "live": True},
+                    {"zeit": "2026-12-13T17:04", "spiel": "Viking – Ham-Kam", "auswahl": "Over 1.5 Goals", "gesendet": True, "live": True},
+                    {"zeit": "2026-12-13T15:00", "spiel": "Viking – Ham-Kam", "auswahl": "Viking", "gesendet": True, "live": False}]}
+    g = {"heim": "Viking", "gast": "Ham-Kam", "anpfiff": "2026-12-13T16:00:00Z",
+         "reihe": [["15:40", 26404, 1.17, 11.0, 16.5, ko - 20], ["16:00", 47050, 1.21, 10.0, 14.5, ko],
+                   ["16:55", 143862, 1.44, 5.1, 9.8, ko + 55]]}
+    gleich(public.start_mitschreiben(st, [g], j), 2)
+    gleich((st["liste"][0]["startB"], st["liste"][0]["startFav"]), (1.17, 1.17))
+    assert st["liste"][1]["startFav"] == 1.17 and "startB" not in st["liste"][1]
+    assert "startFav" not in st["liste"][2], "vor Anpfiff gesendet: nichts"
+    gleich(public.start_mitschreiben(st, [g], j), 0)       # nur einmal
+
+
 @pruefe("Polymarket-Suche: København = Copenhagen, München = Munich, Akzente egal (Lucas 10.12. Kopenhagen nicht gekauft)")
 def _():
     import push

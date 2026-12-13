@@ -3883,6 +3883,11 @@ def _pub_zeile(p, zeilen, buch, erg_pub, erg_poly, nz):
             # 30.11. (Lucas „ja", Prüfungen LV1 und SP1): Weg in den Kanal (live / Termin / sehr stark …) bzw. Sperr-Regel
             # als Feld „weg" (Index 20)
             _weg_anhaengen(zeilen[-1], p.get("grund") if p.get("gesendet") else (str(p.get("sperre") or "")[:4].rstrip(":") or None))
+            # 13.12. (Lucas: Favorit live statt −1 vor Anpfiff): Betfair-Siegquoten vor Anpfiff als „startB" (Index 23, Auswahl)
+            # und „startFav" (Index 24, kleinere Siegquote) — public.start_mitschreiben, nur Live-Tipps
+            if isinstance(p.get("startFav"), (int, float)):
+                zeilen[-1].extend([None] * (23 - len(zeilen[-1])))
+                zeilen[-1].extend([p.get("startB"), p["startFav"]])
             # Lucas 08.11.: Polymarket-Schattenbuch — derselbe Tipp zum Polymarket-Preis im Moment des Posts.
             # „publicPoly": zur Poly-Quote abgerechnet, usd = Liquidität bis +2 Cent, faktor = gepostete Quote.
             # „publicPolyNein": gab es auf Polymarket nicht — Grund in Spalte „lage", Ergebnis zur geposteten Quote.
@@ -4187,7 +4192,7 @@ def statistik(burst, finder):
     except Exception as exc:  # noqa: BLE001
         print(f"  topf-dynamik: {exc}")
     zeilen.sort(key=lambda z: z[0])
-    (BASIS / "site" / "statistik.json").write_text(json.dumps({"stand": iso(JETZT), "felder": ["zeit", "art", "r", "w", "quote", "clv", "liga", "top5", "live", "titel", "auswahl", "lage", "usd", "faktor", "stake", "qg", "sp", "clvx", "ueb", "vorKo", "weg", "druckAus", "druckGeg"], "zeilen": zeilen}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (BASIS / "site" / "statistik.json").write_text(json.dumps({"stand": iso(JETZT), "felder": ["zeit", "art", "r", "w", "quote", "clv", "liga", "top5", "live", "titel", "auswahl", "lage", "usd", "faktor", "stake", "qg", "sp", "clvx", "ueb", "vorKo", "weg", "druckAus", "druckGeg", "startB", "startFav"], "zeilen": zeilen}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     _sg = (BASIS / "site" / "statistik.json").stat().st_size
     if _sg > SPEICHER_GRENZEN["statistik"]:
         FEHLER.append(f"Speicher: statistik.json {_sg / 1e6:.1f} MB — ältere Monate verdichten")

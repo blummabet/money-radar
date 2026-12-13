@@ -269,6 +269,39 @@ def schluss_mitschreiben(stand, radar, jetzt):
     return n
 
 
+def start_mitschreiben(stand, radar, jetzt):
+    """13.12. (Lucas: Viking 1,1 vor Anpfiff, zur Pause 1,44 — „Favorit live statt −1 vor Anpfiff"): Für jeden gesendeten
+    Live-Public-Tipp die Betfair-Siegquoten vor Anpfiff aus der Spielreihe (letzte Zeile vor dem Anpfiff) festhalten:
+    startFav = die kleinere der beiden Siegquoten, startB = Vor-Anpfiff-Quote der Auswahl (nur bei Sieg/Remis-Auswahl).
+    Nur mitschreiben, keine Regel. Einmal je Eintrag, letzte 24 h."""
+    n = 0
+    for e in stand.get("liste") or []:
+        if not e.get("gesendet") or not e.get("live") or "startFav" in e:
+            continue
+        t0 = _ts(e.get("zeit"))
+        if not t0 or (jetzt - t0).total_seconds() > 24 * 3600:
+            continue
+        sk = _norm(e.get("spiel"))
+        g = next((x for x in radar or [] if _norm(f"{x.get('heim')} – {x.get('gast')}") == sk), None)
+        ko = _ts((g or {}).get("anpfiff"))
+        if not g or not ko:
+            continue
+        ko_min = int(ko.timestamp() // 60)
+        vor = [z for z in g.get("reihe") or [] if isinstance(z, list) and len(z) >= 6 and isinstance(z[5], (int, float))
+               and z[5] < ko_min and all(isinstance(z[i], (int, float)) and z[i] > 1 for i in (2, 3, 4))]
+        if not vor:
+            continue
+        hw, dr, aw = vor[-1][2], vor[-1][3], vor[-1][4]
+        e["startFav"] = min(hw, aw)
+        roh = str(e.get("auswahlRoh") or e.get("auswahl") or "").strip().lower()
+        sb = {str(g.get("heim") or "").strip().lower(): hw, str(g.get("gast") or "").strip().lower(): aw,
+              "the draw": dr, "remis": dr, "unentschieden": dr}.get(roh)
+        if sb:
+            e["startB"] = sb
+        n += 1
+    return n
+
+
 def passt(m) -> bool:
     """m: {art, liga, quote, …} — gilt die Public-Regel 1 für diese Meldung (ohne Kontingent)?"""
     art, q, liga = m.get("art"), m.get("quote"), str(m.get("liga") or "")
