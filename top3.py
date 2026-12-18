@@ -30,7 +30,7 @@ def _ts(s):
 
 
 def team(n):
-    t = unicodedata.normalize("NFD", str(n or "")).encode("ascii", "ignore").decode().lower()
+    t = __import__("namen").ascii_flach(str(n or ""), "NFD").lower()
     t = re.sub(r"\(.*?\)", " ", t)
     w = [x for x in re.split(r"[^a-z0-9]+", t) if len(x) >= 3 and x not in STOP]
     return w[0] if w else str(n or "").lower().strip()

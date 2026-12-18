@@ -38,7 +38,7 @@ def _norm(x) -> str:
     """klein, ohne Akzente, nur a-z0-9 (Geldradar-Kopie: ohne poly_cross_sport, Akzente zusätzlich weg — „Skövde"/„Skovde")."""
     import re
     import unicodedata
-    t = unicodedata.normalize("NFKD", str(x or "")).encode("ascii", "ignore").decode()
+    t = __import__("namen").ascii_flach(str(x or ""))
     return re.sub(r"[^a-z0-9]", "", t.lower())
 
 
@@ -67,7 +67,7 @@ def _skelett(x) -> str:
     """Name ohne Klammer-Zusatz („(KSA)"), ohne Füllwörter (FC, Al …), nur a-z0-9 zusammen."""
     import re
     import unicodedata
-    t = unicodedata.normalize("NFKD", str(x or "")).encode("ascii", "ignore").decode().lower()
+    t = __import__("namen").ascii_flach(str(x or "")).lower()
     t = re.sub(r"\(.*?\)", " ", t)
     return "".join(w for w in re.sub(r"[^a-z0-9]", " ", t).split() if w not in _FUELL)
 

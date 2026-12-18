@@ -292,7 +292,7 @@ def _flach(x):
     """Akzente und Sonderbuchstaben weg (ø → o, æ → ae, ß → ss), Städtenamen vereinheitlicht. REIN."""
     import unicodedata
     x = str(x or "").lower().replace("ø", "o").replace("æ", "ae").replace("ß", "ss").replace("đ", "d").replace("ł", "l")
-    x = unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode()
+    x = __import__("namen").ascii_flach(x)
     for k, v in _STADT.items():
         x = re.sub(rf"\b{re.escape(k)}\b", v, x)
     return x
@@ -1167,7 +1167,7 @@ _KS1_RAUSCHEN = {"club", "city", "united", "sport", "sports", "sporting", "footb
 
 def _ks1_worte(name):
     import unicodedata
-    t = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
+    t = __import__("namen").ascii_flach(str(name or "")).lower()
     return {x for x in re.split(r"[^a-z0-9]+", t) if len(x) >= 4 and x not in _KS1_RAUSCHEN}
 
 

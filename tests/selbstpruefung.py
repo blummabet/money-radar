@@ -710,6 +710,15 @@ def _():
     gleich(st["liste"][0]["schlussB"], 1.58)
 
 
+@pruefe("Namen: türkisches ı und Co. fallen nicht weg (Lucas 18.12. Kasımpaşa – Fenerbahçe nicht gefunden)")
+def _():
+    import namen, build, push
+    gleich(namen.ascii_flach("Kasımpaşa SK").lower(), "kasimpasa sk")
+    gleich(namen.ascii_flach("Bodø/Glimt Æ ß Łódź"), "Bodo/Glimt AE ss Lodz")
+    assert build._gleich("Kasımpaşa SK", "Kasimpasa") and build._gleich("Fenerbahçe SK", "Fenerbahce")
+    assert push._team_gleich("Kasımpaşa SK", "Kasimpasa")
+
+
 @pruefe("Favorit live: Siegquoten vor Anpfiff für Live-Public-Tipps aus der Spielreihe (Lucas 13.12. Viking)")
 def _():
     import public

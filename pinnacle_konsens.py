@@ -281,7 +281,7 @@ _ALIAS = {
 
 def _norm(s) -> list:
     """Team-Name -> Liste signifikanter Tokens (klein, akzentfrei, ohne Rausch-Tokens/Zahlen)."""
-    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode()
+    s = __import__("namen").ascii_flach(str(s or ""))
     s = re.sub(r"[^a-z0-9 ]", " ", s.lower())
     return [_ALIAS.get(t, t) for t in s.split() if t and t not in _NOISE and not t.isdigit()]
 
@@ -606,7 +606,7 @@ def elf_marker(name) -> frozenset:
     Leere Menge = erste Herrenmannschaft. Bewusst auf dem ROHEN Namen, nicht auf `_norm`:
     dort faellt genau die Kurzform weg, um die es geht.
     """
-    s = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode()
+    s = __import__("namen").ascii_flach(str(name or ""))
     s = re.sub(r"[^a-z0-9 ]", " ", s.lower())
     return frozenset(t for t in s.split() if _ELF_MARKER_RX.match(t))
 

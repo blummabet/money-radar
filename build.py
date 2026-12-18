@@ -1433,7 +1433,7 @@ def stake_ks1(hr):
 def _norm_name(t):
     """„Atlético de Madrid" und „Atletico Madrid" sind dieselbe Auswahl."""
     import unicodedata
-    t = unicodedata.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().lower()
+    t = __import__("namen").ascii_flach(str(t or "")).lower()
     return " ".join(w for w in t.replace("-", " ").split() if w not in {"de", "fc", "cf", "sc", "the", "club"})
 
 
@@ -2942,7 +2942,7 @@ _ALIAS = {"utd": "united", "man": "manchester", "atl": "atletico", "atletico": "
 
 def _tokens(name):
     import unicodedata
-    t = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
+    t = __import__("namen").ascii_flach(str(name or "")).lower()
     t = re.sub(r"\(.*?\)", " ", t)
     aus = set()
     for w in re.split(r"[^a-z0-9]+", t):

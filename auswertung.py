@@ -103,7 +103,7 @@ try:
     pm = json.loads((Path(__file__).resolve().parent / ".pm" / "poly_maerkte.json").read_text(encoding="utf-8")).get("maerkte") or {}
     STOP = {"al","el","fc","sc","cf","ac","as","ud","cd","sk","fk","club","de","la","le","the","real","ca","ss","us","sv","vfb","vfl","tsg","u19","u21","u23","w","team"}
     def tok(n):
-        n = unicodedata.normalize("NFD", str(n or "")).encode("ascii","ignore").decode().lower()
+        n = __import__("namen").ascii_flach(str(n or ""), "NFD").lower()
         return [w for w in _re.split(r"[^a-z0-9]+", _re.sub(r"\(.*?\)", " ", n)) if len(w) >= 3 and w not in STOP]
     idx = []
     for k, m in pm.items():
