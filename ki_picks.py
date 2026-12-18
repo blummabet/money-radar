@@ -324,7 +324,7 @@ def kandidaten(d, preise, start, unsicher=frozenset()):
     aus, blick = [], []
     for sp in (d.get("radar") or {}).get("spiele") or []:
         lv = sp.get("live") or {}
-        if not lv:
+        if not lv or sp.get("quotenAlt"):          # 18.12.: Quoten von vor dem Tor (build.quoten_tor_pruefen)
             continue
         info["live"] += 1
         sid = str(sp.get("id"))

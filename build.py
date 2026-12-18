@@ -824,7 +824,7 @@ def bf_uhr(prices, bf_hist, hoch=None):
     aus = []
     for m in (prices or {}).get("matches") or []:
         mid, ko, li = str(m.get("matchId")), ts(m.get("kickoff")), m.get("liveInfo") or {}
-        if not ko or ko > JETZT or li.get("finished"):
+        if not ko or ko > JETZT or li.get("finished") or m.get("quotenAlt"):
             continue
         pts = [x for x in (bf_hist or {}).get(mid) or [] if isinstance(x, dict) and isinstance(x.get("sel"), dict) and ts(x.get("ts"))]
         if len(pts) < 4:
@@ -941,7 +941,7 @@ def bf_nachhaltig(prices, bf_hist):
     aus = []
     for m in (prices or {}).get("matches") or []:
         mid, ko, li = str(m.get("matchId")), ts(m.get("kickoff")), m.get("liveInfo") or {}
-        if not ko or ko > JETZT or li.get("finished"):
+        if not ko or ko > JETZT or li.get("finished") or m.get("quotenAlt"):
             continue
         pts = [x for x in (bf_hist or {}).get(mid) or [] if isinstance(x, dict) and isinstance(x.get("sel"), dict) and ts(x.get("ts"))]
         if len(pts) < 5 or JETZT - ts(pts[-1]["ts"]) > timedelta(minutes=12):
@@ -2216,6 +2216,7 @@ def betfair_radar(prices, bf_hist, norm, norm_state=None):
                              and li.get("goal_v1") != li.get("goal_v2")
                              and isinstance(mo.get("hw" if li.get("goal_v1") > li.get("goal_v2") else "aw"), (int, float))
                              and mo.get("hw" if li.get("goal_v1") > li.get("goal_v2") else "aw") < 1.40),
+            "quotenAlt": bool(m.get("quotenAlt")),            # 18.12.: Quoten von vor dem Tor (quoten_tor_pruefen)
             "eur": round(vol), "xnorm": xnorm, "normEur": b.get("med"), "normN": b.get("n"), "normGeschaetzt": bool(b.get("geschaetzt")),
             "geldMin": geld_min,
             "ligaEur": (liga_eur.get(m.get("league")) or {}).get("med"), "ligaN": (liga_eur.get(m.get("league")) or {}).get("n"), "geldAuf": geld_auf, "totEur": round(tot), "phase": ph, "rang": rang,
@@ -2283,7 +2284,8 @@ def halbzeit(prices):
             continue
         dt_min = (kick - JETZT).total_seconds() / 60
         minute = li.get("time")
-        if dt_min > 30 * 60 or dt_min < -52 or li.get("is_ht") or (dt_min < 0 and isinstance(minute, (int, float)) and minute > 45):
+        if dt_min > 30 * 60 or dt_min < -52 or li.get("is_ht") or (dt_min < 0 and isinstance(minute, (int, float)) and minute > 45) \
+                or (dt_min < 0 and m.get("quotenAlt")):
             continue                      # −52 statt −75: die Minute hängt in der Pause manchmal bei 45 (20.10.)
         mk = m.get("markets") or {}
         maerkte = []
@@ -2419,7 +2421,7 @@ def bf_ht_pushes(prices, norm=None):
         basis = {"id": str(m.get("matchId")), "heim": m.get("home"), "gast": m.get("away"), "liga": m.get("league"),
                  "land": m.get("country"), "anpfiff": m.get("kickoff"), "top": top,
                  "live": ({"min": li.get("time"), "stand": [li.get("goal_v1"), li.get("goal_v2")]} if li.get("time") is not None else None)}
-        if not _bf_hz_offen(m):
+        if not _bf_hz_offen(m) or m.get("quotenAlt"):
             continue
         # 🔵 einseitiges HZ-Geld
         best = None
@@ -2550,7 +2552,7 @@ def live_zufluss(radar):
             fl = [f for f in fl if f.get("markt") not in SIEG_MAERKTE]
         fl = [f for f in fl if not _linie_durch(f.get("markt"), (sp.get("live") or {}).get("stand"))]
         d = fl[0]["eur"] if fl else None
-        if not sp.get("live") or not d:
+        if not sp.get("live") or not d or sp.get("quotenAlt"):
             continue
         out.append({k: sp.get(k) for k in ("id", "heim", "gast", "liga", "land", "anpfiff", "live", "eur", "xnorm",
                                             "quoten", "verteilung", "marktZufluss", "top5", "rang")} | {"zuflussEur": d, "fluss": fl})
@@ -4426,10 +4428,41 @@ def minuten_pruefen(prices, bf_hist):
         FEHLER.append(f"Spielminute bei {n} Spiel(en) nach der Uhr geschätzt (Betwatch-Minute stand still)")
 
 
+def quoten_tor_pruefen(prices) -> int:
+    """18.12. (Lucas: Lecce – Inter 0:1 in Min. 14, HZ-Push „Inter 87 % @ 2,08" — bei Führung unmöglich): Nach einem Tor
+    setzt Betfair die Märkte kurz aus, Betwatch liefert dann noch die Quoten VOR dem Tor, der Spielstand ist aber schon
+    neu. Erkennbar an einer schon gerissenen Torlinie, deren Über noch deutlich über 1 steht (dort: 1. HZ Über 0,5 @ 1,46
+    bei 0:1). Solche Spiele bekommen quotenAlt=True; alle Live-Signale lassen sie in diesem Lauf aus. → Anzahl."""
+    n = 0
+    for m in (prices or {}).get("matches") or []:
+        li = m.get("liveInfo") or {}
+        g1, g2 = li.get("goal_v1"), li.get("goal_v2")
+        ko = ts(m.get("kickoff"))
+        if li.get("finished") or not ko or ko > JETZT or not isinstance(g1, (int, float)) or not isinstance(g2, (int, float)):
+            continue
+        tore = g1 + g2
+        if tore < 1:
+            continue
+        erste_hz = not li.get("is_ht") and isinstance(li.get("time"), (int, float)) and li["time"] <= 45
+        for name, x in (m.get("markets") or {}).items():
+            mm = re.match(r"^(Over/Under|First Half Goals) (\d+)\.5( Goals)?$", str(name))
+            if not mm or (mm.group(1) == "First Half Goals" and not erste_hz) or tore <= int(mm.group(2)):
+                continue
+            ueber = next((r for r in x.get("runners") or [] if isinstance(r, dict) and str(r.get("name", "")).startswith("Over")), None)
+            if ueber and isinstance(ueber.get("odd"), (int, float)) and ueber["odd"] > 1.15:
+                m["quotenAlt"] = True
+                n += 1
+                break
+    if n:
+        FEHLER.append(f"Quoten von vor dem Tor bei {n} Live-Spiel(en) — Live-Signale dort ausgelassen")
+    return n
+
+
 def main() -> int:
     prices = laden_bf("betfair_prices.json")
     bf_hist = laden_bf("betfair_history.json")
     minuten_pruefen(prices, bf_hist)
+    quoten_tor_pruefen(prices)
     bf_norm = eigen("betfair_league_norm.json", default={})            # liga_norm.py
     bf_norm_state = eigen("betfair_league_norm_state.json", default={})
     # R50 08.12. (Lucas: Odds API gekündigt): pinnacle_konsens läuft nicht mehr — den letzten Stand im Cache NICHT weiter

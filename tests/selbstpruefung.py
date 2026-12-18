@@ -710,6 +710,21 @@ def _():
     gleich(st["liste"][0]["schlussB"], 1.58)
 
 
+@pruefe("Quoten von vor dem Tor: gerissene Torlinie mit Über > 1,15 → Spiel für Live-Signale gesperrt (Lucas 18.12. Lecce – Inter)")
+def _():
+    import build
+    from datetime import timedelta
+    ko = (build.JETZT - timedelta(minutes=16)).isoformat()
+    def spiel(ueber05):
+        return {"matchId": 1, "kickoff": ko, "liveInfo": {"time": 14, "goal_v1": 0, "goal_v2": 1},
+                "markets": {"First Half Goals 0.5": {"runners": [{"name": "Over 0.5 Goals", "odd": ueber05}]},
+                            "Over/Under 1.5 Goals": {"runners": [{"name": "Over 1.5 Goals", "odd": 1.9}]}}}
+    p = {"matches": [spiel(1.46), spiel(1.01)]}
+    gleich(build.quoten_tor_pruefen(p), 1)
+    assert p["matches"][0].get("quotenAlt") and not p["matches"][1].get("quotenAlt")
+    gleich(build.bf_ht_pushes({"matches": [p["matches"][0]]}), [])
+
+
 @pruefe("Namen: türkisches ı und Co. fallen nicht weg (Lucas 18.12. Kasımpaşa – Fenerbahçe nicht gefunden)")
 def _():
     import namen, build, push
