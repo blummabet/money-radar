@@ -27,7 +27,7 @@ import top3 as _top3
 BASIS = Path(__file__).resolve().parent
 STAND = BASIS / ".push_state" / "public.json"
 WIEN = ZoneInfo("Europe/Vienna")
-REGEL = "R53"   # R53 21.12. ~17:30 Quote steigt vor Anpfiff OHNE Zeitfenster: gesperrt, wenn die Betfair-Quote der Auswahl seit €1k Geld im Spiel schon ≥ 3 % tiefer stand (Lucas, Al-Ittihad – Al-Shabab 2,14 → 2,32 über 3 h — R52 sah nur 60 Min) · R52 R52 10.12. ~18:35 Quote steigt vor Anpfiff wird gegen BEIDE Bezüge geprüft — Ø Geld-Quote der letzten Stunde UND Quote vor 60 Min; steigt sie gegen einen um ≥ 3 %, gesperrt (Lucas, Jagiellonia – Crystal Palace: 1,74 → 1,92, €280k im Schnitt zu 1,88 — R28 maß nur gegen die 1,88 und ließ es durch) · R51 08.12. ~18:50 Betfair vor Anpfiff in Top-5/Europacup nur ab ×2 Liga-Norm (echte Norm) UND Seite ≥ 85 % des Markts (Lucas nach Barcelona – Man City: „Kriterien bei Top 5 viel strenger") · R50 08.12. ~10:30 Odds API gekündigt (Lucas, endet 22.12.): Pinnacle-Teil von R27/R28 (Quote vom 3-h-Hoch) entfällt — der Pinnacle-Abgleich für Betfair-Spiele kam nur aus der Odds API; R27/R28 prüfen nur noch Betfair. R30 (Pinnacle-Drop-Push auf derselben Seite) bleibt, Pinnacle kommt dafür aus API-Football (Stand bis ~3 h alt) · R49 07.12. ~11:35 Stake nicht mehr ins Public (seit R44 48 Tipps, 42 % bei 48 % erwartet, −24 % ± 14, beide Hälften im Minus) · R48 05.12. ~08:10 Unter aus keiner Quelle mehr ins Public (Public Unter 8 Tipps −31 %, Zufluss vor Anpfiff 50 −13 %) · R46 30.11. ~11:45 Polymarket-Wal nicht mehr ins Public (442 Tipps −0,1 %, im Public erlaubt 69 −6 %) · R45 30.11. ~11:35 Betfair-Geld vor Anpfiff auf Über nicht ins Public (Zufluss 69 Tipps −11 %, Dauerzufluss 48 −10 %) · R44 30.11. ~11:30 Stake live nur mit Burst (große Einzelwette) ins Public — live mit Burst 21 Tipps +24 %, ohne 60 Tipps −10 % · R43 28.11. ~19:00 Polymarket-Dauerzufluss Top-5 nicht ins Public · R42 26.11. ~20:20 live Geld auf den Sieg des führenden Teams in keiner Art im Kanal · R41 26.11. ~15:20 Dauerzufluss (vor Anpfiff, beim Anpfiff, live), dessen Quote seit Serienbeginn ohne Tor > 5 % über dem Uhr-Anteil stieg, nicht in den Kanal (Lay-Verdacht) · R40 25.11. ~13:40 Live-Dauerzufluss auf Tor-Linie mit Quote > 15 % über der Uhr-Erwartung ohne Tor (Lay-Verdacht) nicht in den Kanal, wie R8 · R38 22.11. 16:15 Stake-Geld relativ zum Betfair-/Polymarket-Markt des Spiels (voll ab 5 %) · R37 22.11. 16:05 Stake nur ab 2× Liga-Norm (unter 2×: 20 Tipps −20 %) · R36 21.11. ~19:50 Wal nur ab $10.000 Einsatz (Messung seit 03.11.: ≥ $10k +14,8 %, darunter −13,7 %) · R35 20.11. ~18:40 60–70 % nur mit Wal/Stake/Pinnacle auf derselben Seite (Dauerzufluss-Ausnahme weg); Geld-Punkte relativ zum Markt (voll ab 10 % Polymarket / 3 % Betfair) · R34 18.11. ~18:40 Verteilung Pflicht: Seite ≥ 70 % des Markts (60–70 % nur mit Wal), unbekannt nur bei ≥ 2 Quellen; Stake 3 nur mit ≥ 2 Quellen · R33 18.11. ~11:00 Liga-Teil im Topf aus dem geschrumpften Liga-Gewicht (Liga-Regel LW2): (Gewicht − Schnitt) / 3, höchstens ±4 — im Mittel kleiner als vorher (|Punkte| Ø 1,4 → 0,9) · R32 18.11. Tor-Linie still mitgemessen (T8) · R31 17.11. Topf-Gewichte lernen still (R31) · R30 16.11. ~13:00 Pinnacle-Drop mit Geld (Push „Pinnacle · Drop vor Anpfiff") auf dieselbe Seite: +3 Punkte für den Kandidaten im Topf, keine eigenen Pinnacle-Picks · R29 16.11. ~12:45 Betfair-Geld auf Unter vor Anpfiff wieder im Kanal (R7 gilt nur noch live) · R28 16.11. ~12:45 wie R27, Betfair-Teil misst gegen die Ø Quote, zu der das Geld der letzten Stunde gematcht wurde (qGeld, ab €2k gezählt), sonst wie bisher gegen die Quote vor 60 Min · R27 15.11. ~12:10 vor Anpfiff: Quote steigt (Betfair +3 % in 60 Min oder Pinnacle −1,5 pp vom 3-h-Hoch) → gesperrt, fällt sie → +2 Punkte · R26 14.11. ~23:40 ALLE Nations Leagues (UEFA A–D, CONCACAF …) in keiner Art im Kanal (ersetzt R24) · R25 14.11. ~22:30 Gegenwind: Stake/Polymarket/Betfair klar auf der Gegenseite → nicht in den Kanal · R24 14.11. ~22:30 UEFA Nations League A in keiner Art im Kanal · R23 14.11. ~11:45 Freundschaftsspiele in keiner Art im Kanal · R22 13.11. ~17:25 Termin erst ab 9 Punkten (vorher 5) · R20 10.11. ~9:00 Liga-Wertung aus dem Liga-Buch (Fußball, 90 Tage, alle Spiele mit klarem hohem Geld) bzw. allen eigenen Messungen, jedes Spiel+Auswahl einmal · R19 09.11. ~18:50 Geld vor Anpfiff aus allen Ligen (Regel-5-Sperre auf große Ligen aufgehoben, Regel 2 entfernt) · R18 09.11. ~15:30 Polymarket-Dauerzufluss nicht public, wenn bewährtes Geld (≥ $5k, CLV-Untergrenze > 0) oder ein Wal-Push der letzten 6 h auf der Gegenseite liegt (FOKUS – Alliance) · R17 07.11. ~18:00 englische Championship in keiner Art im Kanal · R16 07.11. ~17:30 Stake-Pakete auf ein Team → Team-Sieg zur Betfair-Quote · R15 07.11. ~17:20 Polymarket-Dauerzufluss wieder, nur live + Team-Sieg · R14 07.11. ~17:05 Fix-Verdacht nicht mehr im Kanal · R13 07.11. ~17:00 Liga-Wertung im Topf (±4 Punkte aus eigener Liga-Bilanz) · R12 07.11. ~16:05 Polymarket-Dauerzufluss wieder raus (Lucas „0815-Dreck"; über alles n=384, 56 % bei 54 % erwartet, +4 %) · R11 07.11. ~13:30 Premier League in keiner Art im Kanal · R10 07.11. ~8:45 Polymarket-Dauerzufluss in den Kanal; Stake ohne eigene Quote nimmt die Betfair-Quote · R9 05.11. ~20:15 Live-Kandidat nur ohne Tor seit dem Signal und höchstens 10 Min alt · R8 05.11. ~6:15 Live-Dauerzufluss mit Quote +15 % ohne Tor (Lay-Verdacht) nicht in den Kanal · R7 04.11. ~12:40 Betfair-Geld auf Unter nicht in den Kanal · R6 03.11. ~13:10 live Dauerzufluss: nur Geld seit dem letzten Tor zählt (Kobe – Ratchaburi) · R5 02.11. 21:30 Dauerzufluss aus allen Ligen, 21:35 Quote ab 1,50 überall (Geld vor Anpfiff weiter nur große Ligen) · (R4 ab 02.11. 16 Uhr: Live-Kandidaten dürfen den nächsten Termin vorziehen, ab 18 Uhr erst ab 10 Punkten) · R1 31.10. 10:30 · R2 31.10. 13:10 ohne PL-Betfair-Signale · R3 02.11. ~14:15 Wal nur ≥ 2× üblicher Einsatz, max. 1 je Fenster
+REGEL = "R54"   # R54 21.12. ~18:30 Inventur (Lucas „zu viele Regeln, wir schneiden uns"; Notiz regel-inventur-dezember): R35, R45, R46, R49, R15-Einschränkung, R23/R26, R14 raus (gesperrte Gruppen nicht schlechter als das Erlaubte); Topf-Punkte nur noch Quellen, Pinnacle, Wal, Alter — Geld-, Liga-, Ketten- und Signal-Punkte raus (trennten nicht); Termin ab 2 Punkten, sofort ab 9, kurz vor Anpfiff/live vorziehen ab 5 · R53 R53 21.12. ~17:30 Quote steigt vor Anpfiff OHNE Zeitfenster: gesperrt, wenn die Betfair-Quote der Auswahl seit €1k Geld im Spiel schon ≥ 3 % tiefer stand (Lucas, Al-Ittihad – Al-Shabab 2,14 → 2,32 über 3 h — R52 sah nur 60 Min) · R52 10.12. ~18:35 Quote steigt vor Anpfiff wird gegen BEIDE Bezüge geprüft — Ø Geld-Quote der letzten Stunde UND Quote vor 60 Min; steigt sie gegen einen um ≥ 3 %, gesperrt (Lucas, Jagiellonia – Crystal Palace: 1,74 → 1,92, €280k im Schnitt zu 1,88 — R28 maß nur gegen die 1,88 und ließ es durch) · R51 08.12. ~18:50 Betfair vor Anpfiff in Top-5/Europacup nur ab ×2 Liga-Norm (echte Norm) UND Seite ≥ 85 % des Markts (Lucas nach Barcelona – Man City: „Kriterien bei Top 5 viel strenger") · R50 08.12. ~10:30 Odds API gekündigt (Lucas, endet 22.12.): Pinnacle-Teil von R27/R28 (Quote vom 3-h-Hoch) entfällt — der Pinnacle-Abgleich für Betfair-Spiele kam nur aus der Odds API; R27/R28 prüfen nur noch Betfair. R30 (Pinnacle-Drop-Push auf derselben Seite) bleibt, Pinnacle kommt dafür aus API-Football (Stand bis ~3 h alt) · R49 07.12. ~11:35 Stake nicht mehr ins Public (seit R44 48 Tipps, 42 % bei 48 % erwartet, −24 % ± 14, beide Hälften im Minus) · R48 05.12. ~08:10 Unter aus keiner Quelle mehr ins Public (Public Unter 8 Tipps −31 %, Zufluss vor Anpfiff 50 −13 %) · R46 30.11. ~11:45 Polymarket-Wal nicht mehr ins Public (442 Tipps −0,1 %, im Public erlaubt 69 −6 %) · R45 30.11. ~11:35 Betfair-Geld vor Anpfiff auf Über nicht ins Public (Zufluss 69 Tipps −11 %, Dauerzufluss 48 −10 %) · R44 30.11. ~11:30 Stake live nur mit Burst (große Einzelwette) ins Public — live mit Burst 21 Tipps +24 %, ohne 60 Tipps −10 % · R43 28.11. ~19:00 Polymarket-Dauerzufluss Top-5 nicht ins Public · R42 26.11. ~20:20 live Geld auf den Sieg des führenden Teams in keiner Art im Kanal · R41 26.11. ~15:20 Dauerzufluss (vor Anpfiff, beim Anpfiff, live), dessen Quote seit Serienbeginn ohne Tor > 5 % über dem Uhr-Anteil stieg, nicht in den Kanal (Lay-Verdacht) · R40 25.11. ~13:40 Live-Dauerzufluss auf Tor-Linie mit Quote > 15 % über der Uhr-Erwartung ohne Tor (Lay-Verdacht) nicht in den Kanal, wie R8 · R38 22.11. 16:15 Stake-Geld relativ zum Betfair-/Polymarket-Markt des Spiels (voll ab 5 %) · R37 22.11. 16:05 Stake nur ab 2× Liga-Norm (unter 2×: 20 Tipps −20 %) · R36 21.11. ~19:50 Wal nur ab $10.000 Einsatz (Messung seit 03.11.: ≥ $10k +14,8 %, darunter −13,7 %) · R35 20.11. ~18:40 60–70 % nur mit Wal/Stake/Pinnacle auf derselben Seite (Dauerzufluss-Ausnahme weg); Geld-Punkte relativ zum Markt (voll ab 10 % Polymarket / 3 % Betfair) · R34 18.11. ~18:40 Verteilung Pflicht: Seite ≥ 70 % des Markts (60–70 % nur mit Wal), unbekannt nur bei ≥ 2 Quellen; Stake 3 nur mit ≥ 2 Quellen · R33 18.11. ~11:00 Liga-Teil im Topf aus dem geschrumpften Liga-Gewicht (Liga-Regel LW2): (Gewicht − Schnitt) / 3, höchstens ±4 — im Mittel kleiner als vorher (|Punkte| Ø 1,4 → 0,9) · R32 18.11. Tor-Linie still mitgemessen (T8) · R31 17.11. Topf-Gewichte lernen still (R31) · R30 16.11. ~13:00 Pinnacle-Drop mit Geld (Push „Pinnacle · Drop vor Anpfiff") auf dieselbe Seite: +3 Punkte für den Kandidaten im Topf, keine eigenen Pinnacle-Picks · R29 16.11. ~12:45 Betfair-Geld auf Unter vor Anpfiff wieder im Kanal (R7 gilt nur noch live) · R28 16.11. ~12:45 wie R27, Betfair-Teil misst gegen die Ø Quote, zu der das Geld der letzten Stunde gematcht wurde (qGeld, ab €2k gezählt), sonst wie bisher gegen die Quote vor 60 Min · R27 15.11. ~12:10 vor Anpfiff: Quote steigt (Betfair +3 % in 60 Min oder Pinnacle −1,5 pp vom 3-h-Hoch) → gesperrt, fällt sie → +2 Punkte · R26 14.11. ~23:40 ALLE Nations Leagues (UEFA A–D, CONCACAF …) in keiner Art im Kanal (ersetzt R24) · R25 14.11. ~22:30 Gegenwind: Stake/Polymarket/Betfair klar auf der Gegenseite → nicht in den Kanal · R24 14.11. ~22:30 UEFA Nations League A in keiner Art im Kanal · R23 14.11. ~11:45 Freundschaftsspiele in keiner Art im Kanal · R22 13.11. ~17:25 Termin erst ab 9 Punkten (vorher 5) · R20 10.11. ~9:00 Liga-Wertung aus dem Liga-Buch (Fußball, 90 Tage, alle Spiele mit klarem hohem Geld) bzw. allen eigenen Messungen, jedes Spiel+Auswahl einmal · R19 09.11. ~18:50 Geld vor Anpfiff aus allen Ligen (Regel-5-Sperre auf große Ligen aufgehoben, Regel 2 entfernt) · R18 09.11. ~15:30 Polymarket-Dauerzufluss nicht public, wenn bewährtes Geld (≥ $5k, CLV-Untergrenze > 0) oder ein Wal-Push der letzten 6 h auf der Gegenseite liegt (FOKUS – Alliance) · R17 07.11. ~18:00 englische Championship in keiner Art im Kanal · R16 07.11. ~17:30 Stake-Pakete auf ein Team → Team-Sieg zur Betfair-Quote · R15 07.11. ~17:20 Polymarket-Dauerzufluss wieder, nur live + Team-Sieg · R14 07.11. ~17:05 Fix-Verdacht nicht mehr im Kanal · R13 07.11. ~17:00 Liga-Wertung im Topf (±4 Punkte aus eigener Liga-Bilanz) · R12 07.11. ~16:05 Polymarket-Dauerzufluss wieder raus (Lucas „0815-Dreck"; über alles n=384, 56 % bei 54 % erwartet, +4 %) · R11 07.11. ~13:30 Premier League in keiner Art im Kanal · R10 07.11. ~8:45 Polymarket-Dauerzufluss in den Kanal; Stake ohne eigene Quote nimmt die Betfair-Quote · R9 05.11. ~20:15 Live-Kandidat nur ohne Tor seit dem Signal und höchstens 10 Min alt · R8 05.11. ~6:15 Live-Dauerzufluss mit Quote +15 % ohne Tor (Lay-Verdacht) nicht in den Kanal · R7 04.11. ~12:40 Betfair-Geld auf Unter nicht in den Kanal · R6 03.11. ~13:10 live Dauerzufluss: nur Geld seit dem letzten Tor zählt (Kobe – Ratchaburi) · R5 02.11. 21:30 Dauerzufluss aus allen Ligen, 21:35 Quote ab 1,50 überall (Geld vor Anpfiff weiter nur große Ligen) · (R4 ab 02.11. 16 Uhr: Live-Kandidaten dürfen den nächsten Termin vorziehen, ab 18 Uhr erst ab 10 Punkten) · R1 31.10. 10:30 · R2 31.10. 13:10 ohne PL-Betfair-Signale · R3 02.11. ~14:15 Wal nur ≥ 2× üblicher Einsatz, max. 1 je Fenster
 #                · R4 02.11. ~15 Uhr: sammeln statt sofort — Topf, Punkte, drei Termine je Fenster
 WAL_MIN_FAKTOR = 2.0
 WAL_MIN_USD = 10000    # Regel 36 (21.11.)
@@ -37,7 +37,8 @@ AB = "2026-10-31T10:30:00+00:00"
 ZIEL = 60
 JE_FENSTER = 3
 FENSTER = ((0, 12, "12:00"), (12, 16, "16:00"), (16, 20, "20:00"), (20, 24, None))   # von, bis, „nächste ab"
-ARTEN = {"serie", "zufluss", "stake", "wal", "pserie"}   # pserie nur live + Team-Sieg (R15) · fix raus R14 (07.11. 17:05: seit 02.11. −22 %) · pserie war R10 (07.11. 8:45) – R12 (07.11. 16:05) wieder raus
+ARTEN = {"serie", "zufluss", "stake", "wal", "pserie", "fix"}   # R54 21.12.: fix wieder drin (R14 aufgehoben)
+_ARTEN_ALT = {"serie", "zufluss", "stake", "wal", "pserie"}   # pserie nur live + Team-Sieg (R15) · fix raus R14 (07.11. 17:05: seit 02.11. −22 %) · pserie war R10 (07.11. 8:45) – R12 (07.11. 16:05) wieder raus
 NUR_ALLE_LIGEN = {"stake", "fix"}
 
 GROSS = re.compile(
@@ -366,15 +367,13 @@ def passt(m) -> bool:
     # da sind wir sehr schwach"): Freundschaftsspiele in keiner Art im Kanal — international, U-Teams, Frauen und Klub-
     # Testspiele (Statistik bis 14.11.: Public 2 Tipps, beide verloren; Dauerzufluss 7 Tipps, 1 getroffen bei 57 %
     # erwartet, −79 %). Trades-Channel und Buch bleiben.
-    if re.search(r"friendl|freundschaft|testspiel", liga, re.I):
-        return False
+    # R54 (21.12.): R23 aufgehoben — Freundschaft/Nations League seit Regelstart 119 Tipps +5 %, nicht schlechter als das Erlaubte
     # Regel 24 (Lucas 14.11. 22:03, Portugal – Dänemark 0:2 nach Betfair-Geld vor Anpfiff auf Portugal: „die Ansage war,
     # dass wir die Nations League A sperren — B, C und die anderen Gruppen nicht"): UEFA Nations League A in keiner Art
     # im Kanal. Stake schreibt nur „UEFA Nations League" (ohne Gruppe) — das prüft gegenwind() über das Betfair-Spiel.
     # Regel 26 (Lucas 14.11. 23:36: „pass die 24er Regel so an, dass alle Nations League raus sind — ist zu mühsam diese
     # Liga. Die messen wir einfach weiter, aber bitte aus Public raus"): jede Nations League, jede Gruppe, auch CONCACAF.
-    if NL_A_RX.search(liga):
-        return False
+    # R54 (21.12.): R26 aufgehoben (siehe R23)
     # Regel 3 (Lucas 02.11., Penafiel – Feirense „$2.770 auf Penafiel — wieso kam der?"): ein Wal nur, wenn die Wallet
     # mindestens doppelt so viel setzt wie sonst (Überzeugung statt Größe). Vor GROSS geprüft — sonst ließ „Segunda"
     # (gemeint war die spanische) auch die portugiesische 2. Liga ohne diese Prüfung durch.
@@ -388,8 +387,7 @@ def passt(m) -> bool:
     # R46 (Lucas 30.11. 11:41 „nehmen wir raus, sind sowieso wertlos"): Polymarket-Wal in keinem Fall mehr ins Public.
     # Wal-Pushes über alles 442 Tipps −0,1 %; im Public erlaubt (ab $10k, vor Anpfiff) 69 Tipps −6 %, zuletzt 15 Tage −23 %.
     # Money-Kanal (🐋/🎯) und Messung bleiben.
-    if art == "wal":
-        return False
+    # R54 (21.12.): R46 aufgehoben — Wal seit 30.11. 132 Tipps −1 %, nicht schlechter als das Erlaubte (R3/R36 bleiben)
     # Regel 37 (Lucas 22.11. 16:03 „ja", Anlass Barcelona – Villarreal: $51.700 auf Barcelona in Public, nur 1,8× der
     # Liga-Norm auf Stake): Stake-Geld zählte absolut. Stake-Pushes seit 10.11. unter 2× der Norm: 20 Tipps, 45 % bei 56 %
     # erwartet, −20 %. Jetzt kommt ein Stake-Pick nur mit mindestens doppelt so viel wie in Liga und Phase üblich in den
@@ -406,8 +404,7 @@ def passt(m) -> bool:
     # 48 % erwartet, −24 % ± 14, beide Hälften im Minus (vor Anpfiff 25 · −27 %, live 23 · −21 %). ST1 (Ziel 60) nicht
     # abgewartet. Stake geht aus keiner Lage mehr als eigene Quelle in den Kanal. Als Bestätigung/Gegenwind (R25, R34, R35)
     # zählt Stake-Geld weiter; Money-Kanal und Messung bleiben.
-    if art == "stake":
-        return False
+    # R54 (21.12.): R49 aufgehoben — Stake seit 07.12. 149 Tipps +8 % ± 12 (R37/R44 bleiben)
     # Regel 7 (Lucas 04.11., Pohang – G-Osaka 12' 0:0 „Unter 2,5 @ 1,51", Endstand 2:3: „im alten Projekt haben wir Under
     # rausgenommen … bei hohen Einsätzen auf Unter ist viel gelayed"): Betfair-Geld auf Unter geht nicht in den Kanal.
     # Push in den Trades-Channel und Buch bleiben (gemessen wird weiter). Stake/Wal sind nicht betroffen (dort gibt es kein Lay).
@@ -426,9 +423,7 @@ def passt(m) -> bool:
     # R45 (Lucas 30.11. 11:32 „nimm's raus"): Betfair-Geld VOR Anpfiff auf Über geht nicht in den Kanal. Zufluss vor
     # Anpfiff Über 69 Tipps, 52 % bei 57 % erwartet, −11 % (30 Tage: 38 · −18,5 %); Dauerzufluss vor Anpfiff Über 48 · −10 %.
     # Live-Über bleibt erlaubt. Money-Kanal und Messung bleiben.
-    if art in ("serie", "zufluss") and not m.get("live") \
-            and re.match(r"^\s*(over|über|ueber)\b", str(m.get("auswahlRoh") or m.get("auswahl") or ""), re.I):
-        return False
+    # R54 (21.12.): R45 aufgehoben — Über vor Anpfiff seit 30.11. 29 Tipps +17 % (± 16)
     # Regel 8 (Lucas 05.11. 06:08, Athletico-PR – Vasco 10' 0:0: €72k auf Athletico, Quote trotzdem 2,48 → 2,94, Endstand
     # 1:3): Live-Dauerzufluss im Sieg-Markt, dessen Quote seit Serienbeginn ohne Tor um mehr als 15 % stieg, geht nicht in
     # den Kanal — gematchtes Geld war dann eher Lay. Trades-Push (mit ⚠️) und Buch bleiben, gemessen wird weiter.
@@ -473,9 +468,8 @@ def passt(m) -> bool:
         # 242 Tipps, +14 %. Money-Channel + Messung bleiben; Betrag wird seit 28.11. mitgeschrieben → Prüfung R43.
         if m.get("top5"):
             return False
-        roh = str(m.get("auswahlRoh") or m.get("auswahl") or "")
-        if not m.get("live") or re.match(r"^\s*(draw|remis|gegen |over|under|über|unter|both|yes|no)\b", roh, re.I):
-            return False
+        # R54 (21.12.): R15 aufgehoben — Polymarket-Dauerzufluss auch vor Anpfiff und in anderen Märkten (vor Anpfiff seit
+        # 07.11. 330 Tipps +5 %, „gegen X" vor Anpfiff +24 %); Unter bleibt über R48 draußen
         return 1.5 <= q < 3.0
     if art == "serie":
         return 1.5 <= q < 3.0
@@ -491,8 +485,11 @@ TERMINE = {0: (540, 620, 700), 1: (60, 140, 220), 2: (60, 140, 220), 3: (60, 140
 # Regel 22 (Lucas 13.11. 17:15, Moldova – Kazakhstan „wonach hat das System das ausgewählt?" — ein einziges Signal, €16k,
 # ~5,4 Punkte, ging um 17:00 als Lückenfüller raus): Termin erst ab 9 Punkten. Topf seit 31.10. nach Punkten (gesendet +
 # nicht gesendet): 5–9 Punkte 148 Tipps ≈ ±0 %, 9–12 71 · ≈ +7 %, ab 12 51 · ≈ +14 %. Lieber ein leerer Termin.
-MIN_PUNKTE, EXPRESS, LETZTE_CHANCE, NAH_H = 9.0, 14.0, 9.0, 4
-LIVE_VORZIEHEN = 10.0  # 02.11. 16 Uhr: ein Live-Kandidat lebt nur 20 Min, die Termine liegen 80 Min auseinander → er darf vorziehen
+# R54 (21.12.): neue Skala ohne Geld/Liga/Kette/Signale — Grundwert 2, +4 je weiterer Quelle, +3 Pinnacle, Wal bis +4.
+# Termin: jeder Kandidat, der alle Sperren übersteht. Sofort: zweite Quelle + Pinnacle. Kurz vor Anpfiff (war −23 %) und
+# live vorziehen nur mit Bestätigung (zweite Quelle oder Pinnacle oder Wal-Faktor ≥ 3).
+MIN_PUNKTE, EXPRESS, LETZTE_CHANCE, NAH_H = 2.0, 9.0, 5.0, 4
+LIVE_VORZIEHEN = 5.0  # 02.11. 16 Uhr: ein Live-Kandidat lebt nur 20 Min, die Termine liegen 80 Min auseinander → er darf vorziehen
 QUELLE = {"serie": "betfair", "zufluss": "betfair", "fix": "betfair", "stake": "stake", "wal": "poly", "pserie": "poly"}
 
 
@@ -635,15 +632,16 @@ def punkte(c, jetzt):
     p = _punkte_roh(c, jetzt)
     if p is None:
         return None
+    # R54 (21.12.): Liga-Punkte raus — Kandidaten mit Liga-Bonus −7 %, mit Abzug −5 %, ohne +5 %; gute Ligen bleiben
+    # nicht gut (+20 % → ±0). Der Wert wird nur noch mitgeschrieben.
     w = LIGA_WERT.get(liga_schluessel((c.get("m") or {}).get("liga")))
+    (c.get("teile") or {}).pop("liga", None)
     if w:
-        c.setdefault("teile", {})["liga"] = round(w[0], 2)
-    else:
-        (c.get("teile") or {}).pop("liga", None)
+        c.setdefault("stillPunkte", {})["liga"] = round(w[0], 2)
     F = _topf_faktoren()
     if F and c.get("teile"):
         return round(2 + sum(v * float(F.get(k, 1.0)) for k, v in c["teile"].items()), 1)
-    return round(p + (w[0] if w else 0), 1)
+    return p
 
 
 def _punkte_roh(c, jetzt):
@@ -686,8 +684,11 @@ def _punkte_roh(c, jetzt):
                 je_art[a] *= min(1.0, je_art[a] / mk / GELD_REF[vq])
     geld = sum(je_art.values())
     kette = max([e.get("n") or 0 for e in ev if e.get("art") in ("serie", "pserie")] or [0])
-    teile = {"signale": min(5, len(ev) - 1), "quellen": 4 * (len(quellen) - 1),
-             "geld": (min(8, max(0, 2 * math.log2(geld / 5000))) if geld > 0 else 0), "kette": min(4, kette / 2),
+    # R54 (21.12., Inventur): Geld-, Ketten- und Signal-Punkte trennten nicht (mit Bonus −5 bis −36 %, ohne +2 bis +5 %) —
+    # sie bleiben nur zum Mitschreiben im Feld „still" erhalten. Das Geld bleibt Eintrittskarte, nicht Rangfolge.
+    c["stillPunkte"] = {"signale": min(5, len(ev) - 1), "geld": round(min(8, max(0, 2 * math.log2(geld / 5000))) if geld > 0 else 0, 2),
+                        "kette": min(4, kette / 2)}
+    teile = {"quellen": 4 * (len(quellen) - 1),
              "wal": min(4, max([e.get("faktor") or 0 for e in ev if e.get("art") == "wal"] or [0])),
              "alt": -3 if alter > 90 else 0, "pinn": PINN_PUNKTE_BONUS if c.get("pinn") else 0}      # Regel 30
     # 17.11. (R31): die Teile einzeln merken — die Messung lernt daraus, welcher Teil trägt
@@ -717,7 +718,7 @@ def stake(c, p):
         or (art == "wal" and isinstance(m.get("faktor"), (int, float)) and m["faktor"] >= 3) \
         or (art == "pserie" and live)
     # R34: Stake 3 nur mit mindestens 2 Quellen
-    st = 3 if p >= 12 and len(quellen) >= 2 else 2 if (p >= 12 or stark) else 1
+    st = 3 if len(quellen) >= 2 and p >= 9 else 2 if (p >= 5 or stark) else 1     # R54: Skala ohne Geld-Punkte
     stand = m.get("stand")
     if art == "serie" and live and isinstance(stand, (list, tuple)) and len(stand) == 2 and stand[0] == stand[1]:
         st = 1
@@ -754,9 +755,7 @@ def vt_sperre(c):
         return f"R34: Markt zu ausgeglichen ({pct} % auf dieser Seite)"
     # R35 (20.11.): 60–70 % nur mit einer zweiten starken Bestätigung auf derselben Seite — Polymarket-Wal,
     # Stake (Wal/Paket) oder Pinnacle-Drop. Die Dauerzufluss-Ausnahme (R34b) fällt weg (Team Spirit – Nemesis, 61 %).
-    bestaetigt = bool(c.get("pinn")) or any(e.get("art") in ("wal", "stake") for e in ev)
-    if v < VT_VOLL and not bestaetigt:
-        return f"R35: nur {pct} % auf dieser Seite, keine zweite Bestätigung (Wal, Stake oder Pinnacle)"
+    # R54 (21.12.): R35 aufgehoben — die gesperrten 60–70-%-Kandidaten liefen 63 Tipps +18 % (± 12)
     return None
 
 
@@ -841,13 +840,13 @@ def auswahl(s, jetzt, aktuell=None, toepfe=None, quoten=None, info=None):
                                    "live": bool(m.get("live")), "regel": REGEL, "gesendet": False, "punkte": c.get("best"),
                                    "stake": stake(c, c.get("best")), "stakeRegel": STAKING_REGEL, "qInfo": m.get("qInfo"),
                                    "signale": len(c.get("ereignisse") or []), "p": c.get("bestTeile") or c.get("teile"),
-                                   "still": merkmale(c), "vt": c.get("vt"), "xnorm": c.get("xnorm"), "ev": _ev_kurz(c.get("ereignisse"))})
+                                   "still": {**merkmale(c), **(c.get("stillPunkte") or {})}, "vt": c.get("vt"), "xnorm": c.get("xnorm"), "ev": _ev_kurz(c.get("ereignisse"))})
             t.pop(k, None)
             continue
         if c.get("best") is None or p > c["best"]:
             c["best"], c["bestZeit"], c["bestTeile"] = p, jetzt.isoformat(), dict(c.get("teile") or {})
         bewertet.append((p, k, c))
-    bewertet.sort(key=lambda x: -x[0])
+    bewertet.sort(key=lambda x: (-x[0], -((_ts(x[2].get("letzt")) or jetzt).timestamp())))   # R54: bei Gleichstand das frischere Signal
     f = _fenster(jetzt)
     gesendet = s["fenster"].get(str(f)) or 0
     vorbei = _termine_vorbei(f, jetzt)
@@ -865,7 +864,7 @@ def auswahl(s, jetzt, aktuell=None, toepfe=None, quoten=None, info=None):
                                "auswahl": m.get("auswahlRoh") or m.get("auswahl"), "quote": m.get("quote"), "liga": m.get("liga"),
                                "live": bool(m.get("live")), "regel": REGEL, "gesendet": False, "punkte": p, "sperre": sperre,
                                "stake": stake(c, p), "stakeRegel": STAKING_REGEL, "qInfo": m.get("qInfo"), "signale": len(c.get("ereignisse") or []),
-                               "p": c.get("teile"), "still": merkmale(c), "vt": c.get("vt"), "xnorm": c.get("xnorm"), "ev": _ev_kurz(c.get("ereignisse"))})
+                               "p": c.get("teile"), "still": {**merkmale(c), **(c.get("stillPunkte") or {})}, "vt": c.get("vt"), "xnorm": c.get("xnorm"), "ev": _ev_kurz(c.get("ereignisse"))})
             _merken(s, m.get("spiel"))     # das Spiel heute nicht mehr
             t.pop(k, None)
             print(f"  public gesperrt: {m.get('spiel')} · {sperre}")

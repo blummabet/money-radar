@@ -397,7 +397,7 @@ def _():
     public.sammeln(s, {"art": "serie", "spiel": "Besiktas – Galatasaray", "auswahl": "Besiktas", "markt": "Sieg", "liga": "Turkish Super League",
                        "sport": "Fußball", "quote": 2.18, "live": False, "anpfiff": (j + timedelta(minutes=50)).isoformat(), "eur": 57000, "n": 5}, j)
     k = public.export(s, j)["kandidaten"][0]
-    assert k["teile"].get("geld") and k["ereignisse"][0]["art"] == "serie" and k["stake"] in (1, 2, 3), k
+    assert "geld" not in k["teile"] and k["ereignisse"][0]["art"] == "serie" and k["stake"] in (1, 2, 3), k   # R54: keine Geld-Punkte mehr
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
     assert "function topfKandDetail(" in html and "${topfPanel()}\n    ${pubGegenPushes(alle, mo)}" in html
 
@@ -478,26 +478,29 @@ def _():
     assert p["filter"] == {"live": True} and p["ziel"] == 100
 
 
-@pruefe("R46: Polymarket-Wal nie ins Public (Lucas 30.11.)")
+@pruefe("R54 (vorher R46): Polymarket-Wal wieder im Topf, wenn R3 (≥ 2× üblich) und R36 (≥ $10k) passen (Lucas 21.12.)")
 def _():
     import public
-    assert public.passt({"art": "wal", "liga": "CS2", "quote": 1.9, "usd": 50000, "faktor": 5, "auswahl": "A", "spiel": "A – B"}) is False
+    w = {"art": "wal", "liga": "CS2", "quote": 1.9, "usd": 50000, "faktor": 5, "auswahl": "A", "spiel": "A – B"}
+    assert public.passt(w) is True
+    assert public.passt({**w, "usd": 5000}) is False and public.passt({**w, "faktor": 1.5}) is False
 
 
-@pruefe("R45: Betfair vor Anpfiff auf Über nicht ins Public, live Über weiter (Lucas 30.11.)")
+@pruefe("R54 (vorher R45): Betfair vor Anpfiff auf Über wieder im Topf, Unter weiter nie (R48) (Lucas 21.12.)")
 def _():
     import public
     m = {"art": "zufluss", "liga": "Turkish Super Lig", "quote": 1.9, "auswahl": "Over 2.5 Goals", "spiel": "A – B"}
-    assert public.passt({**m, "live": False}) is False
-    assert public.passt({**m, "art": "serie", "live": False}) is False
+    assert public.passt({**m, "live": False}) is True
+    assert public.passt({**m, "art": "serie", "live": False}) is True
+    assert public.passt({**m, "auswahl": "Under 2.5 Goals", "live": False}) is False
     assert public.passt({**m, "auswahl": "Galatasaray", "live": False}) is True
 
 
-@pruefe("Klopft an: auf Stand R44, nach Public-Erlaubnis getrennt, muss auch zuletzt tragen, Regel-Arten erst ab Regel (30.11.)")
+@pruefe("Klopft an: auf Stand R54, nach Public-Erlaubnis getrennt, muss auch zuletzt tragen, Regel-Arten erst ab Regel (30.11.)")
 def _():
     html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
-    for teil in ('if(art==="pserie" && (!z[8] || m!=="Sieg" || z[7])) return false;', 'if(art==="wal") return false;',
-                 'if(art==="stake") return false;', "const haelt = x => x.k2.n >= 10", 'stakeTeam:"2026-11-16T14:00"', "drin: x.ok}"):
+    for teil in ('if(art==="pserie" && z[7]) return false;', '// R54 (21.12., Inventur)',
+                 'if(m==="Unter") return false;', "const haelt = x => x.k2.n >= 10", 'stakeTeam:"2026-11-16T14:00"', "drin: x.ok}"):
         assert teil in html, teil
 
 
@@ -509,14 +512,36 @@ def _():
     assert "new Set(katsDa.filter(k=>ST_PUSH.includes(k)))" in html, "Detail vorgewählt nur gepushte Arten"
 
 
-@pruefe("R49: Stake aus keiner Lage mehr ins Public (Lucas 07.12., vorher R44)")
+@pruefe("R54 (vorher R49): Stake wieder im Topf — vor Anpfiff ab 2× Norm, live nur mit Burst (R37/R44) (Lucas 21.12.)")
 def _():
     import public
     m = {"art": "stake", "liga": "Turkish Super Lig", "quote": 1.9, "faktor": 3.0, "auswahl": "Galatasaray", "spiel": "Galatasaray – Trabzonspor"}
     assert public.passt({**m, "live": True}) is False
-    assert public.passt({**m, "live": True, "burst": True}) is False, "R49: auch mit Burst nicht mehr"
-    assert public.passt({**m, "live": False}) is False, "R49: auch vor Anpfiff nicht mehr"
-    assert public.REGEL >= "R49"
+    assert public.passt({**m, "live": True, "burst": True}) is True
+    assert public.passt({**m, "live": False}) is True
+    assert public.passt({**m, "live": False, "faktor": 1.5}) is False
+    assert public.REGEL >= "R54"
+
+
+@pruefe("R54: Inventur — R35, R15-Einschränkung, R23/R26, R14 weg; Punkte ohne Geld/Liga/Kette/Signale; Termin ab 2 (Lucas 21.12.)")
+def _():
+    import public
+    from datetime import datetime, timezone, timedelta
+    p = {"art": "pserie", "liga": "Argentinian Primera Division", "quote": 1.9, "auswahl": "gegen Boca", "spiel": "Boca – River", "live": False}
+    assert public.passt(p) is True, "Polymarket vor Anpfiff und „gegen X“ erlaubt"
+    assert public.passt({**p, "top5": True}) is False, "R43 bleibt"
+    assert public.passt({"art": "serie", "liga": "Friendlies International", "quote": 1.9, "auswahl": "A", "spiel": "A – B"}) is True
+    assert public.passt({"art": "fix", "liga": "Qatari Stars Cup", "quote": 1.9, "auswahl": "A", "spiel": "A – B"}) is True
+    assert public.passt({"art": "serie", "liga": "English Premier League", "quote": 1.9, "auswahl": "A", "spiel": "A – B"}) is False, "R11 bleibt"
+    c = {"vt": 0.65, "ereignisse": [{"art": "serie"}]}
+    assert public.vt_sperre(c) is None, "R35 weg: 65 % ohne zweite Bestätigung ok"
+    assert public.vt_sperre({**c, "vt": 0.55}).startswith("R34"), "R34 bleibt"
+    j = datetime(2026, 12, 21, 17, 0, tzinfo=timezone.utc)
+    k = {"m": {"art": "serie", "live": False, "anpfiff": (j + timedelta(hours=2)).isoformat()}, "letzt": j.isoformat(),
+         "ereignisse": [{"art": "serie", "eur": 400000, "n": 8}, {"art": "serie", "eur": 500000, "n": 9}, {"art": "serie", "eur": 600000, "n": 10}]}
+    gleich(public._punkte_roh(k, j), 2.0)
+    assert k["stillPunkte"]["geld"] > 0 and "geld" not in k["teile"]
+    assert public.MIN_PUNKTE == 2.0 and public.EXPRESS == 9.0
 
 
 @pruefe("PS2/A5: Prüfungen zählen nur ihre Ecke (Quotenband vor Anpfiff, KI-Über) (Lucas 07.12.)")
