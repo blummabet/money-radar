@@ -777,6 +777,27 @@ def _():
     assert ki_picks.TOR_RUHE_MIN == 10
 
 
+@pruefe("R53: vor Anpfiff gesperrt, wenn die Quote seit €1k Geld schon ≥ 3 % tiefer stand — ohne Zeitfenster (Lucas 21.12. Al-Ittihad)")
+def _():
+    import public
+    from datetime import timedelta
+    ko = public._ts("2026-12-21T17:00:00Z")
+    km = int(ko.timestamp() // 60)
+    g = {"heim": "Al-Ittihad", "gast": "Al-Shabab (KSA)", "anpfiff": "2026-12-21T17:00:00Z",
+         "maerkteDetail": [{"name": "Match Odds", "auswahl": [{"name": "Al-Ittihad", "quote": 2.32, "q60": 2.34}]}],
+         "reihe": [["09:54", 519, 2.05, None, 3.45, km - 426], ["11:10", 1413, 2.12, 4.2, 3.45, km - 350],
+                   ["15:48", 9273, 2.32, 4.1, 3.15, km - 72], ["16:13", 30333, 2.32, 4.1, 3.1, km - 47]]}
+    m = {"spiel": "Al-Ittihad – Al-Shabab (KSA)", "auswahlRoh": "Al-Ittihad", "live": False}
+    grund, _p = public.quote_lage(m, [g], [])
+    assert grund and grund.startswith("R53") and "2.12" in grund, grund          # 2,05 zählt nicht: erst €519 im Spiel
+    g["reihe"][1][2] = 2.27                                                       # Tief 2,27 → 2,32 nur +2,2 %
+    grund, _p = public.quote_lage(m, [g], [])
+    assert not (grund or "").startswith("R53"), grund
+    g["saeulen"] = {"w": [600, 600, 5000], "teile": [{"markt": "Match Odds", "auswahl": "Al-Ittihad", "q": [2.0, 2.15, 2.3]}]}
+    grund, _p = public.quote_lage(m, [g], [])
+    assert grund and "2.15" in grund, grund                                       # 10-Min-Reihe, erst ab €1k: 2,15
+
+
 @pruefe("R52: vor Anpfiff gesperrt, wenn die Quote gegen die Ø Geld-Quote ODER die Quote vor 60 Min um ≥ 3 % stieg (Lucas 10.12. Palace)")
 def _():
     import public
@@ -789,7 +810,7 @@ def _():
     gleich(public.quote_lage(m, [g], [])[0], None)
     g["maerkteDetail"][0]["auswahl"][0].update(q60=2.05, qGeld=[2.02, 50000])   # fällt → Bonus wie bisher
     gleich(public.quote_lage(m, [g], []), (None, 2))
-    assert public.REGEL == "R52"
+    assert public.REGEL >= "R52"
 
 
 @pruefe("UL1: live ≥ 80 % neues Geld auf Unter X,5 → still Über (X−1),5 und Über X,5 (Lucas 10.12. Shashemene)")
