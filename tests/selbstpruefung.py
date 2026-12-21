@@ -777,6 +777,15 @@ def _():
     assert ki_picks.TOR_RUHE_MIN == 10
 
 
+@pruefe("LM1: Spielminute beim Live-Push im Stat-Feld 25, Prüfung zählt nur Minute 45–59 (Lucas 21.12.)")
+def _():
+    import pruefungen
+    z = ["2026-12-21T18:00", "live", 0.8, 1, 1.8] + [None] * 20 + [52]
+    z[8] = 1
+    lm = lambda zs: next(x for x in pruefungen.stand(zs) if x["id"] == "LM1")["n"]  # noqa: E731
+    gleich((lm([z]), lm([z[:25] + [60]]), lm([z[:25] + [44]]), lm([z[:25]])), (1, 0, 0, 0))
+
+
 @pruefe("R53: vor Anpfiff gesperrt, wenn die Quote seit €1k Geld schon ≥ 3 % tiefer stand — ohne Zeitfenster (Lucas 21.12. Al-Ittihad)")
 def _():
     import public

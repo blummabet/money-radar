@@ -79,6 +79,8 @@ REGISTER = [
      "arten": ["t12", "t12p"], "ab": "2026-12-08T13:00", "ziel": 60, "vergleich": ["top3", "top3p"]},
     {"id": "LU1", "frage": "Quote steigt gegen die Uhr (Lucas 09.12., Garhwal – Hindustan): trifft die Auswahl über 60 Fälle SELTENER, als ihre Quote sagt (Treffer unter erwartet, Rendite der Auswahl mit Obergrenze + 1 Standardfehler unter null)? Dann taugt die Abweichung als Warnung gegen diese Seite. Märkte unter und über €10k getrennt; dazu nach Abstand zur Uhr (15–20 %, 20–30 %, 30–60 %).",
      "arten": ["bfUhrHoch"], "ab": "2026-12-09T09:00", "ziel": 60, "vergleich": ["bfUhr"]},
+    {"id": "LM1", "frage": "Live-Zufluss in Minute 45–60 (Lucas 21.12. „hätte ich erwartet — live ist mehr zu lesen“; rückblickend 179 Tipps, 68 % bei 56 % erwartet, +19 % ± 6, beide Zeithälften im Plus, nachträglich gefunden; Dauerzufluss live in derselben Phase −5 %): trägt es über 80 neue Tipps (Rendite ± Standardfehler, Treffer vs. erwartet, getrennt Unter/Über/Sieg) besser als Live-Zufluss in den anderen Minuten? Ja → Topf-Bonus vorschlagen.",
+     "arten": ["live"], "filter": {"live": True, "minVon": 45, "minBis": 60}, "ab": "2026-12-21T17:00", "ziel": 80, "vergleich": ["live"]},
     {"id": "FV1", "frage": "Favorit live (Lucas 13.12., Viking 1,17 vor Anpfiff, zur Pause 1,44): Live-Public-Tipps in Spielen mit klarem Favoriten (Siegquote vor Anpfiff ≤ 1,40), gesendet zu Quote ≥ 1,50 — über 40 Tipps besser als die übrigen Live-Public-Tipps (Rendite ± Standardfehler, Treffer vs. erwartet)? Getrennt: Auswahl = der Favorit (startB ≤ 1,40) vs. andere Märkte. Ja → Topf-Bonus vorschlagen; nein → bleibt Messung.",
      "arten": ["public"], "filter": {"live": True, "startFavMax": 1.40, "quoteMin": 1.50}, "ab": "2026-12-13T17:00", "ziel": 40, "vergleich": ["public"]},
     {"id": "UL1", "frage": "Live ≥ 80 % des neuen Geldes (≥ €3k, 15 Min) auf Unter X,5 (Lucas 10.12., Shashemene – NIB): Bringt Über (X−1),5 (Quote 1,40–5,00) über 100 Tipps Rendite über null mit Untergrenze (− 1 Standardfehler) über null? Vergleich: Über X,5 selbst (Lucas' These, das Unter-Geld sei Over-Lay). Ja → Push in Money; nein → bleibt still.",
@@ -124,6 +126,9 @@ def stand(zeilen, jetzt=None):
                         and (not weg or (len(z) > 20 and any(str(z[20] or "").startswith(w) for w in weg)))
                         and ("quote" not in f or (isinstance(z[4], (int, float)) and f["quote"][0] <= z[4] < f["quote"][1]))
                         and ("druckMin" not in f or (len(z) > 22 and z[22] is not None and (z[21] or 0) >= f["druckMin"]))
+                        # 21.12. LM1: Spielminute beim Push (Index 25) von–bis
+                        and ("minVon" not in f or (len(z) > 25 and isinstance(z[25], (int, float))
+                                                   and f["minVon"] <= z[25] < f.get("minBis", 999)))
                         # 13.12. FV1: Favorit vor Anpfiff ≤ startFavMax (Index 24), Quote jetzt ≥ quoteMin
                         and ("startFavMax" not in f or (len(z) > 24 and isinstance(z[24], (int, float)) and z[24] <= f["startFavMax"]
                                                          and isinstance(z[4], (int, float)) and z[4] >= f.get("quoteMin", 1))))

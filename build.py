@@ -4119,6 +4119,10 @@ def statistik(burst, finder):
         if isinstance(b.get("druckAus"), (int, float)):
             zeilen[-1].extend([None] * (21 - len(zeilen[-1])))
             zeilen[-1].extend([b["druckAus"], b.get("druckGeg")])
+        # 21.12. LM1 (Lucas: „live zwischen 45 und 60 hätte ich erwartet"): Spielminute beim Live-Push (Index 25)
+        if b.get("live") and isinstance(b.get("minute"), (int, float)):
+            zeilen[-1].extend([None] * (25 - len(zeilen[-1])))
+            zeilen[-1].append(b["minute"])
     # Abhilfe 2: jede abgerechnete Zeile aus dem Push-Buch landet in einem Monats-Archiv (kompakt, ~120 Byte je Zeile);
     # was aus dem Buch gefallen ist, kommt von dort zurück. ~1–2 MB je Monat, in der Tagessicherung enthalten.
     try:
@@ -4194,7 +4198,7 @@ def statistik(burst, finder):
     except Exception as exc:  # noqa: BLE001
         print(f"  topf-dynamik: {exc}")
     zeilen.sort(key=lambda z: z[0])
-    (BASIS / "site" / "statistik.json").write_text(json.dumps({"stand": iso(JETZT), "felder": ["zeit", "art", "r", "w", "quote", "clv", "liga", "top5", "live", "titel", "auswahl", "lage", "usd", "faktor", "stake", "qg", "sp", "clvx", "ueb", "vorKo", "weg", "druckAus", "druckGeg", "startB", "startFav"], "zeilen": zeilen}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (BASIS / "site" / "statistik.json").write_text(json.dumps({"stand": iso(JETZT), "felder": ["zeit", "art", "r", "w", "quote", "clv", "liga", "top5", "live", "titel", "auswahl", "lage", "usd", "faktor", "stake", "qg", "sp", "clvx", "ueb", "vorKo", "weg", "druckAus", "druckGeg", "startB", "startFav", "min"], "zeilen": zeilen}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     _sg = (BASIS / "site" / "statistik.json").stat().st_size
     if _sg > SPEICHER_GRENZEN["statistik"]:
         FEHLER.append(f"Speicher: statistik.json {_sg / 1e6:.1f} MB — ältere Monate verdichten")
