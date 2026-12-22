@@ -4636,7 +4636,10 @@ function lkKarte(D, t){
   if(x.fall) sig.push(["📉", `${esc(auswahlDe(x.fall.auswahl))} ${q2(x.fall.q0)} → ${q2(x.fall.quote)}, ${dez(x.fall.unter)} % unter der Uhr`]);
   const pm = t.q?.poly, sk = t.q?.stake;
   // Quellen als Chips: Betfair gesamt, Polymarket, Stake — je in der Farbe der Quelle
-  const qu = [["BF","var(--bf)", eur(x.sp.eur||t.gesamt||0), ""],
+  // 22.12. (Lucas: „Woher wissen wir bei Tennis die Betfair-Märkte?"): BF nur, wenn es Betfair-Geld gibt — vorher fiel
+  // der Chip auf t.gesamt (alle Quellen in €) zurück und zeigte bei Tennis/E-Sport Polymarket + Stake als „BF"
+  const bfEur = x.sp.eur || t.q?.betfair?.betrag || 0;
+  const qu = [bfEur>0 ? ["BF","var(--bf)", eur(bfEur), ""] : null,
     pm?.betrag>=1000 ? ["PM","var(--poly)", usd(pm.betrag), pm.auf?` meist ${esc(nm(pm.auf))}`:""] : null,
     sk?.betrag>=1000 ? ["ST","var(--stake)", usd(sk.betrag), ` ${sk.wetten||"?"} Wetten`] : null].filter(Boolean);
   // gegen den Lauf steht als Satz unten (sonst doppelt) — dort mit „seit Anpfiff", damit es nicht dem 15-Min-Geld oben widerspricht

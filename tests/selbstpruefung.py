@@ -802,6 +802,12 @@ def _():
     assert ki_picks.TOR_RUHE_MIN == 10
 
 
+@pruefe("Live-Karte: BF-Chip nur mit echtem Betfair-Geld, nie die Summe aller Quellen (Lucas 22.12. Tennis)")
+def _():
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert 'eur(x.sp.eur||t.gesamt||0)' not in html and 'bfEur>0 ? ["BF"' in html
+
+
 @pruefe("LM1: Spielminute beim Live-Push im Stat-Feld 25, Prüfung zählt nur Minute 45–59 (Lucas 21.12.)")
 def _():
     import pruefungen
