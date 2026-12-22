@@ -21,7 +21,7 @@ import poly_v2
 
 ZIEL = Path.home() / "walletforschung" / "pos"
 TAGE = 365
-SEITEN = 8
+SEITEN = 5
 FELDER = ("t0", "t1", "status", "kosten", "gewinn", "preis", "kurs", "key", "slug", "seite", "sport", "token")
 
 
@@ -64,8 +64,8 @@ def sammeln(sek):
     fuss = {p: "Fußball" for p in P.FUSS_FEST}
     fuss.update(d.get("praefixe") or {})
     ZIEL.mkdir(parents=True, exist_ok=True)
-    ws = [(w, v) for w, v in d["wallets"].items() if 30 <= (v.get("n") or 0) <= 4000]
-    ws.sort(key=lambda x: (not x[1].get("gesichtet"), -(x[1].get("n") or 0)))
+    ws = [(w, v) for w, v in d["wallets"].items() if 40 <= (v.get("n") or 0) <= 2500]
+    ws.sort(key=lambda x: (not x[1].get("gesichtet"), x[0]))   # Reihenfolge ohne Blick aufs Ergebnis
     offen = [w for w, _ in ws if not (ZIEL / f"{w}.gz").exists()]
     print("Wallets", len(ws), "offen", len(offen))
     ab, t0 = int(time.time()) - TAGE * 86400, time.time()
@@ -91,7 +91,7 @@ def sammeln(sek):
         t.replace(ZIEL / f"{w}.gz")
         n[0] += 1
 
-    with ThreadPoolExecutor(5) as ex:
+    with ThreadPoolExecutor(14) as ex:
         list(ex.map(eins, offen))
     print(f"geholt {n[0]} · Fehler {n[1]} · {time.time() - t0:.0f}s · {poly_markt._STAT}")
 
