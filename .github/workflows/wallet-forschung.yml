@@ -14,7 +14,7 @@ on:
         default: '170'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: wallet-forschung
@@ -42,9 +42,10 @@ jobs:
           PY=python3
           for p in /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13; do [ -x "$p" ] && { PY="$p"; break; }; done
           if [ "$SCHRITT" = paket ]; then "$PY" wallet_forschung.py paket wallets.gz; else "$PY" wallet_forschung.py sammeln "$SEK"; fi
-      - uses: actions/upload-artifact@v4
+      - name: Verdichtetes Ergebnis in den Zweig forschung (ein Commit, wird überschrieben)
         if: inputs.schritt == 'paket'
-        with:
-          name: wallets
-          path: wallets.gz.*
-          retention-days: 14
+        run: |
+          W=$RUNNER_TEMP/forschung; rm -rf "$W"; mkdir -p "$W"; mv wallets.gz "$W/wallets.jsonl.gz"
+          cd "$W" && git init -q && git checkout -q --orphan forschung && git add -A \
+            && git -c user.name="geldradar-bot" -c user.email="geldradar-bot@users.noreply.github.com" commit -qm "Wallet-Forschung" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:forschung && echo "Wallets im Zweig"

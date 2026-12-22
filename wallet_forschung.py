@@ -5,7 +5,7 @@ letzten Jahres in unseren Sportarten (öffentliche Polymarket-Daten) und legt si
 Scheiben zwischen den Polymarket-Läufen; Rohdaten bleiben unter ~/walletforschung.
 
   sammeln <Sekunden>   nächste Wallets holen (setzt fort)
-  paket <Zieldatei>    alles in eine .json.gz
+  paket <Zieldatei>    verdichtet je Wallet und Spiel (.jsonl.gz)
 """
 from __future__ import annotations
 
@@ -96,18 +96,45 @@ def sammeln(sek):
     print(f"geholt {n[0]} · Fehler {n[1]} · {time.time() - t0:.0f}s · {poly_markt._STAT}")
 
 
+_EV = __import__("re").compile(r"^(.*?-20\d\d-\d\d-\d\d)")
+
+
+def verdichten(pos):
+    """Positionen einer Wallet → je Spiel eine Zeile [Spiel, Sport, t0 (Std.), t1 (Std.), n, Σ Rendite bis Ende gehalten,
+    Σ echte Rendite, Einsatz, Gewinn, Σ Preis, Siege] — nur Einstieg 10–90 ¢ und klares Ergebnis. REIN."""
+    aus = {}
+    for t0, t1, _st, kosten, gewinn, preis, kurs, key, slug, _seite, sport, _tok in pos:
+        m = _EV.match(str(slug or key))
+        try:
+            kurs = float(kurs)
+        except (TypeError, ValueError):
+            continue
+        if not m or not 0.10 <= preis <= 0.90 or 0.03 <= kurs <= 0.97 or not t0 or not t1 or kosten <= 0:
+            continue
+        sieg = kurs > 0.5
+        z = aus.setdefault(m.group(1), [m.group(1), sport[0], int(t0 // 3600), int(t1 // 3600), 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0])
+        z[2], z[3] = min(z[2], int(t0 // 3600)), max(z[3], int(t1 // 3600))
+        z[4] += 1
+        z[5] += sieg / preis - 1
+        z[6] += max(-1.0, min(9.0, gewinn / kosten))
+        z[7] += kosten
+        z[8] += gewinn
+        z[9] += preis
+        z[10] += sieg
+    return [[round(x, 3) if isinstance(x, float) else x for x in z] for z in aus.values()]
+
+
 def paket(ziel):
     d = json.loads(P.DATEI.read_text(encoding="utf-8"))["wallets"]
-    aus = {}
-    for f in ZIEL.glob("*.gz"):
-        v = d.get(f.stem) or {}
-        aus[f.stem] = {**json.loads(gzip.decompress(f.read_bytes())), "name": v.get("name"), "board": bool(v.get("board")),
-                       "gesichtet": bool(v.get("gesichtet"))}
-    roh = gzip.compress(json.dumps({"felder": FELDER, "wallets": aus}, ensure_ascii=False, separators=(",", ":")).encode(), 9)
-    teil = 45_000_000
-    for i in range(0, len(roh), teil):
-        Path(f"{ziel}.{i // teil:02d}").write_bytes(roh[i:i + teil])
-    print("Wallets", len(aus), "Positionen", sum(len(x["pos"]) for x in aus.values()), "Bytes", len(roh))
+    n = 0
+    with gzip.open(ziel, "wt", encoding="utf-8", compresslevel=9) as f:
+        for p in sorted(ZIEL.glob("*.gz")):
+            v, x = d.get(p.stem) or {}, json.loads(gzip.decompress(p.read_bytes()))
+            z = verdichten(x["pos"])
+            n += len(z)
+            f.write(json.dumps([p.stem, v.get("name"), bool(v.get("board")), bool(v.get("gesichtet")), x["voll"], len(x["pos"]), z],
+                               ensure_ascii=False, separators=(",", ":")) + "\n")
+    print("Wallets-Zeilen", n, "Bytes", Path(ziel).stat().st_size)
 
 
 if __name__ == "__main__":
