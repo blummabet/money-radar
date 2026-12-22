@@ -276,9 +276,13 @@ jobs:
             git reset -q
           fi
           [ -s .push_state/bilanz.json ] || { echo "kein Push-Buch — keine Sicherung (leeres Gedächtnis nicht sichern)"; exit 0; }
-          find .bf .pin .push_state .pm .pf .st .rp -type f -size -25M 2>/dev/null > /tmp/liste
-          find .bf .pin .push_state .pm .pf .st .rp -type f -size +25M 2>/dev/null | sed 's/^/  ohne (zu groß): /'
+          # 22.12.: Das Alt-Buch wächst ~1 MB am Tag und wäre in ~2 Tagen über 25 MB still aus der Sicherung gefallen (damit
+          # die Ergebnisse aller älteren Pushes). Die Push-Bücher sind darum immer dabei, nur Rohdaten haben die Grenze.
+          find .push_state -type f 2>/dev/null > /tmp/liste
+          find .bf .pin .pm .pf .st .rp -type f -size -25M 2>/dev/null >> /tmp/liste
+          find .bf .pin .pm .pf .st .rp -type f ! -size -25M 2>/dev/null | sed 's/^/  ohne (zu groß): /'
           tar czf "$W/sicherung-$TAG.tar.gz" -T /tmp/liste
+          [ "$(stat -c %s "$W/sicherung-$TAG.tar.gz" 2>/dev/null || stat -f %z "$W/sicherung-$TAG.tar.gz")" -lt 90000000 ] || echo "::warning::Tagessicherung über 90 MB — GitHub nimmt höchstens 100 MB je Datei"
           ls -1 "$W"/sicherung-*.tar.gz | sort | head -n -14 | xargs -r rm -f
           echo "$TAG" > "$W/LETZTE"
           printf 'Tagessicherung der Geldradar-Bücher (automatisch, build.yml). Wiederherstellung: der Seitenbau ergänzt fehlende Dateien selbst.\n' > "$W/README.md"
