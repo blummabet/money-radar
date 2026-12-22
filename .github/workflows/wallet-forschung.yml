@@ -43,7 +43,7 @@ jobs:
           for p in /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13; do [ -x "$p" ] && { PY="$p"; break; }; done
           case "$SCHRITT" in
             sammeln) "$PY" wallet_forschung.py sammeln "$SEK" ;;
-            paket|auszug|probe|preise)
+            paket|auszug|probe|probe2|preise)
               git fetch -q --depth=1 origin forschung-auswahl && git show FETCH_HEAD:auswahl.json > auswahl.json
               "$PY" wallet_forschung.py "$SCHRITT" wallets.gz auswahl.json "$SEK" ;;
           esac

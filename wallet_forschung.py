@@ -172,6 +172,14 @@ def probe(auswahl):
             break
 
 
+def probe2():
+    """Felder von /activity (für wallet_folgen.py)."""
+    import poly_markt
+    for w in list(json.loads(Path("wallet_liste.json").read_text())["wallets"])[:3]:
+        for u in (poly_v2.url("activity", user=w, limit=2), poly_v2.url("activity", user=w, limit=2, type="TRADE", side="BUY")):
+            print("Wallets-Probe", json.dumps(poly_markt._get(u))[:1500], poly_markt._STAT.pop("erster", ""))
+
+
 def preise(ziel, auswahl, sek):
     """[[id, Token, Einstiegszeit]] → Preisreihe 10 Min vor bis 65 Min nach dem Einstieg (v2/prices-history, 5-Min-Raster).
     Was hätte ein Nachspieler bezahlt? Setzt mit ~/walletforschung/preise.json fort."""
@@ -208,3 +216,5 @@ if __name__ == "__main__":
         probe(sys.argv[3])
     elif art == "preise":
         preise(sys.argv[2], sys.argv[3], float(sys.argv[4]))
+    elif art == "probe2":
+        probe2()

@@ -1,0 +1,874 @@
+{
+"regel": "WF1",
+"stand": "2026-12-22",
+"wallets": {
+"0x2f4df86a47a90d201cdf85b2e779be3bc0d3448f": {
+"name": "0x2f4df8",
+"spiele": 2010,
+"rendite": 39.1,
+"gehalten": 40.9,
+"t": 14.2
+},
+"0x52d93dcf81444f793dda7fedc370f7a35101fb1a": {
+"name": "LuckyLoo",
+"spiele": 2213,
+"rendite": 27.7,
+"gehalten": 27.7,
+"t": 12.4
+},
+"0x16ce1f954bfae560af862712fad9dd261f4ceba1": {
+"name": "36oldtiger",
+"spiele": 225,
+"rendite": 199.7,
+"gehalten": 312.9,
+"t": 12.2
+},
+"0xd5f6d0c2a9789f4f34c0962a69ee4757418838e8": {
+"name": "0xd5f6d0",
+"spiele": 261,
+"rendite": 12.9,
+"gehalten": 132.6,
+"t": 11.6
+},
+"0x5ad5c4608c4661361b91c92e1091d2c5b43c37b9": {
+"name": "roberto73",
+"spiele": 556,
+"rendite": 78.4,
+"gehalten": 82.7,
+"t": 9.0
+},
+"0xa797d6bd8fe6e404bb4d8e4ab3d97c38336fdede": {
+"name": "LonnieHawkinss",
+"spiele": 579,
+"rendite": 25.7,
+"gehalten": 28.8,
+"t": 8.1
+},
+"0xbb0bd109b9f0c2a59b8819c466f064cf65ab3790": {
+"name": "sunnyboy",
+"spiele": 350,
+"rendite": 103.6,
+"gehalten": 118.1,
+"t": 7.6
+},
+"0xe3fee660cbf0eeafeee854b03039832fb0c98e3d": {
+"name": "samsarah",
+"spiele": 812,
+"rendite": 22.0,
+"gehalten": 27.2,
+"t": 7.5
+},
+"0x82307f44c9405e73dc1cff466073dcc505535121": {
+"name": "zhiber",
+"spiele": 281,
+"rendite": 104.6,
+"gehalten": 106.6,
+"t": 7.3
+},
+"0xe8ca3f758c93f44f3ec210542ab78afb7c0bcccb": {
+"name": "Parkan312",
+"spiele": 580,
+"rendite": 32.4,
+"gehalten": 40.7,
+"t": 7.2
+},
+"0x54a2c4cfc4332d831acc3f5a860d6540982c1d43": {
+"name": "Oliveira39",
+"spiele": 269,
+"rendite": 95.2,
+"gehalten": 96.9,
+"t": 6.8
+},
+"0x83590cd7afdd38dc93b380117477ecc1d9565944": {
+"name": "SH0PAN",
+"spiele": 1696,
+"rendite": 12.0,
+"gehalten": 20.9,
+"t": 6.8
+},
+"0x19ba6ceab7c2eec9304e42f2a3d0282d5aaacd21": {
+"name": "crsima",
+"spiele": 466,
+"rendite": 16.1,
+"gehalten": 31.4,
+"t": 6.5
+},
+"0x98b33e9b86e305ee96229e5aed775f4e89c4722d": {
+"name": "Nemoxiang",
+"spiele": 726,
+"rendite": 31.9,
+"gehalten": 22.0,
+"t": 6.2
+},
+"0xc0f89d4e30b3ab40ab1f1979ebdcf8a02c39ae2e": {
+"name": "lukibazdonauki754",
+"spiele": 1094,
+"rendite": 19.6,
+"gehalten": 19.8,
+"t": 6.0
+},
+"0xc75a9e7cf6d30a184ccf04c98f4bce7fc8c01ab2": {
+"name": "kinogos",
+"spiele": 540,
+"rendite": 21.5,
+"gehalten": 46.4,
+"t": 6.0
+},
+"0x17d81f8299a2d694f98b813ebcf1ca42ac41b4a6": {
+"name": "Rocky31",
+"spiele": 1466,
+"rendite": 14.9,
+"gehalten": 12.9,
+"t": 5.9
+},
+"0x1a9711e94ff194e80aaba107f677d4ad322490b1": {
+"name": "Vareg-Hansa",
+"spiele": 2349,
+"rendite": 12.4,
+"gehalten": 12.0,
+"t": 5.8
+},
+"0xeaab5847277e54bac3b3c63d4306f08208fdb786": {
+"name": "0xeaab58",
+"spiele": 52,
+"rendite": 69.9,
+"gehalten": 58.4,
+"t": 5.7
+},
+"0x1b9a92bcab51652475067a8198593c890645a06b": {
+"name": "BloodFallen",
+"spiele": 662,
+"rendite": 4.0,
+"gehalten": 35.3,
+"t": 5.6
+},
+"0x231034fb72ee18a1c97858fcd80fd328be62e96a": {
+"name": "Rocko33",
+"spiele": 1135,
+"rendite": 13.9,
+"gehalten": 15.2,
+"t": 5.5
+},
+"0x94d6530c8d66cf9a789c7f2e6a9c4f2cb20cf121": {
+"name": "0x94d653",
+"spiele": 53,
+"rendite": 85.7,
+"gehalten": 96.1,
+"t": 5.4
+},
+"0xc2f2d01b227948e59f25aeb3d49564b8975d0ff7": {
+"name": "claudesports",
+"spiele": 476,
+"rendite": 42.2,
+"gehalten": 42.2,
+"t": 5.1
+},
+"0x3db4c677e267cba4982c8d286c5544c72220d69b": {
+"name": "diceking",
+"spiele": 1210,
+"rendite": 14.0,
+"gehalten": 14.3,
+"t": 5.1
+},
+"0xba74b823c94967569582e5aea6bc9b4de44e348d": {
+"name": "BlackMamba08",
+"spiele": 181,
+"rendite": 58.3,
+"gehalten": 58.9,
+"t": 5.1
+},
+"0x44c58184f89a5c2f699dc8943009cb3d75a08d45": {
+"name": "JhonAlexanderHinestroza",
+"spiele": 2184,
+"rendite": 9.0,
+"gehalten": 12.6,
+"t": 5.0
+},
+"0xec5723df1ef786d95b05b2941c89b45dcb560fa7": {
+"name": "IIIllllllIIIIIIIllllllll",
+"spiele": 687,
+"rendite": 14.1,
+"gehalten": 26.0,
+"t": 5.0
+},
+"0x2dd2beefa3eca6d69ae6a7e6f6fd51d4e3c9b035": {
+"name": "N9zzz",
+"spiele": 455,
+"rendite": 20.0,
+"gehalten": 35.7,
+"t": 4.6
+},
+"0xb964d7da165b76adc9bb0aede7595804f352033e": {
+"name": "Makila10",
+"spiele": 781,
+"rendite": 6.1,
+"gehalten": 12.9,
+"t": 4.5
+},
+"0xad2f5bf835fee93d6e7403a274cdc40f7a2dac6a": {
+"name": "yep.itsme",
+"spiele": 50,
+"rendite": 37.9,
+"gehalten": 38.3,
+"t": 4.5
+},
+"0x33ae5c5d641ebda2f1be68b756694d4da82acf9e": {
+"name": "Vampiro1",
+"spiele": 1127,
+"rendite": 9.8,
+"gehalten": 11.3,
+"t": 4.4
+},
+"0xe23cd5fb6bee7b1c9f60f5d9969ac7ba52cc5ae7": {
+"name": "apprentice15",
+"spiele": 966,
+"rendite": 10.6,
+"gehalten": 17.9,
+"t": 4.3
+},
+"0xf1866d67c8c6f0ad9f6c3345fae8d2aac8ad03a9": {
+"name": "jaqnhag",
+"spiele": 405,
+"rendite": 21.7,
+"gehalten": 23.2,
+"t": 4.3
+},
+"0xad89f899f1524533adfd1e6a07da692fcd92f6e1": {
+"name": "Do-Not-Redeem",
+"spiele": 134,
+"rendite": 44.6,
+"gehalten": 42.8,
+"t": 4.3
+},
+"0xf20b60cc9b8e97cb7678e8ab67bcc3480839e27d": {
+"name": "GOLDCRYPT12",
+"spiele": 1863,
+"rendite": 12.3,
+"gehalten": 10.3,
+"t": 4.1
+},
+"0x6be94abefeac680b89f8ba0e756d82472a3f5998": {
+"name": "eskillo",
+"spiele": 812,
+"rendite": 8.9,
+"gehalten": 14.0,
+"t": 4.1
+},
+"0x72638c8d939fd0205925025b1183d8db4a360851": {
+"name": "soforth",
+"spiele": 1318,
+"rendite": 13.1,
+"gehalten": 11.4,
+"t": 4.1
+},
+"0xad89a6ea44666e496afcd69714147dbdeb3ae006": {
+"name": "Lmaonaise",
+"spiele": 1878,
+"rendite": 15.7,
+"gehalten": 15.3,
+"t": 4.1
+},
+"0xda3a9b7afff7b44ad4fd75308723194e0a11381f": {
+"name": "Gooooooollllllllll",
+"spiele": 1844,
+"rendite": 9.4,
+"gehalten": 9.4,
+"t": 4.1
+},
+"0x49dcd7b1d5fff869e78d3e39de9ed548ca68b2b5": {
+"name": "bobrittodelito",
+"spiele": 88,
+"rendite": 54.0,
+"gehalten": 58.3,
+"t": 4.0
+},
+"0x83c398af22ef02846bbfbe8dccf99e7e122cf740": {
+"name": "guyefwalkfvhujajeswdgfa",
+"spiele": 1975,
+"rendite": 5.5,
+"gehalten": 6.4,
+"t": 3.9
+},
+"0xb6cc406cb73770485a47b50b82bc00245c660ece": {
+"name": "0xb6cc40",
+"spiele": 153,
+"rendite": 21.2,
+"gehalten": 23.1,
+"t": 3.8
+},
+"0x9b035813e14533b8e29155ad82425cbab689d5cd": {
+"name": "0x9b0358",
+"spiele": 432,
+"rendite": 26.1,
+"gehalten": 28.6,
+"t": 3.8
+},
+"0x465ace6ef4d7e4c09bdb0fad52ef7016286ec619": {
+"name": "0x465ace",
+"spiele": 142,
+"rendite": 38.0,
+"gehalten": 39.9,
+"t": 3.8
+},
+"0xa20924e5daa77c491b0700f045eff43a61f7ffbe": {
+"name": "spyGoodLuck77",
+"spiele": 1297,
+"rendite": 9.5,
+"gehalten": 10.5,
+"t": 3.8
+},
+"0x1d6819679e37b51fc1d01ac7691cb4f408dd4354": {
+"name": "Aleks100",
+"spiele": 232,
+"rendite": 21.4,
+"gehalten": 32.1,
+"t": 3.8
+},
+"0x86c878cde72660ec52f5e6f0f0438b76de8fc867": {
+"name": "fortuneking",
+"spiele": 1005,
+"rendite": 12.3,
+"gehalten": 13.2,
+"t": 3.7
+},
+"0xef2a8c7c03ab8aba3e1fc6904aa6e67e079c25c5": {
+"name": "OneTap011",
+"spiele": 226,
+"rendite": 10.8,
+"gehalten": 11.6,
+"t": 3.6
+},
+"0x397e4f7fae63e68fd7be7f318793f3fc4de43d84": {
+"name": "MartyMcFox",
+"spiele": 2458,
+"rendite": 6.6,
+"gehalten": 7.0,
+"t": 3.6
+},
+"0xda0d6473b52da27a29e01110ecd14153caea72a0": {
+"name": "fdias88",
+"spiele": 241,
+"rendite": 35.0,
+"gehalten": 36.5,
+"t": 3.6
+},
+"0x8fd1536113a96b3615825f397ad1cfc8dbd7bfe8": {
+"name": "FakerV",
+"spiele": 419,
+"rendite": 12.3,
+"gehalten": 16.7,
+"t": 3.5
+},
+"0xd3b034d7bfb2473fb252d0414646d9786bac329e": {
+"name": "Sunshine.Smile",
+"spiele": 2612,
+"rendite": 4.8,
+"gehalten": 5.1,
+"t": 3.5
+},
+"0xd37d84a14d70ac7300defe9997074b3b3fd7c735": {
+"name": "0xd37d84",
+"spiele": 165,
+"rendite": 45.8,
+"gehalten": 49.2,
+"t": 3.5
+},
+"0xeda67a7fbbc9153b1163cce738eea503ec9c84c5": {
+"name": "arman1969",
+"spiele": 226,
+"rendite": 34.6,
+"gehalten": 37.5,
+"t": 3.4
+},
+"0x3f176a240c7b6c0e470bf150f43fc1c883de7035": {
+"name": "SecretDebate",
+"spiele": 1115,
+"rendite": 7.0,
+"gehalten": 7.3,
+"t": 3.4
+},
+"0x3413c803c3a6efc8d963afbce2dcee48d3738ff2": {
+"name": "CyberScore.live",
+"spiele": 797,
+"rendite": 12.5,
+"gehalten": 12.2,
+"t": 3.4
+},
+"0x77fe6c84a1847f85f9e1577816eefa751408a351": {
+"name": "doksaodk",
+"spiele": 305,
+"rendite": 41.6,
+"gehalten": 24.8,
+"t": 3.4
+},
+"0x0a6beb39fecc6155c119fa811628f0371a5f96e1": {
+"name": "snoopy.trader",
+"spiele": 493,
+"rendite": 6.5,
+"gehalten": 19.0,
+"t": 3.4
+},
+"0xb0ae4dd96ec168cdcaf8954dede7572e47569e66": {
+"name": "drhouz",
+"spiele": 70,
+"rendite": 21.0,
+"gehalten": 21.4,
+"t": 3.4
+},
+"0x970998da056e60c707d9b1fc55cfdf3d68c252ab": {
+"name": "Cypya",
+"spiele": 301,
+"rendite": 27.6,
+"gehalten": 20.5,
+"t": 3.3
+},
+"0xfae7854082b91a9e80298b176fdaca6b7e4a86ce": {
+"name": "Artemiion",
+"spiele": 257,
+"rendite": 22.2,
+"gehalten": 21.8,
+"t": 3.3
+},
+"0x4bdc4fa8fbf087b9025a28de8683deb215ed6dfc": {
+"name": "maestro06",
+"spiele": 614,
+"rendite": 32.6,
+"gehalten": 8.5,
+"t": 3.3
+},
+"0x149a9ec31ae097faa33b2f2ae8df659889c149d0": {
+"name": "web3Boss",
+"spiele": 734,
+"rendite": 6.1,
+"gehalten": 6.9,
+"t": 3.2
+},
+"0x9912ee36389feeb6c5d5d35079045b9ae527b18d": {
+"name": "beicomfc",
+"spiele": 301,
+"rendite": 11.7,
+"gehalten": 13.3,
+"t": 3.2
+},
+"0x89730b67b392e66c5c40a020d4b10f12b311f760": {
+"name": "0x89730b",
+"spiele": 456,
+"rendite": 25.1,
+"gehalten": 29.2,
+"t": 3.2
+},
+"0x6eacd4f7089d7c43a39153958192c4f8b02aed37": {
+"name": "zen-luddhist",
+"spiele": 832,
+"rendite": 8.5,
+"gehalten": 9.2,
+"t": 3.1
+},
+"0x798fc8f1ce0f05bd2cac8e310ddb3234e9f9596b": {
+"name": "criafla",
+"spiele": 862,
+"rendite": 21.0,
+"gehalten": 6.3,
+"t": 3.1
+},
+"0x60bd264d936cea4c9a4cc7f1048216b22ac12469": {
+"name": "0x60bd26",
+"spiele": 281,
+"rendite": 16.6,
+"gehalten": 33.0,
+"t": 3.1
+},
+"0x4980930da4ad1194d4f0fd5e29f17b70a42e5709": {
+"name": "gregbeast",
+"spiele": 611,
+"rendite": 18.4,
+"gehalten": 18.7,
+"t": 3.0
+},
+"0x513587a2f36a8cb29333052a6a479091ef8a7217": {
+"name": "xreborn",
+"spiele": 3660,
+"rendite": 4.5,
+"gehalten": 4.5,
+"t": 3.0
+},
+"0x8e52216607ebb117b498b689bcdc6d778cd32320": {
+"name": "entropy-py",
+"spiele": 261,
+"rendite": 11.1,
+"gehalten": 12.9,
+"t": 3.0
+},
+"0x9e04fe528bcfab08c348f98a05a80c8606a528a9": {
+"name": "BAPEHUK",
+"spiele": 839,
+"rendite": 9.2,
+"gehalten": 9.8,
+"t": 3.0
+},
+"0x4b59e178095b9bb5ba97598244f2ca8b02fc3aa6": {
+"name": "humbleboy",
+"spiele": 1351,
+"rendite": 8.4,
+"gehalten": 8.4,
+"t": 2.9
+},
+"0xb9a3d5dd6bf6b85c9bb76f5364e2b33fffb7a02b": {
+"name": "notshaynecoppin",
+"spiele": 195,
+"rendite": 18.3,
+"gehalten": 18.9,
+"t": 2.9
+},
+"0x9609d30d4ab2c72992c86b5559343bbb8feba48d": {
+"name": "AnibalAugustoSardinha",
+"spiele": 164,
+"rendite": 23.8,
+"gehalten": 25.7,
+"t": 2.9
+},
+"0x0659099dd92d238482891e69556a66a35d78d74d": {
+"name": "0x065909",
+"spiele": 2076,
+"rendite": 4.4,
+"gehalten": 4.4,
+"t": 2.8
+},
+"0x4d12bf4d0e9bb4b6cd602c2b6d690f54d673ccc3": {
+"name": "Allepolmart",
+"spiele": 1080,
+"rendite": 8.9,
+"gehalten": 11.2,
+"t": 2.8
+},
+"0xf6f1282b3e2ae0e1560d16be3ea9ccd079897da3": {
+"name": "MarquisDeMott",
+"spiele": 100,
+"rendite": 62.3,
+"gehalten": 63.8,
+"t": 2.8
+},
+"0xbfda64473959b988172066319172b83b58b35504": {
+"name": "MaybeYesMaybeNoMaybe",
+"spiele": 1238,
+"rendite": 6.9,
+"gehalten": 8.3,
+"t": 2.8
+},
+"0x40ce68f1564f3c751b12d88a393d8cc0651dbf90": {
+"name": "JuiceFarm",
+"spiele": 2507,
+"rendite": 5.7,
+"gehalten": 6.1,
+"t": 2.8
+},
+"0x6b79d34cc35654a03253d611abbbaaf5f24ab1be": {
+"name": "Nomadxl",
+"spiele": 220,
+"rendite": 14.6,
+"gehalten": 21.0,
+"t": 2.8
+},
+"0xf6ee24b8d8c7c899894ddb8ce6f620a609c10e41": {
+"name": "Kuntro2",
+"spiele": 1742,
+"rendite": 4.1,
+"gehalten": 7.6,
+"t": 2.7
+},
+"0xb4d250f58c26840e09723a83ce9c8149aa32ce99": {
+"name": "soonand",
+"spiele": 1304,
+"rendite": 13.6,
+"gehalten": 8.1,
+"t": 2.7
+},
+"0x0f6a5f82d63463dc7dfca38064a57a139e335e1d": {
+"name": "scofield2",
+"spiele": 418,
+"rendite": 14.9,
+"gehalten": 16.8,
+"t": 2.7
+},
+"0xf3ce7f04dde4f8c5aed19a20e5ecd8520e5ca57a": {
+"name": "Sisyphus-",
+"spiele": 1463,
+"rendite": 5.0,
+"gehalten": 5.1,
+"t": 2.6
+},
+"0xf0dad340e363a1af5ffbc5a5fdeec45f1381749b": {
+"name": "chenyufei",
+"spiele": 1637,
+"rendite": 4.5,
+"gehalten": 4.9,
+"t": 2.6
+},
+"0x13e4bf768f4c2005af84d9f23c670ac0bc788b89": {
+"name": "0x13e4bf",
+"spiele": 1458,
+"rendite": 18.5,
+"gehalten": 4.9,
+"t": 2.6
+},
+"0x2d462b29127b919ae4c085e03be44ae7077e3e2d": {
+"name": "Vahan88",
+"spiele": 434,
+"rendite": 13.8,
+"gehalten": 13.8,
+"t": 2.6
+},
+"0x20180a4347da632a77691873f77f932cad8e0e63": {
+"name": "skibidipa",
+"spiele": 73,
+"rendite": 19.6,
+"gehalten": 19.9,
+"t": 2.5
+},
+"0xf5a3504ad3a8b079974620b3aa4fcca3f7579e12": {
+"name": "pltrkr111",
+"spiele": 446,
+"rendite": 12.7,
+"gehalten": 12.7,
+"t": 2.5
+},
+"0x58e5be6ac08c5c1ed0e3e7303171655f331c8001": {
+"name": "Lingo919",
+"spiele": 362,
+"rendite": 15.0,
+"gehalten": 16.4,
+"t": 2.5
+},
+"0xcd6d8ff026e08b7fe0faf47d877e18d2af9375c2": {
+"name": "GrimFable",
+"spiele": 807,
+"rendite": 3.0,
+"gehalten": 3.1,
+"t": 2.5
+},
+"0xdb3a293fe14c3f46f1bdc7aba7cab559aa29d1cc": {
+"name": "forrestgumper",
+"spiele": 965,
+"rendite": 6.9,
+"gehalten": 7.8,
+"t": 2.4
+},
+"0x033cb53526acbf5a530464645fa3a1f5c590bafe": {
+"name": "averagejoetraders",
+"spiele": 336,
+"rendite": 11.7,
+"gehalten": 12.8,
+"t": 2.4
+},
+"0xef3089efe9b1cd4388b9c8579c53565ef2d1e949": {
+"name": "eggbrewer",
+"spiele": 733,
+"rendite": 6.3,
+"gehalten": 6.2,
+"t": 2.4
+},
+"0x482acc0c3c6268a16482953be000b2b46cccc85d": {
+"name": "Smallcoins",
+"spiele": 930,
+"rendite": 11.3,
+"gehalten": 9.3,
+"t": 2.4
+},
+"0x1e52bbdf389526f57abc62641d518868f4c5eb43": {
+"name": "dsasdaas",
+"spiele": 268,
+"rendite": 10.0,
+"gehalten": 9.5,
+"t": 2.4
+},
+"0xde0e338ed6cb3a7bf316d33b3c7b3549c8d1e5bc": {
+"name": "kicaumania88",
+"spiele": 84,
+"rendite": 13.4,
+"gehalten": 15.0,
+"t": 2.4
+},
+"0x7a1c7d79f8f5c09175e7f609d895d2948859eb60": {
+"name": "cybercat2431",
+"spiele": 605,
+"rendite": 7.7,
+"gehalten": 10.6,
+"t": 2.4
+},
+"0xe542afd3881c4c330ba0ebbb603bb470b2ba0a37": {
+"name": "leegunner",
+"spiele": 222,
+"rendite": 15.7,
+"gehalten": 20.5,
+"t": 2.4
+},
+"0x31457869a680cbf69ef4028ef33e95dc0311f7c6": {
+"name": "ttpmmaker",
+"spiele": 160,
+"rendite": 8.2,
+"gehalten": 6.7,
+"t": 2.3
+},
+"0x87ed63ff9258685942c581330a916e70d1ef0c0e": {
+"name": "0x87ed63",
+"spiele": 82,
+"rendite": 25.0,
+"gehalten": 23.4,
+"t": 2.3
+},
+"0xbafa197f7eecfc2fd2fe348cb995bba6812402e0": {
+"name": "Sylas",
+"spiele": 983,
+"rendite": 7.4,
+"gehalten": 7.4,
+"t": 2.3
+},
+"0xa16b4c92b3c733051b84da572151b8480406b541": {
+"name": "wignfan",
+"spiele": 731,
+"rendite": 7.5,
+"gehalten": 7.7,
+"t": 2.3
+},
+"0x6ffb4354cbe6e0f9989e3b55564ec5fb8646a834": {
+"name": "AgricultureSecretary",
+"spiele": 217,
+"rendite": 23.2,
+"gehalten": 22.2,
+"t": 2.3
+},
+"0x92839e2d4f467ae41dc141913585afad1d474277": {
+"name": "wangyou1288",
+"spiele": 166,
+"rendite": 8.7,
+"gehalten": 8.7,
+"t": 2.2
+},
+"0xe7a331550b7f846deb0076f64ac7d90c6c8e7351": {
+"name": "TheOnlyDude",
+"spiele": 1214,
+"rendite": 5.3,
+"gehalten": 5.2,
+"t": 2.2
+},
+"0x946fe170c23baaf733fc98ae0334c7b2d5de67c1": {
+"name": "tiago1878",
+"spiele": 841,
+"rendite": 7.7,
+"gehalten": 6.0,
+"t": 2.2
+},
+"0xde9e40b8509846eb467cfa911b87417c3e4748cd": {
+"name": "elrondL",
+"spiele": 141,
+"rendite": 27.7,
+"gehalten": 26.9,
+"t": 2.2
+},
+"0xe21b3eb2b071d7edbbb8e93a51f67d6a14b1d316": {
+"name": "rhuanx22",
+"spiele": 185,
+"rendite": 12.6,
+"gehalten": 13.7,
+"t": 2.2
+},
+"0x91eaa8ee801ecc6a6ec4094f2ac69c5f89013d79": {
+"name": "stdx3906",
+"spiele": 68,
+"rendite": 22.7,
+"gehalten": 24.1,
+"t": 2.2
+},
+"0x4923f95a995eb398f13643f90a62e6312ac76866": {
+"name": "KennyRogers3",
+"spiele": 395,
+"rendite": 12.3,
+"gehalten": 12.6,
+"t": 2.2
+},
+"0x70606e23fb1cbcb2641d4b932f83d0c26d0174b4": {
+"name": "0x70606e",
+"spiele": 71,
+"rendite": 7.6,
+"gehalten": 7.8,
+"t": 2.1
+},
+"0xdebbe89ceb32828a99648bca497684f5209ceedb": {
+"name": "Lexington",
+"spiele": 636,
+"rendite": 9.6,
+"gehalten": 8.8,
+"t": 2.1
+},
+"0xeff496db69f741535b51aecf3fa84670c430f43b": {
+"name": "Userjfdhferuh",
+"spiele": 406,
+"rendite": 5.1,
+"gehalten": 8.1,
+"t": 2.1
+},
+"0x8548f0fae7636fc17ca6bb2cbae39cbd4fbce4c1": {
+"name": "madoka123",
+"spiele": 226,
+"rendite": 14.0,
+"gehalten": 9.0,
+"t": 2.1
+},
+"0x816476590e796e06a24446746ef0b06cc5f7df78": {
+"name": "blenderK",
+"spiele": 244,
+"rendite": 18.5,
+"gehalten": 19.7,
+"t": 2.1
+},
+"0xba8c5fbcc5f58b0e4ae0c1413e0413f8c803e77d": {
+"name": "Rock.San",
+"spiele": 203,
+"rendite": 12.7,
+"gehalten": 11.7,
+"t": 2.1
+},
+"0xf64745161e46cbd2143f021edd92cf6bed850ccb": {
+"name": "qZ83rxV0x7Kqj9T",
+"spiele": 208,
+"rendite": 28.1,
+"gehalten": 15.0,
+"t": 2.1
+},
+"0x806553dfdc9cf1b1066ba299ce1744fca76b90b6": {
+"name": "nan",
+"spiele": 377,
+"rendite": 10.5,
+"gehalten": 10.5,
+"t": 2.1
+},
+"0x8314fd1f002a4e9bbf4b5abb939e24949a4e0f1e": {
+"name": "DanielsDixon",
+"spiele": 1560,
+"rendite": 5.4,
+"gehalten": 5.3,
+"t": 2.1
+},
+"0xb9abbf527032ba370e3519de95ff907d0154f282": {
+"name": "Stickman22",
+"spiele": 2404,
+"rendite": 4.0,
+"gehalten": 3.5,
+"t": 2.0
+},
+"0x0d874197406ca18d05d49c453ca07731c8bce214": {
+"name": "SantosFC2026",
+"spiele": 345,
+"rendite": 7.7,
+"gehalten": 8.0,
+"t": 2.0
+},
+"0xbbba4b915d4b5c7b15a59ff905d5c760990fac2d": {
+"name": "Resignation",
+"spiele": 93,
+"rendite": 10.6,
+"gehalten": 8.3,
+"t": 2.0
+}
+}
+}
