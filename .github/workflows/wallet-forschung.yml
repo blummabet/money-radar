@@ -1,0 +1,50 @@
+name: Wallet-Forschung (Mac)
+
+# 22.12. (Lucas: „Wallets, die nachweislich einen positiven Yield haben"): einmalige Forschung, von Hand angestoßen.
+# sammeln: ~3 Min zwischen den Polymarket-Läufen, setzt fort. paket: Ergebnis als Artefakt.
+on:
+  workflow_dispatch:
+    inputs:
+      schritt:
+        description: 'sammeln | paket'
+        required: true
+        default: sammeln
+      sekunden:
+        description: 'Zeit je Scheibe'
+        default: '170'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wallet-forschung
+  cancel-in-progress: false
+
+jobs:
+  forschung:
+    runs-on: [self-hosted, radar]
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            .pf
+            .pm
+          key: polyfluss-none
+          restore-keys: polyfluss-
+      - name: Arbeiten
+        env:
+          SCHRITT: ${{ inputs.schritt }}
+          SEK: ${{ inputs.sekunden }}
+        run: |
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          PY=python3
+          for p in /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13; do [ -x "$p" ] && { PY="$p"; break; }; done
+          if [ "$SCHRITT" = paket ]; then "$PY" wallet_forschung.py paket wallets.gz; else "$PY" wallet_forschung.py sammeln "$SEK"; fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.schritt == 'paket'
+        with:
+          name: wallets
+          path: wallets.gz.*
+          retention-days: 14
