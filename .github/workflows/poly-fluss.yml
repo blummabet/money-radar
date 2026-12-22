@@ -57,6 +57,16 @@ jobs:
           PY=python3
           for p in /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13; do [ -x "$p" ] && { PY="$p"; break; }; done
           "$PY" poly_fluss.py 2>&1 | tee pf.log
+      # 22.12. (Lucas: „Wallets, die nachweislich im Plus sind … die gilt es zu finden"): Regel WF1, still — folgt den 124
+      # Wallets aus wallet_liste.json zum echten Ask, schreibt nur .pm/wallet_folgen.json
+      - name: Bewährten Wallets still folgen (WF1)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+          PY=python3
+          for p in /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13; do [ -x "$p" ] && { PY="$p"; break; }; done
+          "$PY" wallet_folgen.py
       - uses: actions/cache/save@v4
         if: always()
         with:

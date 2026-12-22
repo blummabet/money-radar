@@ -1069,6 +1069,28 @@ def _():
     assert "find .push_state -type f 2>/dev/null > /tmp/liste" in wf
 
 
+@pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
+def _():
+    import wallet_folgen as F
+    j = 1_798_000_000
+    k = lambda tok, vor, usd, n, **x: {"side": "BUY", "timestamp": j - vor, "usdc_size": usd, "size": n, "token_id": tok,  # noqa: E731
+                                       "slug": "epl-ars-che-2026-12-22", "event_slug": "epl-ars-che-2026-12-22", "outcome": "Yes", **x}
+    z = [k("1", 60, 60, 100), k("1", 1200, 60, 120), k("2", 60, 90, 100), k("3", 900, 500, 900), k("4", 60, 500, 900, side="SELL"),
+         k("5", 60, 500, 900, event_slug="nba-ind-lal-2026-12-21"), k("1", 4000, 900, 1000)]
+    e = F.einstiege(z, {"epl": "Fußball"}, j)
+    gleich([(x["tok"], x["usd"], x["preis"]) for x in e], [("1", 120, round(120 / 220, 4))])   # 2 zu klein · 3 zu alt · 4 Verkauf · 5 NBA
+    gleich(F.bester_ask({"asks": [{"price": "0.6", "size": "10"}, {"price": "0.5", "size": "100"}, {"price": "0.52", "size": "50"}]}), (0.5, 76))
+    gleich(F.bester_ask({"asks": []}), None)
+    gleich((F.rendite(0.5, True), F.rendite(0.5, False)), (0.9512, -1.0))
+    x = {"ask": 0.5, "spiel": "s"}
+    assert not F.stand_setzen(x, 0.99, j) and not F.stand_setzen(x, 0.5, j + 60) and "fest" not in x      # Preis kam zurück
+    assert not F.stand_setzen(x, 0.999, j) and not F.stand_setzen(x, 0.999, j + 3600) and F.stand_setzen(x, 0.999, j + 7300)
+    gleich((x["win"], x["r"]), (True, 0.9512))
+    gleich(F.bilanz([x])["n"], 1)
+    import json
+    assert len(json.loads((Path(__file__).resolve().parent.parent / "wallet_liste.json").read_text(encoding="utf-8"))["wallets"]) >= 50
+
+
 @pruefe("PS1: Polymarket-Dauerzufluss live ohne Top-5 als „Spielbar“, Prüfung zählt nur diese Ecke (Lucas 30.11.)")
 def _():
     import push
