@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       schritt:
-        description: 'sammeln | paket'
+        description: 'sammeln | paket | auszug | probe | preise'
         required: true
         default: sammeln
       sekunden:
@@ -41,9 +41,14 @@ jobs:
           export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
           PY=python3
           for p in /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13; do [ -x "$p" ] && { PY="$p"; break; }; done
-          if [ "$SCHRITT" = paket ]; then "$PY" wallet_forschung.py paket wallets.gz; else "$PY" wallet_forschung.py sammeln "$SEK"; fi
+          case "$SCHRITT" in
+            sammeln) "$PY" wallet_forschung.py sammeln "$SEK" ;;
+            paket|auszug|probe|preise)
+              git fetch -q --depth=1 origin forschung-auswahl && git show FETCH_HEAD:auswahl.json > auswahl.json
+              "$PY" wallet_forschung.py "$SCHRITT" wallets.gz auswahl.json "$SEK" ;;
+          esac
       - name: Verdichtetes Ergebnis in den Zweig forschung (ein Commit, wird überschrieben)
-        if: inputs.schritt == 'paket'
+        if: inputs.schritt == 'paket' || inputs.schritt == 'auszug' || inputs.schritt == 'preise'
         run: |
           W=$RUNNER_TEMP/forschung; rm -rf "$W"; mkdir -p "$W"; mv wallets.gz "$W/wallets.jsonl.gz"
           cd "$W" && git init -q && git checkout -q --orphan forschung && git add -A \

@@ -137,5 +137,48 @@ def paket(ziel):
     print("Wallets-Zeilen", n, "Bytes", Path(ziel).stat().st_size)
 
 
+def auszug(ziel, auswahl):
+    """Einzelpositionen der ausgewählten Wallets, zuletzt bewegt ab 01.11."""
+    ab, n = 1793491200, 0          # 01.11.2026 00:00 UTC
+    with gzip.open(ziel, "wt", encoding="utf-8", compresslevel=9) as f:
+        for w in json.loads(Path(auswahl).read_text()):
+            p = ZIEL / f"{w}.gz"
+            if p.exists():
+                z = [x for x in json.loads(gzip.decompress(p.read_bytes()))["pos"] if (x[1] or 0) >= ab]
+                n += len(z)
+                f.write(json.dumps([w, z], ensure_ascii=False, separators=(",", ":")) + "\n")
+    print("Wallets-Positionen", n, "Bytes", Path(ziel).stat().st_size)
+
+
+def probe(auswahl):
+    """Welche Wege liefern Preise NACH einem Einstieg? Drei Positionen, mehrere Abfragen — druckt Kurzform."""
+    import poly_markt
+    g, k = poly_markt._get, 0
+    for w in json.loads(Path(auswahl).read_text())[:40]:
+        z = json.loads(gzip.decompress((ZIEL / f"{w}.gz").read_bytes()))["pos"]
+        x = next((x for x in z if x[3] > 500 and x[0] and x[0] > time.time() - 40 * 86400), None)
+        if not x:
+            continue
+        t, a = x[0], x[11]
+        for u in (f"https://clob.polymarket.com/prices-history?market={a}&startTs={t - 600}&endTs={t + 3600}&fidelity=1",
+                  poly_v2.url("trades", asset=a, start=t, end=t + 3600, limit=100),
+                  poly_v2.url("trades", token_id=a, start=t, end=t + 3600, limit=100),
+                  poly_v2.url("trades", token=a, limit=100),
+                  poly_v2.url("activity", user=w, token_id=a, limit=20)):
+            r = g(u)
+            print("Wallets-Probe", u[:75], "=>", json.dumps(r)[:420] if r is not None else poly_markt._STAT.pop("erster", None))
+        k += 1
+        if k >= 3:
+            break
+
+
 if __name__ == "__main__":
-    sammeln(float(sys.argv[2])) if sys.argv[1] == "sammeln" else paket(sys.argv[2])
+    art = sys.argv[1]
+    if art == "sammeln":
+        sammeln(float(sys.argv[2]))
+    elif art == "paket":
+        paket(sys.argv[2])
+    elif art == "auszug":
+        auszug(sys.argv[2], sys.argv[3])
+    elif art == "probe":
+        probe(sys.argv[3])
