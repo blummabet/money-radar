@@ -172,6 +172,30 @@ def probe(auswahl):
             break
 
 
+def preise(ziel, auswahl, sek):
+    """[[id, Token, Einstiegszeit]] → Preisreihe 10 Min vor bis 65 Min nach dem Einstieg (v2/prices-history, 5-Min-Raster).
+    Was hätte ein Nachspieler bezahlt? Setzt mit ~/walletforschung/preise.json fort."""
+    import poly_markt
+    lager = ZIEL.parent / "preise.json"
+    da = json.loads(lager.read_text()) if lager.exists() else {}
+    offen = [x for x in json.loads(Path(auswahl).read_text()) if f"{x[1]}|{x[2]}" not in da]
+    t0 = time.time()
+
+    def eins(x):
+        if time.time() - t0 > sek:
+            return
+        r = poly_markt._get(poly_v2.url("prices-history", token_id=x[1], start=x[2] - 600, end=x[2] + 3900, bucket_seconds=300))
+        if isinstance(r, dict) and isinstance(r.get("data"), list):
+            da[f"{x[1]}|{x[2]}"] = [[p.get("timestamp") - x[2], p.get("price")] for p in r["data"]]
+
+    with ThreadPoolExecutor(14) as ex:
+        list(ex.map(eins, offen))
+    lager.write_text(json.dumps(da, separators=(",", ":")))
+    with gzip.open(ziel, "wt") as f:
+        f.write(json.dumps(da, separators=(",", ":")))
+    print("Wallets-Preise", len(da), "offen vorher", len(offen), {k: v for k, v in poly_markt._STAT.items() if k != "wo"})
+
+
 if __name__ == "__main__":
     art = sys.argv[1]
     if art == "sammeln":
@@ -182,3 +206,5 @@ if __name__ == "__main__":
         auszug(sys.argv[2], sys.argv[3])
     elif art == "probe":
         probe(sys.argv[3])
+    elif art == "preise":
+        preise(sys.argv[2], sys.argv[3], float(sys.argv[4]))
