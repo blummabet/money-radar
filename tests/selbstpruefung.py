@@ -1016,6 +1016,59 @@ def _():
     assert any(r["id"] == "A6" and r["arten"] == ["kiUeberU"] for r in pruefungen.REGISTER)
 
 
+@pruefe("ZQ1: KI-Über zur Buchmacher-Quote nach 5 Min still buchen (22.12.)")
+def _():
+    import zweitquote as Z
+    import ki_picks as K
+    import bilanz, build, pruefungen
+    from datetime import datetime, timedelta, timezone
+    jetzt = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    v = lambda q, zu=False, l="2.5": [{"value": "Over", "odd": q, "handicap": l, "suspended": zu},  # noqa: E731
+                                     {"value": "Under", "odd": "1.8", "handicap": l, "suspended": zu}]
+    e = {"status": {"stopped": False}, "teams": {"home": {"goals": 1}, "away": {"goals": 0}},
+         "odds": [{"name": "Over/Under (1st Half)", "values": v("9")}, {"name": "Over/Under Line", "values": v("2.1", True)},
+                  {"name": "Match Goals", "values": v("2.05")}]}
+    x = Z.aus_antwort(e, 2.5)
+    gleich((x["q"], x["u"], x["stand"], x["gesperrt"], x["markt"]), (2.05, 1.8, [1, 0], False, "Match Goals"))
+    gleich(Z.aus_antwort(e, 3.5), None)
+    assert Z.aus_antwort({**e, "status": {"blocked": True}}, 2.5)["gesperrt"]
+    pick = lambda i, vor, **k: {"art": "kiModell", "id": i, "top5": False, "markt": "Over/Under 2.5 Goals", "p": 0.55,  # noqa: E731
+                                "auswahl": "Over 2.5 Goals", "quote": 2.3, "ts": (jetzt - timedelta(minutes=vor)).isoformat(), **k}
+    buch = [pick("1", 0), pick("2", 5), pick("3", 5, top5=True), pick("4", 30), pick("5", 5)]
+    rufe = []
+    def get(pfad, timeout=0):
+        rufe.append(pfad)
+        return {"response": [e]}
+    n, neu = Z.mitschreiben(buch, {"1": {"fixture": 11}, "2": {"fixture": 12}, "3": {"fixture": 13}, "4": {"fixture": 14}}, jetzt, get, K.ueber_a5)
+    gleich((n, sorted(rufe)), (2, ["/odds/live?fixture=11", "/odds/live?fixture=12"]))     # 3 Top-5 · 4 zu alt · 5 ohne Zuordnung
+    gleich([(b["id"], b["art"], b["quote"], b["bfQuote"]) for b in neu], [("2", "kiUeberZ", 2.05, 2.3)])
+    gleich((buch[0]["zweit"]["0"][0], buch[0]["wertZ"]), (2.05, 0.1275))
+    buch += neu
+    gleich(Z.mitschreiben(buch, {"2": {"fixture": 12}}, jetzt, get, K.ueber_a5), (0, []))    # je Stufe nur einmal
+    assert "kiUeberZ" in bilanz.ARTEN and "kiUeberZ" in build.STAT_ARTEN
+    assert any(r["id"] == "ZQ1" and r["arten"] == ["kiUeberZ"] for r in pruefungen.REGISTER)
+
+
+@pruefe("Druck-Radar bucht nicht mit Quoten von vor dem Tor; Sicherung nimmt die Push-Bücher immer mit (22.12.)")
+def _():
+    import druck, json, tempfile
+    from datetime import datetime, timezone
+    alt = druck.PREISE
+    with tempfile.TemporaryDirectory() as t:
+        druck.PREISE = Path(t) / "p.json"
+        druck.PREISE.write_text(json.dumps({"matches": [{"matchId": 1, "markets": {"Over/Under 1.5 Goals": {
+            "runners": [{"name": "Over 1.5 Goals", "odd": 1.9}]}}}]}))
+        sp = {"id": 1, "index": 80, "min": 30, "stand": [0, 1], "seite": "heim", "teams": {"heim": {"xg": 1}, "gast": {"xg": 0}}}
+        try:
+            for veraltet, n in ((True, 0), (False, 1)):
+                d = {"radar": {"spiele": [{"id": 1, "quotenAlt": veraltet}]}, "druck": {"spiele": [sp]}}
+                gleich(druck.eintragen(d, [], datetime.now(timezone.utc)), n)
+        finally:
+            druck.PREISE = alt
+    wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
+    assert "find .push_state -type f 2>/dev/null > /tmp/liste" in wf
+
+
 @pruefe("PS1: Polymarket-Dauerzufluss live ohne Top-5 als „Spielbar“, Prüfung zählt nur diese Ecke (Lucas 30.11.)")
 def _():
     import push

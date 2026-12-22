@@ -47,6 +47,8 @@ def eintragen(d, buch, jetzt):
         st = x.get("stand") or [0, 0]
         if st[0] is None or st[1] is None:
             continue
+        if (radar.get(i) or {}).get("quotenAlt"):   # 22.12. (Montags-Check: 7 von 77 mit Quote von vor dem Tor): nächster Lauf
+            continue
         linie = f"{st[0] + st[1]}.5"
         q = _quote(preise, i, linie)
         if not q:

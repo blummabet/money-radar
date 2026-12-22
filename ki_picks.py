@@ -507,6 +507,16 @@ def main() -> int:
         nachquoten(buch, d, preise)
     except Exception as exc:  # noqa: BLE001
         print(f"ki_picks: Nachquote {exc}")
+    try:                                             # ZQ1 (22.12.): Buchmacher-Quote dazu, still
+        import zweitquote
+        from live_stats import get as apif
+        ab, nz = zweitquote.mitschreiben(buch, _laden(BASIS / ".bf" / "live_stats.json", {}), JETZT, apif, ueber_a5)
+        for b in nz:
+            bilanz.eintragen(buch, b, JETZT)
+        if ab:
+            print(f"ki_picks: Zweitquote {ab} Abrufe, {len(nz)} gebucht")
+    except Exception as exc:  # noqa: BLE001
+        print(f"ki_picks: Zweitquote {type(exc).__name__}")
     bilanz.schreiben(buch, JETZT)
     grenze = JETZT - timedelta(hours=24)
     heute = [{k: b.get(k) for k in ("id", "heim", "gast", "liga", "land", "markt", "auswahl", "tipp", "quote", "fair", "mindest", "wert",

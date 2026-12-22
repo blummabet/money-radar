@@ -204,6 +204,8 @@ jobs:
       # 17.11. (Lucas: „kann von mir aus raus"): AI-Picks beendet. 23.11. (Lucas: „das KI-Modell erfassen wir weiter"):
       # ki_picks.py läuft wieder, bucht nach Regel A4 nur still „kiModell" (mit 5/10-Min-Nachquote), sendet nichts.
       - name: KI-Modell (still gemessen)
+        env:
+          APISPORTS_KEY: ${{ secrets.APISPORTS_KEY }}      # 22.12. ZQ1: Buchmacher-Quote zu den KI-Über-Picks
         run: timeout 45 python3 ki_picks.py || echo "KI-Modell fehlgeschlagen"
       # 08.12. (Lucas: „probier's mal so"): Top 3 neu (T12) — nur KI-Über (A5) + Polymarket-Dauerzufluss live ohne Top-5
       # (PS1), Druck-Radar als Zusatz; schreibt top3neu in die Seitendaten und bucht den ersten Einzug still
