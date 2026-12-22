@@ -131,9 +131,10 @@ def main():
         for b in M._post(M.CLOB_BUECHER, [{"token_id": t} for t in toks[i:i + 100]]) or []:
             if isinstance(b, dict):
                 buch[str(b.get("asset_id"))] = bester_ask(b)
-    n_neu = 0
+    n_neu, warum = 0, []
     for e in neu:
         a = buch.get(e["tok"])
+        warum.append(f"{e['preis']}→{a[0] if a else ('leer' if e['tok'] in buch else 'kein Buch')}")
         if a and 0.10 <= a[0] <= 0.90:
             d["eintraege"].append({**e, "ask": round(a[0], 4), "tiefe": a[1], "ts": jetzt})
             n_neu += 1
@@ -156,7 +157,7 @@ def main():
     tmp = BUCH.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(BUCH)
-    print(f"wallet_folgen: {sum(z is not None for _, z in roh)}/{len(liste)} Wallets · {len(neu)} Einstiege, {n_neu} gebucht · "
+    print(f"wallet_folgen: {sum(z is not None for _, z in roh)}/{len(liste)} Wallets · {len(neu)} Einstiege, {n_neu} gebucht {warum[:12]} · "
           f"offen geprüft {len(offen)}, abgerechnet {fertig} · {d['bilanz']} · {time.time() - t0:.0f}s")
 
 
