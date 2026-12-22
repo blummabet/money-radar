@@ -2564,6 +2564,12 @@ def mm3_ueber(wetten):
     return None
 
 
+def _handel_an():
+    """Steht der Polymarket-Kaufschalter (handel.json) auf an? Aus → auch keine „nicht gekauft"-Meldungen (22.12.)."""
+    import poly_handel
+    return poly_handel.einstellungen()["an"]
+
+
 def mm2_push(d):
     for z in d.get("mmAngriff") or []:
         live = bool(z.get("live"))
@@ -3325,7 +3331,7 @@ def main() -> int:
                                 bilanz.schreiben(b_, JETZT)
                             # 04.12. (Lucas: „es kam im Money Channel keine Meldung, nicht platziert oder platziert"):
                             # findet die Suche den Markt nicht, das auch melden — sonst bleibt ein fehlender Kauf unsichtbar
-                            if pp_.get("fehlt") and not trocken and not os.environ.get("PUSH_TEST") \
+                            if pp_.get("fehlt") and _handel_an() and not trocken and not os.environ.get("PUSH_TEST") \
                                     and JETZT.strftime("%Y-%m-%d") >= "2026-12-01":
                                 senden(token, chat, f"⏭ <b>Polymarket nicht gekauft</b> · {html.escape(str(m_.get('spiel')))}\n"
                                                     f"{html.escape(str(m_.get('auswahl')))} · Grund: {html.escape(pp_['fehlt'])}", link=False)

@@ -3608,7 +3608,8 @@ def handel_daten():
         schalter = json.loads((BASIS / "handel.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         schalter = {}
-    erg = {(str(b.get("id")), str(b.get("auswahl"))): b for b in buch if b.get("art") == "polyEcht"}
+    # 22.12.: Ergebnisse älter als eine Woche liegen nur noch im Alt-Buch — ohne es standen 56 abgerechnete Käufe als „offen" da
+    erg = {(str(b.get("id")), str(b.get("auswahl"))): b for b in lies("buch_alt.json", []) + buch if b.get("art") == "polyEcht"}
     zeilen = []
     for k in kaeufe:
         z = {f: k.get(f) for f in ("ts", "spiel", "label", "auswahl", "usd", "quote", "quoteGemeldet", "askSignal", "status",

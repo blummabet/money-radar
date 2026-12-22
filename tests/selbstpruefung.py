@@ -1069,6 +1069,24 @@ def _():
     assert "find .push_state -type f 2>/dev/null > /tmp/liste" in wf
 
 
+@pruefe("Polymarket-Kauf: ältere Ergebnisse kommen aus dem Alt-Buch (22.12.)")
+def _():
+    import build, json, tempfile
+    alt = build.BASIS
+    with tempfile.TemporaryDirectory() as t:
+        build.BASIS = Path(t)
+        (Path(t) / ".push_state").mkdir()
+        (Path(t) / "handel.json").write_text('{"an": false}')
+        (Path(t) / ".push_state" / "poly_handel.json").write_text(json.dumps([{"status": "gekauft", "key": "k", "label": "A", "usd": 5}]))
+        (Path(t) / ".push_state" / "buch_alt.json").write_text(json.dumps([{"art": "polyEcht", "id": "k", "auswahl": "A",
+                                                                             "status": "abgerechnet", "win": False, "r": -1}]))
+        try:
+            d = build.handel_daten()
+        finally:
+            build.BASIS = alt
+    gleich((d["an"], d["kaeufe"][0]["ergebnis"], d["kaeufe"][0]["gewinn"]), (False, "verloren", -5.0))
+
+
 @pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
 def _():
     import wallet_folgen as F
