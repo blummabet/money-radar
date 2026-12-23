@@ -2361,10 +2361,11 @@ HZ_LETZT = BASIS / ".bf" / "hz_letzt.json"
 # ── Betfair-HZ-Pushes wie im alten Projekt (betfair_alerts.py, Lucas 17.10.: „die sollen auch rein") ──
 # 🔵 Halbzeit-Geld (einseitig): HZ-1X2 oder HZ Über/Unter 1,5 mit ≥ Schwelle gematcht, ≥85 % auf EINEM
 #    Ausgang, Quote ≥1,30. Schwellen wie dort: Top-5 + internationale Bewerbe 15k, Rest 10k.
-# ⚫ Fix-Verdacht: ein HZ-Markt hat mind. doppelt so viel Geld wie der größte Spiel-Markt, ≥€2k,
+# ⚫ Fix-Verdacht: ein HZ-Markt hat mind. doppelt so viel Geld wie der größte Spiel-Markt, ≥€5k (FX1, 23.12.; vorher €2k),
 #    ≥65 % einseitig, Quote ≥1,15, nur vor Anpfiff oder bis Minute 30.
 # Beide nur, solange die erste Halbzeit läuft und die Torlinie nicht schon gerissen ist.
 BF_HT_MAERKTE = ("Half Time", "First Half Goals 1.5")
+BF_FIX_AB = 5000   # FX1, Lucas 23.12. (Pattaya U21, €3,3k): „Schwelle etwas rauf, das zu wenig"
 BF_FIX_HT = ("Half Time", "First Half Goals 0.5", "First Half Goals 1.5")
 BF_FIX_FT = ("Match Odds", "Over/Under 2.5 Goals", "Over/Under 3.5 Goals", "Both teams to Score?")
 _UEFA_RX = re.compile(r"(champions league|europa league|europa conference|conference league|uefa)", re.I)
@@ -2463,7 +2464,7 @@ def bf_ht_pushes(prices, norm=None):
             if not x or not _bf_hz_offen(m, name):
                 continue
             tot = _bf_vol(x)
-            if tot < 2000:
+            if tot < BF_FIX_AB:
                 continue
             lead = max((r for r in x.get("runners") or [] if isinstance(r, dict)), key=lambda r: r.get("vol") or 0, default=None)
             if not lead or (lead.get("vol") or 0) / tot < 0.65:

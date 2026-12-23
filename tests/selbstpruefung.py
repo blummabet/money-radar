@@ -1087,6 +1087,19 @@ def _():
     gleich((d["an"], d["kaeufe"][0]["ergebnis"], d["kaeufe"][0]["gewinn"]), (False, "verloren", -5.0))
 
 
+@pruefe("FX1: Fix-Verdacht erst ab €5k auf dem Halbzeit-Markt (23.12.)")
+def _():
+    import build
+    from datetime import timedelta
+    def pr(hz):
+        return {"matches": [{"matchId": 1, "home": "A", "away": "B", "league": "Thai U21 League", "country": "TH",
+                             "kickoff": (build.JETZT - timedelta(minutes=27)).isoformat(), "liveInfo": {"time": 27, "goal_v1": 0, "goal_v2": 0},
+                             "markets": {"First Half Goals 0.5": {"runners": [{"name": "Over 0.5 Goals", "odd": 1.88, "vol": hz * .76},
+                                                                              {"name": "Under 0.5 Goals", "odd": 2.1, "vol": hz * .24}]},
+                                         "Match Odds": {"runners": [{"name": "A", "odd": 2, "vol": 757}]}}}]}
+    gleich([len(build.bf_ht_pushes(pr(x))) for x in (3300, 4900, 5100)], [0, 0, 1])
+
+
 @pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
 def _():
     import wallet_folgen as F
