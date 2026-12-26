@@ -180,6 +180,18 @@ def probe2():
             print("Wallets-Probe", json.dumps(poly_markt._get(u))[:1500], poly_markt._STAT.pop("erster", ""))
 
 
+def kurs(auswahl):
+    """Kursverlauf eines Markts nachschlagen (26.12., Lucas: „Kann sein, dass um 15 Uhr die Quote schon mieser war"):
+    auswahl.json = {"slug", "start", "end"} (Unix) → druckt je Ausgang die 5-Min-Kurse und die Käufe je 5 Min."""
+    import poly_markt
+    a = json.loads(Path(auswahl).read_text())
+    r = poly_markt._get(f"https://gamma-api.polymarket.com/events?slug={a['slug']}")
+    for o in poly_markt.ausgaenge((r or [{}])[0]):
+        h = poly_markt._get(poly_v2.url("prices-history", token_id=o.get("token"), start=a["start"], end=a["end"], bucket_seconds=300))
+        print("Wallets-Kurs", o.get("label"), " ".join(f"{time.strftime('%H:%M', time.gmtime(p['timestamp']))}={p['price']}"
+                                                        for p in ((h or {}).get("data") or [])))
+
+
 def preise(ziel, auswahl, sek):
     """[[id, Token, Einstiegszeit]] → Preisreihe 10 Min vor bis 65 Min nach dem Einstieg (v2/prices-history, 5-Min-Raster).
     Was hätte ein Nachspieler bezahlt? Setzt mit ~/walletforschung/preise.json fort."""
@@ -218,3 +230,5 @@ if __name__ == "__main__":
         preise(sys.argv[2], sys.argv[3], float(sys.argv[4]))
     elif art == "probe2":
         probe2()
+    elif art == "kurs":
+        kurs(sys.argv[3])
