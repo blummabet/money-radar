@@ -1116,6 +1116,27 @@ def _():
     gleich(push.poly_frisch({**x, "live": False}, None, None), {**x, "live": False})
 
 
+@pruefe("Von Hand berichtigte Quote: Young27 zählt mit 1,13 statt 1,56 (Lucas 26.12.)")
+def _():
+    import bilanz, public, json, tempfile
+    from datetime import datetime, timezone
+    k = "cs2-lun-young2-2026-12-26"
+    b = [{"art": "publicErg", "id": k, "ts": "2026-12-26T14:00:35+00:00", "quote": 1.56, "win": True, "r": 0.56, "status": "abgerechnet"},
+         {"art": "walUnter", "id": k, "ts": "2026-12-26T01:44:00+00:00", "quote": 3.39}, {"art": "pserie", "id": k, "ts": "2026-12-26T14:00:35+00:00", "quote": 1.56, "win": None}]
+    bilanz.manuell_void(b)
+    bilanz.manuell_void(b)
+    gleich([(x["quote"], x.get("r"), x.get("quoteGesendet")) for x in b], [(1.13, 0.13, 1.56), (3.39, None, None), (1.13, None, 1.56)])
+    alt = public.STAND
+    with tempfile.TemporaryDirectory() as t:
+        public.STAND = Path(t) / "public.json"
+        public.STAND.write_text(json.dumps({"liste": [{"zeit": "2026-12-26T14:00", "quote": 1.56, "gesendet": True, "poly": {"key": k, "quote": 1.562, "ask": 0.64}}]}))
+        try:
+            x = public.laden(datetime(2026, 12, 26, 15, 30, tzinfo=timezone.utc))["liste"][0]
+        finally:
+            public.STAND = alt
+    gleich((x["quote"], x["poly"]["quote"], x["quoteGesendet"]), (1.13, 1.13, 1.56))
+
+
 @pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
 def _():
     import wallet_folgen as F

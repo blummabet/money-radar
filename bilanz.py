@@ -639,8 +639,26 @@ VOID_MANUELL = [
 ]
 
 
+# 26.12. LUNTIKI – Young27: Tipp mit 1,56 gesendet, Polymarket stand beim Senden schon bei 88,5 ¢ (Preis war ~6 Min alt).
+# Lucas: „Ja aktualisier auf 1.13" → zählt mit der Quote, die es wirklich noch gab. (Spiel-Id, von, bis, Quote)
+QUOTE_MANUELL = [("cs2-lun-young2-2026-12-26", "2026-12-26T13:59:00+00:00", "2026-12-26T14:03:00+00:00", 1.13)]
+
+
+def quote_manuell(b, spiel_id, ts_):
+    """Beleg oder Public-Zeile auf die wirklich erhältliche Quote setzen, alte Quote bleibt als quoteGesendet. REIN bis auf b."""
+    t = _ts(ts_)
+    for mid, von, bis, q in QUOTE_MANUELL:
+        if str(spiel_id) == mid and t and _ts(von) <= t <= _ts(bis) and not b.get("quoteGesendet") and b.get("quote"):
+            b["quoteGesendet"], b["quote"] = b["quote"], q
+            if b.get("win") and isinstance(b.get("r"), (int, float)):
+                b["r"] = round(q - 1, 4)
+            return True
+    return False
+
+
 def manuell_void(buch):
     for b in buch:
+        quote_manuell(b, b.get("id"), b.get("ts"))
         t = _ts(b.get("ts"))
         for mid, von, bis, grund, *arten in VOID_MANUELL:
             treffer = (str(b.get("id")) == mid or f"{b.get('heim')} – {b.get('gast')}" == mid

@@ -955,6 +955,11 @@ def laden(jetzt):
     s["spieleZeit"] = {k: v for k, v in (s.get("spieleZeit") or {}).items() if v >= g24}
     grenze = (jetzt - timedelta(days=70)).isoformat()
     s["liste"] = [x for x in s.get("liste") or [] if x.get("zeit", "") >= grenze]
+    import bilanz
+    for x in s["liste"]:                          # 26.12.: von Hand berichtigte Quoten (bilanz.QUOTE_MANUELL)
+        pp = x.get("poly") if isinstance(x.get("poly"), dict) else {}
+        if bilanz.quote_manuell(x, pp.get("key"), str(x.get("zeit"))[:16] + ":00+00:00") and pp.get("quote"):
+            pp["quote"], pp["ask"] = x["quote"], round(1 / x["quote"], 3)
     return s
 
 
