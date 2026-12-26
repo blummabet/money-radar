@@ -1100,6 +1100,22 @@ def _():
     gleich([len(build.bf_ht_pushes(pr(x))) for x in (3300, 4900, 5100)], [0, 0, 1])
 
 
+@pruefe("Polymarket live: Quote direkt vor dem Push frisch holen (26.12., LUNTIKI – Young27)")
+def _():
+    import push, json
+    ev = {"markets": [{"question": "LUNTIKI vs Young27", "outcomes": json.dumps(["LUNTIKI", "Young27"]), "outcomePrices": json.dumps(["0.4", "0.6"]),
+                       "clobTokenIds": json.dumps(["1", "2"]), "conditionId": "c", "groupItemTitle": "Match Winner", "volume": "10"}]}
+    gleich(push._poly_token(ev, "Young27"), "2")
+    nein = {"markets": [{"groupItemTitle": "Cruzeiro", "outcomes": json.dumps(["Yes", "No"]), "clobTokenIds": json.dumps(["7", "8"])}]}
+    gleich(push._poly_token(nein, "gegen Cruzeiro"), "8")
+    x = {"id": "cs2-a-b-2026-12-26", "auswahl": "Young27", "live": True, "preis": 0.64, "quote": 1.56}
+    f = lambda asks: push.poly_frisch(x, lambda s: ev, lambda t: {"asks": [{"price": p, "size": "5"} for p in asks]} if t == "2" else None)  # noqa: E731
+    gleich((f(["0.9", "0.885"])["quote"], f(["0.885"])["preisAlt"]), (1.13, 0.64))
+    assert f(["0.885"])["quote"] < push.SERIE_PUSH_MIN_QUOTE and f([])["quote"] == 1.0 and f(["0.66"])["quote"] == 1.515
+    gleich(push.poly_frisch(x, lambda s: None, lambda t: None), x)                      # Abruf klappt nicht → alter Preis
+    gleich(push.poly_frisch({**x, "live": False}, None, None), {**x, "live": False})
+
+
 @pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
 def _():
     import wallet_folgen as F

@@ -317,6 +317,53 @@ def _paar_gleich(h, g, eh, eg):
     return ((_team_gleich(h, eh) and _team_aehnlich(g, eg)) or (_team_aehnlich(h, eh) and _team_gleich(g, eg)))
 
 
+def _poly_token(ev, auswahl):
+    """Gamma-Ereignis + Auswahl aus poly_fluss („Young27" oder „gegen Young27") → CLOB-Token dieser Seite oder None. REIN."""
+    import poly_markt
+    a = str(auswahl or "").strip().lower()
+    if not a.startswith("gegen "):
+        return next((str(o["token"]) for o in poly_markt.ausgaenge(ev or {})
+                     if str(o.get("label") or "").strip().lower() == a and o.get("token")), None)
+    for m in (ev or {}).get("markets") or []:
+        if str(m.get("groupItemTitle") or "").strip().lower() != a[6:]:
+            continue
+        try:
+            namen, tok = json.loads(m.get("outcomes") or "[]"), json.loads(m.get("clobTokenIds") or "[]")
+            return str(tok[[str(n).lower() for n in namen].index("no")])
+        except (ValueError, IndexError, TypeError):
+            return None
+    return None
+
+
+def poly_frisch(x, hole=None, buch=None):
+    """26.12. (Lucas, LUNTIKI – Young27: „kann sein, dass um 15 Uhr die Quote schon mieser war"): die Preise kommen vom letzten
+    Polymarket-Lauf und sind beim Push bis zu ~6 Min alt. Der Tipp ging mit 1,56 raus, da stand der Markt schon bei 88 ¢
+    (1,13), fünf Minuten später war das Spiel aus. Darum live direkt vor dem Senden den echten Kaufpreis (bester Ask) holen.
+    Keine neue Regel: Die bestehende Mindestquote gilt damit für die JETZIGE Quote. Kein Verkäufer mehr da oder ab 98,5 ¢ =
+    Spiel entschieden → kein Tipp. Klappt der Abruf nicht, bleibt der alte Preis."""
+    if not x.get("live") or not x.get("quote") or x["quote"] < SERIE_PUSH_MIN_QUOTE:
+        return x
+    if hole is None:
+        if not os.environ.get("GITHUB_ACTIONS"):
+            return x
+        import poly_markt
+        hole = lambda slug: (poly_markt._get(f"https://gamma-api.polymarket.com/events?slug={urllib.parse.quote(slug)}") or [None])[0]  # noqa: E731
+        buch = lambda t: (poly_markt._post(poly_markt.CLOB_BUECHER, [{"token_id": t}]) or [None])[0]  # noqa: E731
+    try:
+        tok = _poly_token(hole(str(x["id"])), x.get("auswahl"))
+        b = buch(tok) if tok else None
+        if not isinstance(b, dict) or "asks" not in b:
+            print(f"  poly-frisch: {x['id']} kein Buch, alter Preis {x.get('preis')}")
+            return x
+        asks = [float(a["price"]) for a in b["asks"] or []]
+    except Exception as exc:  # noqa: BLE001
+        print(f"  poly-frisch: {x.get('id')} {type(exc).__name__}, alter Preis {x.get('preis')}")
+        return x
+    ask = min(asks) if asks else 1.0
+    print(f"  poly-frisch: {x['id']} {x.get('auswahl')} {x.get('preis')} → {ask}")
+    return {**x, "preisAlt": x.get("preis"), "preis": ask, "quote": round(1 / ask, 3) if ask < 0.985 else 1.0}
+
+
 def poly_schatten(m) -> dict:
     """Lucas 08.11. („so als würden wir auf Polymarket im Hintergrund mitspielen"): zu jedem gesendeten Public-Signal
     der Polymarket-Preis (bester Ask) und die Liquidität bis +2 Cent im Moment des Posts — oder warum es ihn nicht gab."""
@@ -2089,6 +2136,7 @@ def serie(d):
                     "auswahl": x["auswahl"], "gegen": True, "quoteRueck": q, "quote": round(q / (q - 1), 3),
                     "quoteStart": q0, "eur": x["eur"], "stand": (x.get("live") or {}).get("stand") if isinstance(x.get("live"), dict) else None})
     for x in d.get("polySerien") or []:
+        x = poly_frisch(x)
         # wie bei Betfair/Stake: Favoriten-Geld (Quote < 1,40 ≙ Preis > 71 ¢) wird nicht gepusht; ohne Preis auch nicht
         if not x.get("quote") or x["quote"] < SERIE_PUSH_MIN_QUOTE:
             continue
@@ -2163,7 +2211,8 @@ def serie(d):
                                 "preis": x.get("preis"), "live": bool(x.get("live")), "top5": bool(x.get("top5")), "n": x["n"],
                                 # 28.11. (Lucas, Torino – Lazio $31,9k: „das ist doch wenig für Serie A?"): Betrag mitschreiben,
                                 # damit eine Top-5-Schwelle aus Daten statt aus dem Bauch kommt
-                                "usd": x.get("usd"), "gegenrichtung": bool(gegen), "ps1": ps1}, pub
+                                "usd": x.get("usd"), "gegenrichtung": bool(gegen), "ps1": ps1,
+                                **({"preisAlt": x["preisAlt"]} if x.get("preisAlt") else {})}, pub
     for x in d.get("stakeSerien") or []:
         if isinstance(x.get("quote"), (int, float)) and x["quote"] < SERIE_PUSH_MIN_QUOTE:
             continue
