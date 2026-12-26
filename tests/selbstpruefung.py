@@ -1137,6 +1137,27 @@ def _():
     gleich((x["quote"], x["poly"]["quote"], x["quoteGesendet"]), (1.13, 1.13, 1.56))
 
 
+@pruefe("Public-Statistik: Über 2,5 eines anderen Spiels zählt nicht (Lucas 26.12., Bradford → Maccabi U19)")
+def _():
+    import build
+    import re as _re
+    nz = lambda x: _re.sub(r"[^a-z0-9]", "", str(x or "").lower())  # noqa: E731
+    z = lambda zeit, r, w, sp, aus, li="L": [zeit, "zufluss", r, w, 1.93, None, li, 0, 0, sp, aus, None]  # noqa: E731
+    def zeile(p, zeilen):
+        n = len(zeilen)
+        build._pub_zeile({"regel": "R54", "gesendet": True, "live": False, **p}, zeilen, [], [], {}, nz)
+        return next(x for x in zeilen[n:] if x[1] == "public")
+    mac = z("2026-12-26T11:59", 0.87, 1, "Maccabi Tel Aviv U19 – Maccabi Haifa U19", "Over 2.5 Goals", "Israeli U19")
+    brad = z("2026-12-26T10:59", None, None, "Bradford – Stockport", "Over 2.5 Goals", "League 1")
+    p = {"zeit": "2026-12-26T12:04", "art": "zufluss", "spiel": "Bradford – Stockport", "auswahl": "Over 2.5 Goals", "quote": 1.93, "liga": "League 1"}
+    for zz in ([mac, brad], [mac]):
+        x = zeile(p, [list(y) for y in zz])
+        gleich((x[2], x[3], x[9], x[6]), (None, None, "Bradford – Stockport", "League 1"))
+    cs = {"zeit": "2026-12-26T14:00", "art": "pserie", "spiel": "Counter-Strike: A1 – Team Falcons (BO3)", "auswahl": "Team Falcons", "quote": 1.5, "liga": "CS2"}
+    x = zeile(cs, [z("2026-12-26T13:00", 0.5, 1, "Team Falcons", "Team Falcons"), z("2026-12-26T14:00", -1.0, 0, "Counter-Strike: X – Y (BO3)", "X")])
+    gleich((x[3], x[9]), (1, "Counter-Strike: A1 – Team Falcons (BO3)"))      # Teamname ohne Spieltitel (Stake) zählt weiter
+
+
 @pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
 def _():
     import wallet_folgen as F

@@ -3817,6 +3817,14 @@ def _poly_ausfall(pp, t0):
     return pp
 
 
+_PUB_ALLGEMEIN = re.compile(r"(?i)^(gegen )?(over|under|über|unter|remis|unentschieden|(the )?draw|x|yes|no|ja|nein|beide|btts|both)\b")
+
+
+def _pub_titel(t, nz):
+    """Spielname zum Vergleichen: ohne „Counter-Strike: "/„Dota 2: " davor — sonst gleichen sich alle Spiele eines Titels. REIN."""
+    return nz(re.sub(r"^(Counter-Strike|Dota 2|LoL|League of Legends|Valorant|CS2|[A-Z]\d+ [^:]{2,20})\s*:\s*", "", str(t or ""), flags=re.I))
+
+
 def _pub_zeile(p, zeilen, buch, erg_pub, erg_poly, nz):
     for _ in (0,):
         t0 = ts(p.get("zeit") + "+00:00") if len(str(p.get("zeit") or "")) == 16 else ts(p.get("zeit"))
@@ -3838,16 +3846,24 @@ def _pub_zeile(p, zeilen, buch, erg_pub, erg_poly, nz):
             dt = abs((ts(z[0] + "+00:00") - t0).total_seconds())
             if dt > (36 * 3600 if r4 else 20 * 60):
                 continue
-            titel_ok = nz(z[9])[:10] and nz(z[9])[:10] == nz(p.get("spiel"))[:10]
+            titel_ok = _pub_titel(z[9], nz)[:10] and _pub_titel(z[9], nz)[:10] == _pub_titel(p.get("spiel"), nz)[:10]
             ausw_ok = nz(z[10]) and nz(p.get("auswahl")) and (nz(z[10]) in nz(p.get("auswahl")) or nz(p.get("auswahl")) in nz(z[10]))
             if str(z[10] or "").lower().startswith("gegen ") != str(p.get("auswahl") or "").lower().startswith("gegen "):
                 ausw_ok = False                 # „gegen Barcelona" ist nicht „Barcelona"
             # 09.11.: dieselbe Auswahl schlägt bloß dasselbe Spiel (ein Stake-Paket im selben Spiel ist ein anderer Tipp)
             if titel_ok and not ausw_ok and nz(z[10]) and nz(p.get("auswahl")):
                 continue                        # selbes Spiel, andere Auswahl (z. B. Atlético statt Barcelona)
-            rang = (0 if ausw_ok else 1, dt)
+            # 26.12. (Lucas: „dieses Jugendspiel in Israel hat es nie in Public geschafft"): Bradford – Stockport Über 2,5 stand
+            # als „Maccabi Tel Aviv U19 – Maccabi Haifa U19" in der Statistik — „Über 2,5" heißt in jedem Spiel gleich, und die
+            # Zeile war zeitlich näher. Allgemeine Auswahlen zählen nur im selben Spiel; das selbe Spiel geht immer vor.
+            if not titel_ok and _PUB_ALLGEMEIN.match(str(p.get("auswahl") or "").strip()):
+                continue
+            rang = (0 if ausw_ok and titel_ok else 1 if ausw_ok else 2, dt)
             if (titel_ok or ausw_ok) and (bd is None or rang < bd):
                 best, bd = z, rang
+        if best and _pub_titel(best[9], nz)[:10] != _pub_titel(p.get("spiel"), nz)[:10]:
+            best = list(best)                       # nur über die Auswahl gefunden → Spiel und Liga vom Public-Tipp selbst
+            best[9], best[6] = str(p.get("spiel") or "")[:60], p.get("liga") or best[6]
         # 09.11. (Lucas: Barcelona „offen", FURIA/Falcons falsch): Fußball-Signale direkt am eigenen Ergebnis abrechnen
         # (Ergebnisbuch .bf/ergebnisse.json, Teamnamen + Anpfiff) — die Nachbarzeile ist nur noch der Notnagel.
         w_eigen = _public_gewonnen(p, t0, erg_pub)
