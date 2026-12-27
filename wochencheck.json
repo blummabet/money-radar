@@ -1,0 +1,69 @@
+{
+ "datum": "21.12.2026",
+ "woche": "14.–20. Dezember",
+ "fazit": "Schwache Public-Woche: 21 Tipps, 43 % getroffen bei 58 % erwartet, −6,6 Einheiten; über 30 Tage steht der Kanal bei +2,1 % ± 7,8, also etwa null. Von den reifen Prüfungen tragen nur die KI-Über-Tipps (A5) und knapp das neue Top 3 (T12). Polymarket live fällt vorwärts durch, bei Stake ist nichts wirklich Gutes dabei.",
+ "zahlen": [
+  {
+   "name": "Public Woche",
+   "wert": "−31,3 %",
+   "sub": "21 Tipps · −6,6 Einh. · ± 17,8"
+  },
+  {
+   "name": "Public 30 Tage",
+   "wert": "+2,1 %",
+   "sub": "148 Tipps · +3,1 Einh. · ± 7,8"
+  },
+  {
+   "name": "Alle Pushes Woche",
+   "wert": "−3,3 %",
+   "sub": "428 Tipps · 30 Tage −3,1 %"
+  },
+  {
+   "name": "Public-CLV",
+   "wert": "+5,7 %",
+   "sub": "nur 5 Tipps vor Anpfiff, 1 getroffen"
+  }
+ ],
+ "punkte": [
+  {
+   "art": "idee",
+   "titel": "Neu, aber dünn: Dauerzufluss auf den Führenden, Quote 1,40–1,49 (Vorschlag FL1)",
+   "text": "98 Tipps, 83 % bei 69 % erwartet, +18 % ± 5,5. Das Band ist sehr schmal, direkt darüber (1,50–1,69) stehen −7 %. So eine Ecke wirft etwa jeder fünfte reine Zufallslauf aus. Darum nur still 60 neue Fälle messen, keine Markierung."
+  },
+  {
+   "art": "gut",
+   "titel": "KI-Über ohne Top-5 (A5) besteht, mit Vorbehalt",
+   "text": "106 Tipps, 45 % bei 37 % erwartet, +25 % ± 16; zur Quote 5 Min später +35 % ± 12 (204 ältere und neue Fälle). Zweite Hälfte nur +2 %, und in den Märkten liegen im Mittel nur rund €220. Push behalten, bis 200 weiter messen."
+  },
+  {
+   "art": "raus",
+   "titel": "Live erst ab 5× in Folge (S8) trägt nicht",
+   "text": "Wiederholte Serien live −12 % ± 8 (154 Tipps), beide Hälften im Minus; 3–4× in Folge +4 % ± 7. Nach der Vorab-Regel zurück auf 3×. Gegenargument: Was der Topf live auf Sieg gesendet hat, steht bei +14 % ± 10."
+  },
+  {
+   "art": "rein",
+   "titel": "R34 behalten, R35 lockern",
+   "text": "Kandidaten ab 9 Punkten: R34 sperrte 32 Tipps mit −40 % ± 16 (hilft). R35 sperrte 18 Tipps mit +33 % ± 24 (kein Schutz erkennbar). Vorschlag: R35 zu 2 Punkten Abzug machen."
+  },
+  {
+   "art": "raus",
+   "titel": "Durchgefallen: MM2, MM3, CM1, CPO, Torprofil, LD7, LU1, UL1",
+   "text": "Angriffs-Bild −7 % ± 5, Tore-Tipp +5 % ± 7, Claude-Master CLV −0,3 % statt +2 %, CPO −5 % ± 3, UL1 ±0 bei 1.030 Tipps. Test-Pushes MM2, MM3 und CM1 können weg."
+  },
+  {
+   "art": "schlecht",
+   "titel": "Wackelt: Dauerzufluss vor Anpfiff im Public",
+   "text": "30 Tage: 24 Tipps, 38 % bei 55 % erwartet, −32 % ± 19, beide Hälften im Minus. Alle erlaubten Pushes dieser Art: 104 Tipps, −14 % ± 9. Die Schlussquote wird aber leicht geschlagen (+0,9 %), darum erst Punktabzug statt Sperre."
+  },
+  {
+   "art": "info",
+   "titel": "Fehler: Druck-Radar rechnet teils mit Quoten von vor dem Tor",
+   "text": "Seit dem 18.12. fiel bei 7 von 77 Fällen die Quote ohne neues Tor in 5 Min um über 15 %. Die 1. Halbzeit steht deshalb zu schön da: +8 % gesamt, bei 0:0 aber −0,3 % (227 Tipps). Die Tor-Prüfung vom 18.12. gilt fürs Druck-Radar noch nicht."
+  },
+  {
+   "art": "info",
+   "titel": "Sicherung: 10 von 14 Tagen fehlen, Alt-Buch bald zu groß",
+   "text": "Im Zweig daten liegen nur die Sicherungen ab 18.12., ein älterer Wochencheck fehlt auch. buch_alt.json hat 23 MB und wächst etwa 1 MB am Tag; ab rund 25 MB fällt es aus der Sicherung. Dazu landet der Stake (S1) in der falschen Spalte, die Staking-Tafel stimmt nicht."
+  }
+ ]
+}
