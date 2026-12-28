@@ -466,6 +466,8 @@ def passt(m) -> bool:
         # R43 (Lucas 28.11. 18:55, Torino – Lazio $31,9k: „das ist doch wenig für Lazio in Serie A"): Polymarket-Dauerzufluss
         # in den Top-5 nicht ins Public — live Team-Sieg Top-5 19 Tipps, 58 % bei 57 % erwartet, +4 % (±35); andere Ligen
         # 242 Tipps, +14 %. Money-Channel + Messung bleiben; Betrag wird seit 28.11. mitgeschrieben → Prüfung R43.
+        # Gilt bewusst auch für große E-Sport-Turniere (top5 = großes Turnier): Lucas 28.12. „die großen E-Sport-Spiele sind
+        # Mist, das ist zu viel Coinflip" — nicht als Versehen aufmachen.
         if m.get("top5"):
             return False
         # R54 (21.12.): R15 aufgehoben — Polymarket-Dauerzufluss auch vor Anpfiff und in anderen Märkten (vor Anpfiff seit
