@@ -3094,6 +3094,8 @@ def main() -> int:
             if abgesagt.betroffen(d, beleg):
                 gesehen.setdefault(key, JETZT.isoformat())
                 continue
+            if text is not None and public.ist_remis((beleg or {}).get("auswahl")):   # RM1 (28.12.): still weiter messen
+                text, pub, beleg = None, None, {**beleg, "remisStill": True}
             alt = gesehen.get(key)
             if alt and (pause_h is None or (JETZT - ts(alt)).total_seconds() < pause_h * 3600):
                 continue

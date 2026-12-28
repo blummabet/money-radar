@@ -348,7 +348,19 @@ def start_mitschreiben(stand, radar, jetzt):
     return n
 
 
+# RM1 (Lucas 28.12. 15:27, Doma United – Shooting Stars, 100 % auf HZ-Remis @ 2,48 bei 1:0: „Bitte keine Remis-Picks. Das ist
+# Blödsinn, das sind alles Lay. Keine Remis-Picks auf HT oder FT"): kein Push auf Remis, weder Halbzeit noch Spiel, in keinem
+# Kanal; still gemessen wird weiter (Feld remisStill). „gegen Remis" und „Draw No Bet" auf ein Team sind keine Remis-Tipps.
+_REMIS = re.compile(r"(?i)^\s*(((the\s+)?draw)(?!\s+no\s+bet)\b|remis\b|unentschieden\b|x\s*$)")
+
+
+def ist_remis(auswahl) -> bool:
+    return bool(_REMIS.match(str(auswahl or "")))
+
+
 def passt(m) -> bool:
+    if ist_remis(m.get("auswahlRoh")) or ist_remis(m.get("auswahl")):       # RM1
+        return False
     """m: {art, liga, quote, …} — gilt die Public-Regel 1 für diese Meldung (ohne Kontingent)?"""
     art, q, liga = m.get("art"), m.get("quote"), str(m.get("liga") or "")
     if art not in ARTEN or not isinstance(q, (int, float)):

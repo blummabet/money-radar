@@ -1176,6 +1176,19 @@ def _():
     gleich((x[3], x[9]), (1, "Counter-Strike: A1 – Team Falcons (BO3)"))      # Teamname ohne Spieltitel (Stake) zählt weiter
 
 
+@pruefe("RM1: kein Push auf Remis, weder Halbzeit noch Spiel (Lucas 28.12.)")
+def _():
+    import public, inspect, push
+    for a in ("The Draw", "Draw", "Remis", "Unentschieden", "X", "Draw (Celta vs. Bournemouth)"):
+        assert public.ist_remis(a), a
+    for a in ("gegen Remis", "Draw No Bet", "Xipto Esports", "Over 2.5 Goals", "Arsenal", None, "1 - 1"):
+        assert not public.ist_remis(a), a
+    m = {"art": "serie", "live": False, "quote": 2.0, "auswahl": "Remis", "auswahlRoh": "The Draw", "liga": "L", "spiel": "A – B"}
+    assert not public.passt(m)
+    q = inspect.getsource(push.main)
+    assert q.index("public.ist_remis") < q.index("if text is None:") < q.index("ok = senden(token, chat, text, link=not aw_auf")
+
+
 @pruefe("WF1: bewährten Wallets still zum echten Ask folgen (22.12.)")
 def _():
     import wallet_folgen as F
