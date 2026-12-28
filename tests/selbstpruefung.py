@@ -539,9 +539,27 @@ def _():
     j = datetime(2026, 12, 21, 17, 0, tzinfo=timezone.utc)
     k = {"m": {"art": "serie", "live": False, "anpfiff": (j + timedelta(hours=2)).isoformat()}, "letzt": j.isoformat(),
          "ereignisse": [{"art": "serie", "eur": 400000, "n": 8}, {"art": "serie", "eur": 500000, "n": 9}, {"art": "serie", "eur": 600000, "n": 10}]}
-    gleich(public._punkte_roh(k, j), 2.0)
+    gleich(public._punkte_roh(k, j), -1.0)                                                    # seit R55: −3 vor Anpfiff ohne Bestätigung
+    kl = {**k, "m": {**k["m"], "live": True, "minute": 30}}
+    gleich(public._punkte_roh(kl, j), 2.0)                                                    # live: R55 greift nicht
     assert k["stillPunkte"]["geld"] > 0 and "geld" not in k["teile"]
     assert public.MIN_PUNKTE == 2.0 and public.EXPRESS == 9.0
+
+
+@pruefe("R55: Betfair-Zufluss vor Anpfiff ohne Bestätigung −3, mit Pinnacle oder zweiter Quelle wieder Termin (Lucas 28.12.)")
+def _():
+    import public
+    from datetime import datetime, timezone, timedelta
+    j = datetime(2026, 12, 28, 12, 0, tzinfo=timezone.utc)
+    m = {"art": "zufluss", "live": False, "anpfiff": (j + timedelta(hours=2)).isoformat()}
+    k = {"m": m, "letzt": j.isoformat(), "ereignisse": [{"art": "zufluss", "eur": 20000}]}
+    gleich(public._punkte_roh(k, j), -1.0)
+    assert k["teile"]["r55"] == -3.0
+    assert public._punkte_roh(k, j) < public.MIN_PUNKTE, "allein geht er nicht mehr raus"
+    gleich(public._punkte_roh({**k, "pinn": True}, j), 2.0)                                   # Pinnacle auf derselben Seite
+    gleich(public._punkte_roh({**k, "ereignisse": k["ereignisse"] + [{"art": "pserie", "eur": 5000}]}, j), 6.0)   # zweite Quelle, R55 aus
+    gleich(public._punkte_roh({**k, "m": {**m, "art": "pserie"}, "ereignisse": [{"art": "pserie", "eur": 5000}]}, j), 2.0)  # Polymarket nicht betroffen
+    gleich(public._punkte_roh({**k, "m": {**m, "art": "fix"}, "ereignisse": [{"art": "fix", "eur": 5000}]}, j), 2.0)       # Fix nicht betroffen
 
 
 @pruefe("PS2/A5: Prüfungen zählen nur ihre Ecke (Quotenband vor Anpfiff, KI-Über) (Lucas 07.12.)")

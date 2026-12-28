@@ -107,6 +107,8 @@ REGISTER = [
      "arten": ["stake", "stakeKlein"], "ab": "2026-11-22T17:00", "datum": "2026-11-29"},
     {"id": "D4", "frage": "Druck-Team in Überzahl: neu prüfen bei 40 Fällen (Seitendaten pushBilanz.druck.gruppen).",
      "arten": [], "ab": "2026-11-01T00:00", "datum": "2026-12-08"},
+    {"id": "R55", "frage": "Abzug für Betfair-Zufluss vor Anpfiff ohne Bestätigung (Lucas 28.12.): laufen die gebremsten Kandidaten (public.json liste, Teil p.r55, nicht gesendet) schlechter als die gesendeten Public-Tipps im selben Zeitraum, und Public vor Anpfiff seit R55 nicht mehr klar im Minus? Rückblick 30 Tage: 33 Tipps ohne Pinnacle −42 %. Ja → bleibt; gebremste nicht schlechter → Abzug wieder weg.",
+     "arten": [], "ab": "2026-12-28T12:00", "datum": "2027-01-25"},
     {"id": "LW3", "frage": "Liga-Stufen: „gut“ in ≥ 4 von 6 Wochen vor „schwach“ und zusammen besser? (Seite Ligen)",
      "arten": [], "ab": "2026-11-24T00:00", "datum": "2027-01-05"},
 ]
