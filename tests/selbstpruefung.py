@@ -1210,6 +1210,39 @@ def _():
             X.QUEUE, X.STAND = alt
 
 
+@pruefe("X-Buch: Posts ab 2027 mit Ergebnis in der Statistik, Wochen-Report passt in 280 Zeichen (31.12.)")
+def _():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "social"))
+    import x_post as X, report_grafik as R, build, push, inspect, tempfile
+    from datetime import datetime, timezone
+    alt = X.XBUCH
+    with tempfile.TemporaryDirectory() as t:
+        X.XBUCH = Path(t) / "x.json"
+        try:
+            X._x_buchen("a", "123", datetime(2026, 12, 31, 22, 59, tzinfo=timezone.utc))
+            X._x_buchen("b", "124", datetime(2026, 12, 31, 23, 1, tzinfo=timezone.utc))
+            posts = X._laden(X.XBUCH, {})
+        finally:
+            X.XBUCH = alt
+    gleich({k: v[1] for k, v in posts.items()}, {"b": "124"})
+    z = ["2026-12-31T22:58", "live", 0.8, 1, 1.8, None, "L", 0, 1, "A – B", "A", None]
+    x = build.x_zeile(z, "live", posts, "b")
+    gleich((x[0], x[1], x[2], x[9], x[20], len(x)), ("2026-12-31T23:01", "xPost", 0.8, "A – B", "live", 21))
+    assert build.x_zeile(z, "live", posts, "a") is None and build.x_zeile(z, "live", posts, None) is None and z[1] == "live"
+    assert '"xKey": key' in inspect.getsource(push.main)
+    html = (Path(__file__).resolve().parent.parent / "site" / "index.html").read_text(encoding="utf-8")
+    assert "xPost:[" in html and "${xPanel(im)}" in html
+    w = {"stake": {"einsatz": 32.4e6, "pnl": -691000, "roi": -0.029, "kat": {"Fußball": {"pnl": -586000}}},
+         "betfair": {"moV": 19.2e6, "moN": 505, "favQuote": 0.54}, "poly": {"gewinn": -648000, "einsatz": 7.1e6}, "von": "2026-12-21", "bis": "2026-12-27"}
+    p1, p2 = R.zeitraum_en, R.mit_poly
+    R.zeitraum_en, R.mit_poly = (lambda z: "21–27 Dec"), (lambda z: True)
+    try:
+        tx = R.x_text(w)
+    finally:
+        R.zeitraum_en, R.mit_poly = p1, p2
+    assert X._gewicht(tx) <= 280 and "whales" in tx and "won 54%" in tx, (X._gewicht(tx), tx)
+
+
 @pruefe("RM1: kein Push auf Remis, weder Halbzeit noch Spiel (Lucas 28.12.)")
 def _():
     import public, inspect, push

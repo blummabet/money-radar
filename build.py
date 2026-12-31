@@ -3712,6 +3712,18 @@ UEBERSICHT_ARTEN = ("top3", "top3p", "druck", "druckVorn")
 STAT_ARTEN = {*UEBERSICHT_ARTEN, "serieLay41", "serieLayUhr", "profiWal", "profiEin", "pinnLinie", "ki", "kiModell", "kiTop3", "kiUeber", "kiUeberU", "kiUeberZ", "t12", "t12p", "stake", "stakeKS", "stakeKSaus", "ulDarunter", "ulGleich", "serie", "zufluss", "live", "ht", "fix", "pinn", "pserie", "wal", "serieFuehrt", "serieRuhig", "pserieGegen", "htGegen05", "htGegen15", "liveFuehrt", "stakeFuehrt", "stakeTeam", "layGegen", "walKlein", "ueberQuote", "ueberQuoteTop3", "bfDrop", "bfUhr", "bfUhrHoch", "pk1", "pk1Streit", "pk1Profi", "cm1Profi", "walUnter", "walStreit", "walProfiB", "top3Aus", "top3pAus", "serieLang", "dropNachh", "dropDruck", "cm1", "mm1", "mm1Bein", "mm2", "mmA", "mmABein", "mmAU", "mmA2", "cpo", "cpoFaellt", "stakeKlein", "torHinweis", "polyEcht"}
 
 
+def x_zeile(zeile, art, posts, key):
+    """31.12. (Lucas: „ab morgen (2027) kleine Statistik mit für uns"): ging dieser Push auch auf X, eine zweite Zeile „xPost"
+    mit Post-Zeit, gleichem Ergebnis und der Push-Art im Feld „weg" (Index 20). None = nicht auf X. REIN."""
+    p = (posts or {}).get(key) if key else None
+    if not p or not ts(p[0]):
+        return None
+    z = list(zeile)[:20]
+    z[0], z[1] = ts(p[0]).strftime("%Y-%m-%dT%H:%M"), "xPost"
+    _weg_anhaengen(z, art)
+    return z
+
+
 # 09.11. (Lucas: Barcelona „offen"): von Hand nachgeschlagene Ergebnisse für Public-Signale, die vor dem eigenen
 # Abrechnen (Ergebnisbuch / Polymarket) lagen und die Nachbarzeile falsch zuordnete. Quelle jeweils dabei.
 PUBLIC_ERGEBNIS = {
@@ -4068,6 +4080,7 @@ def statistik(burst, finder):
         _erst = min((str(x.get("ts")) for x in buch), default="9")
         buch = [x for x in _alt if isinstance(x, dict) and str(x.get("ts")) < _erst and _bk(x) not in _da] + buch
     n_buch0 = len(zeilen)
+    x_posts, x_zeilen = _mo._lesen(_ps / "x_buch.json", {}), []
     doppelt = set()
     for b in buch:
         if b.get("art") not in STAT_ARTEN or b.get("status") not in ("abgerechnet", "offen") or not ts(b.get("ts")):
@@ -4141,6 +4154,10 @@ def statistik(burst, finder):
         if b.get("live") and isinstance(b.get("minute"), (int, float)):
             zeilen[-1].extend([None] * (25 - len(zeilen[-1])))
             zeilen[-1].append(b["minute"])
+        xz = x_zeile(zeilen[-1], b["art"], x_posts, b.get("xKey"))
+        if xz:
+            x_zeilen.append(xz)
+    zeilen.extend(x_zeilen)
     # Abhilfe 2: jede abgerechnete Zeile aus dem Push-Buch landet in einem Monats-Archiv (kompakt, ~120 Byte je Zeile);
     # was aus dem Buch gefallen ist, kommt von dort zurück. ~1–2 MB je Monat, in der Tagessicherung enthalten.
     try:

@@ -3241,6 +3241,8 @@ def main() -> int:
                         if _xd and _xd.get("live"):
                             _xd = {**_xd, **_x_live(d, _xd.get("spiel") or f"{_xd.get('heim')} – {_xd.get('gast')}")}
                         _x_post().merken((_xd or {}).get("art"), _xd, key, JETZT)
+                        if beleg:
+                            beleg = {**beleg, "xKey": key}         # 31.12.: Zuordnung fürs X-Buch (Statistik „xPost")
                 except Exception as exc:  # noqa: BLE001
                     print(f"  x merken: {exc}")
                 if beleg and not trocken:

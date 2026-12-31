@@ -6656,6 +6656,7 @@ const STAT_K = {
   publicNL:["Gesperrt: Nations League (Regel 26)","Public-Kanal","color-mix(in srgb, var(--down) 30%, var(--text-3))"],
   publicPoly:["Public auf Polymarket","Polymarket-Schattenbuch","var(--poly)"],
   polyEcht:["Polymarket echt ($5)","echte Käufe, Test ab 1.12.","var(--poly)"],
+  xPost:["Posts auf X (ab 1.1.2027)","X-Kanal","var(--text)"],
   publicPolyNein:["Public, nicht auf Polymarket","Polymarket-Schattenbuch","var(--text-3)"]};   // Lucas 31.10.: Auswahl aus den Arten oben, deshalb nicht vorgewählt
 const ST = {daten:null, laden:false, fehler:null, zeit:"30", kat:null, wann:"alle", liga:"alle", gruppe:"woche", lage:"alle", qg:"alle", sp:"alle", qb:"alle"};
 const MONAT = ["Jänner","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
@@ -6808,6 +6809,19 @@ function stKurveSvg(Z, zeit, mo){
     <path d="${pfad}L${x(n-1)},${y(0)}L0,${y(0)}Z" style="fill:${f};opacity:.12"/><path d="${pfad}" class="bc-l" style="stroke:${f}"/></svg>
     <div class="st-kx">${xl.map(i=>`<span style="left:${(x(i)/W*100).toFixed(1)}%">${new Date(tl[i]).toLocaleDateString("de-AT",{day:"numeric",month:"short"})}</span>`).join("")}</div></div>`;
 }
+// 31.12. (Lucas: „ab morgen kleine Statistik mit für uns"): was auf X gepostet wurde, gesamt und je Quelle
+function xPanel(im){
+  const X = im.filter(z=>z[1]==="xPost"); if(!X.length) return "";
+  const art = {serie:"Betfair-Dauerzufluss", zufluss:"Betfair vor Anpfiff", live:"Betfair live", pserie:"Polymarket-Dauerzufluss", wal:"Polymarket-Wal", stake:"Stake"};
+  const zeile = (name, Z) => { const k = stKennz(Z), g = Z.filter(z=>z[2]!=null && !stVoid(z) && z[3]===1).length;
+    return `<div class="su-z"><span class="su-n"><b>${esc(name)}</b></span><span class="su-t">${k.n||"–"}${k.offen?`<small>+${k.offen} offen</small>`:""}</span>
+      <span class="su-t">${k.n?`${g}–${k.n-g}`:"–"}<small>${k.treffer==null?"":dez(k.treffer,0)+" %"}</small></span>
+      <span class="su-r" style="color:${stFarbe(k.einheiten)}">${k.n?stVz(k.einheiten,1):"–"}<small>${k.roi==null?"":stVz(k.roi)+" %"}</small></span></div>`; };
+  const da = [...new Set(X.map(z=>z[20]))].sort((a,b)=>X.filter(z=>z[20]===b).length-X.filter(z=>z[20]===a).length);
+  return `<div class="panel c12"><div class="ph"><h3>𝕏 Posts auf X</h3><span class="hint">seit 1. Jänner 2027 · 1 Einheit je Post, zur geposteten Quote · nur für uns</span></div>
+    <div class="su-z su-k"><span>Quelle</span><span class="su-t">Posts</span><span class="su-t">getroffen</span><span class="su-r">Einheiten<small>Rendite</small></span></div>
+    ${zeile("Alle Posts", X)}${da.map(a=>zeile(art[a]||a||"andere", X.filter(z=>z[20]===a))).join("")}</div>`;
+}
 function statUeberblick(alle){
   const {liste:zr, mo} = stZeitraeume(alle);
   if(!zr.some(([v])=>v===ST.zeit)) ST.zeit = "30";
@@ -6851,6 +6865,7 @@ function statUeberblick(alle){
     <div class="panel c12"><div class="ph"><h3>📣 Public-Kanal</h3><span class="hint">nur Tipps, die wirklich im Kanal waren · 1 Einheit je Tipp</span></div>${kopf}
       <div class="pd-kt">Verlauf der Public-Tipps, in Einheiten</div>${stKurveSvg(P, ST.zeit, mo)}${pubDetail}</div>
     <div class="panel c12"><div class="ph"><h3>Welche Signale tragen</h3><span class="hint">erster Push je Spiel und Auswahl · „vorsichtig“ = Untergrenze, erst ab 30 Tipps; über null = belegt</span></div>${tabelle}</div>
+    ${xPanel(im)}
     ${topfPanel()}
     ${pubGegenPushes(alle, mo)}
     ${klopftAn(alle)}
@@ -7076,7 +7091,7 @@ function klopftAn(alle){
   const ab = new Date(Date.now() - 30*864e5).toISOString().slice(0,16);
   const g = {};
   for(const z of alle){
-    if(z[0] < ab || !STAT_K[z[1]] || z[1].startsWith("public") || /Wdh$/.test(z[1]) || ["stakeWal","layGegen","polyEcht",...KA_BEENDET].includes(z[1])) continue;
+    if(z[0] < ab || !STAT_K[z[1]] || z[1].startsWith("public") || /Wdh$/.test(z[1]) || ["stakeWal","layGegen","polyEcht","xPost",...KA_BEENDET].includes(z[1])) continue;
     if(KA_SEIT[z[1]] && z[0] < KA_SEIT[z[1]]) continue;
     // 30.11.: getrennt nach „würde in den Public dürfen" — vorher entschied die Mehrheit, und „Stake vor Anpfiff" stand als
     // „nicht im Public", weil die meisten Quoten außerhalb 1,50–3,00 lagen

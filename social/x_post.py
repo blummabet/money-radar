@@ -19,6 +19,7 @@ import os
 import re
 import secrets
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
@@ -29,6 +30,8 @@ WIEN = ZoneInfo("Europe/Vienna")
 BASIS = Path(__file__).resolve().parent.parent / ".push_state"
 QUEUE = BASIS / "x_queue.json"
 STAND = BASIS / "x_stand.json"
+XBUCH = BASIS / "x_buch.json"       # 31.12. (Lucas: „ab morgen kleine Statistik mit für uns"): Push-Schlüssel → [Zeit, Post-ID]
+XBUCH_AB = "2026-12-31T23:00"       # = 1. Jänner 2027, 0 Uhr Wien
 JE_STUNDE = 3
 RUHE_VON, RUHE_BIS = 3, 7          # Uhr Wien
 FRISCH_MIN = 20                    # ältere Kandidaten verfallen (live zählt jede Minute)
@@ -393,7 +396,9 @@ def lauf(pub_stand, jetzt, entwurf_senden, public_norm=lambda s: s, spiel_keys=N
         t = text(k, jetzt)
         if not t:
             continue
-        if posten(t, entwurf_senden):
+        pid = posten(t, entwurf_senden)
+        if pid:
+            _x_buchen(k["key"], pid, jetzt)
             st["gepostet"].append([k["key"], jetzt.isoformat(), public_norm(k["spiel"]), sorted(keys(k))])
             spiele_schon |= keys(k)
             n += 1
@@ -408,18 +413,28 @@ def lauf(pub_stand, jetzt, entwurf_senden, public_norm=lambda s: s, spiel_keys=N
     return n
 
 
+def _x_buchen(key, pid, jetzt):
+    """Geposteten Push fürs X-Buch merken — build.statistik macht daraus die Zeilen „xPost". Post-ID für spätere Views."""
+    if jetzt.isoformat()[:16] < XBUCH_AB:
+        return
+    b = _laden(XBUCH, {})
+    b[key] = [jetzt.isoformat(), pid if isinstance(pid, str) else None]
+    grenze = (jetzt - timedelta(days=30)).isoformat()      # Abgerechnetes liegt dann im Statistik-Archiv
+    _speichern(XBUCH, {k: v for k, v in b.items() if v[0] >= grenze})
+
+
 def _live():
     return os.environ.get("X_LIVE") == "1" and all(os.environ.get(k) for k in ("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"))
 
 
-def posten(t, entwurf_senden, mit_link=False) -> bool:
+def posten(t, entwurf_senden, mit_link=False):
     if not _live():
         return bool(entwurf_senden(f"𝕏 <b>Entwurf</b>{' (mit Link)' if mit_link else ''} · {len(t)} Zeichen\n\n<pre>{html.escape(t)}</pre>"))
     return _tweet(t)
 
 
-def _tweet(t, medien=None) -> bool:
-    """POST https://api.x.com/2/tweets mit OAuth 1.0a (Nutzer-Kontext)."""
+def _tweet(t, medien=None):
+    """Post-ID (oder True), False bei Fehler. POST https://api.x.com/2/tweets mit OAuth 1.0a (Nutzer-Kontext)."""
     url = "https://api.x.com/2/tweets"
     ck, cs = os.environ["X_API_KEY"], os.environ["X_API_SECRET"]
     tk, ts_ = os.environ["X_ACCESS_TOKEN"], os.environ["X_ACCESS_SECRET"]
@@ -434,7 +449,15 @@ def _tweet(t, medien=None) -> bool:
                                  headers={"Authorization": kopf, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            return 200 <= r.status < 300
+            if not 200 <= r.status < 300:
+                return False
+            try:
+                return str(json.loads(r.read().decode())["data"]["id"])
+            except Exception:  # noqa: BLE001
+                return True
+    except urllib.error.HTTPError as exc:                    # Grund mitschreiben (X sagt z. B. „too long"), ohne Schlüssel
+        print(f"  x: Fehler HTTP {exc.code} {exc.read().decode(errors='replace')[:200]}")
+        return False
     except Exception as exc:  # noqa: BLE001
         print(f"  x: Fehler {str(exc)[:120]}")
         return False

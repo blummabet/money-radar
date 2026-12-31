@@ -144,6 +144,11 @@ def x_text(z) -> str:
     if mit_poly(z):
         P = z["poly"]
         t += f"\n\nTracked Polymarket whales: {en(P['gewinn'], vz=True)} on {en(P['einsatz'])}."
+    # 31.12.: seit 30.11. lehnte X den Report jede Woche ab (403) — 290 Zeichen statt 280. Nebensätze kürzen, bis es passt.
+    from x_post import _gewicht
+    for alt, neu in ((" on football, tennis & esports", ""), (schlimm, ""), (" before kick-off", "")):
+        if _gewicht(t) > 280 and alt:
+            t = t.replace(alt, neu, 1)
     return t
 
 
