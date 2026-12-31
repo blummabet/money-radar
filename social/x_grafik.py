@@ -245,6 +245,65 @@ def wal(g: dict) -> str:
     return _seite(body, css)
 
 
+def _usd(v) -> str:
+    v = float(v)
+    return f"${v / 1e6:.2f}M" if v >= 1e6 else f"${v / 1000:.0f}k" if v >= 9500 else f"${v:,.0f}"
+
+
+def _wal_liga(w) -> str:
+    return str(w.get("liga") or "").replace("English Premier League", "Premier League")
+
+
+def wal_tag(w: dict, ergebnis: str | None = None, endstand: str | None = None) -> str:
+    """31.12. (Lucas „Ja kannst du machen"): „Wal des Tages" von Instagram auf X — abends der Einsatz (ergebnis None), am
+    nächsten Tag dieselbe Karte mit Endstand und Stempel. w = social/wal.auswahl."""
+    plus, q = w["usd"] / w["preis"] - w["usd"], 1 / w["preis"]
+    heim, gast = w["spiel"].split(" – ", 1)
+    ko = _ts(w["anpfiff"]).astimezone(WIEN)
+    gew = ergebnis == "gewonnen"
+    farbe = "#5B3FD6" if ergebnis is None else "var(--o)" if gew else "var(--u)"
+    if ergebnis is None:
+        rechts = (f"<div class='lz'>If it lands</div><div class='gz' style='color:var(--o)'>+{_usd(plus)}</div>"
+                  f"<div class='lz' style='margin-top:20px'>If it doesn't</div><div class='gz' style='color:var(--u)'>−{_usd(w['usd'])}</div>")
+    else:
+        rechts = (f"<div class='st' style='background:{farbe}'>{'WON' if gew else 'LOST'}</div>"
+                  f"<div class='gz' style='color:{farbe};margin-top:24px'>{'+' + _usd(plus) if gew else '−' + _usd(w['usd'])}</div>")
+    balken = "".join(f"<div class='pb'><span>{e('Draw' if n == 'Remis' else n)}</span><div><i style='width:{p * 100:.0f}%;background:{farbe if n == w['seite'] else '#B9BEC5'}'></i></div>"
+                     f"<b>{p * 100:.0f}%</b></div>" for n, p in sorted((w.get("preise") or {}).items(), key=lambda x: {heim: 0, gast: 2}.get(x[0], 1)))
+    css = """
+.wt{display:grid;grid-template-columns:1fr 350px;gap:26px;margin-top:30px;height:438px}
+.wk{background:var(--karte);border-radius:22px;padding:30px 36px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.gross{font-family:'Barlow Condensed';font-weight:800;font-size:150px;line-height:.86}
+.auf{font-family:'Barlow Condensed';font-weight:700;font-size:44px;line-height:1.05;margin-top:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbs{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+.pb{display:grid;grid-template-columns:200px 1fr 56px;gap:14px;align-items:center;font-size:18px} .pb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb div{height:14px;border-radius:7px;background:#EDEFF2;overflow:hidden} .pb i{display:block;height:100%;border-radius:7px} .pb b{text-align:right}
+.lz{font-size:19px;color:var(--grau);font-weight:500} .gz{font-family:'Barlow Condensed';font-weight:800;font-size:76px;line-height:1}
+.st{align-self:flex-start;color:#fff;font-family:'Barlow Condensed';font-weight:800;font-size:58px;line-height:1;padding:10px 24px 12px;border-radius:14px}
+"""
+    body = (_kopf("Whale of the day" if ergebnis is None else "Yesterday's whale", f"Polymarket · {_wal_liga(w)}",
+                  f"{ko:%H:%M} CET" if ergebnis is None else (endstand or ""), "kick-off tonight" if ergebnis is None else "full time")
+            + f"<div class='wt'><div class='wk'><div class='gross' style='color:{'#5B3FD6' if ergebnis is None else 'var(--tinte)'}'>{_usd(w['usd'])}</div>"
+            + f"<div class='auf'>on {e(w['seite'])} @ {q:.2f}</div><div class='lz' style='margin-top:6px'>{e(heim)} vs {e(gast)}</div><div class='pbs'>{balken}</div></div>"
+            + f"<div class='wk'>{rechts}</div></div>" + FUSS)
+    return _seite(body, css)
+
+
+def wal_tag_text(w: dict, ergebnis: str | None = None, endstand: str | None = None) -> str:
+    from x_post import _tags
+    plus, q = w["usd"] / w["preis"] - w["usd"], 1 / w["preis"]
+    heim, gast = w["spiel"].split(" – ", 1)
+    tags = _tags({"liga": w.get("liga"), "spiel": w["spiel"]}, "Polymarket")
+    if ergebnis is None:
+        return (f"🐋 Whale of the day\n\nOne wallet has {_usd(w['usd'])} on {w['seite']} @ {q:.2f}.\n"
+                f"⚽ {heim} vs {gast} · {_ts(w['anpfiff']).astimezone(WIEN):%H:%M} CET\n\n"
+                f"Wins {_usd(plus)} or loses it all. We'll post the result tomorrow.\n\n{tags}")
+    gew = ergebnis == "gewonnen"
+    return (f"🐋 Yesterday's whale: {_usd(w['usd'])} on {w['seite']} @ {q:.2f}\n\n"
+            f"{'✅ Won' if gew else '❌ Lost'}: {heim} {str(endstand).replace(':', '-')} {gast}\n"
+            f"{'Profit: +' + _usd(plus) if gew else _usd(w['usd']) + ' gone.'}\n\n{tags}")
+
+
 def vorschau(spiele: list, datum: str) -> str:
     """„Where the money is tonight": wie geld_drei (Insta-Abend), englisch, 16:9. Felder aus ig_top3.json."""
     zeilen = ""

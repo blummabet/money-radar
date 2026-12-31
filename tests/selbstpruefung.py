@@ -1243,6 +1243,40 @@ def _():
     assert X._gewicht(tx) <= 280 and "whales" in tx and "won 54%" in tx, (X._gewicht(tx), tx)
 
 
+@pruefe("Wal des Tages auf X mit Auflösung, Instagram aus (Lucas 31.12.)")
+def _():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "social"))
+    import posten as P, wal, x_grafik as G, x_post as X, inspect
+    w = {"usd": 723057, "seite": "Liverpool", "k": "gast", "spiel": "Hull – Liverpool", "liga": "English Premier League",
+         "anpfiff": "2026-12-26T17:30:00+00:00", "preis": 0.615, "preise": {"Hull": 0.175, "Remis": 0.215, "Liverpool": 0.615}, "bfId": "1"}
+    a, g, v = G.wal_tag_text(w), G.wal_tag_text(w, "gewonnen", "1:2"), G.wal_tag_text(w, "verloren", "2:1")
+    assert "$723k on Liverpool @ 1.63" in a and "18:30 CET" in a and "#PremierLeague #Polymarket" in a, a
+    assert "✅ Won: Hull 1-2 Liverpool" in g and "+$453k" in g and "❌ Lost" in v and "$723k gone" in v, (g, v)
+    assert all(X._gewicht(t) <= 280 for t in (a, g, v)) and "Draw" in G.wal_tag(w) and "WON" in G.wal_tag(w, "gewonnen", "1:2")
+    alt = (P.IG_AN, P.daten, P._wal_x, P.bilder_sichern, wal.auswahl, P.grafik.rendern)
+    raus, gest = [], (P.W - P.timedelta(days=1)).strftime("%Y-%m-%d")
+    try:
+        P.daten = lambda: {"endstaende": {"1": {"ft": [1, 2]}}}
+        P._wal_x = lambda *x: raus.append(x[1:]) or True
+        P.bilder_sichern = lambda g_: None
+        wal.auswahl = lambda d, j: w
+        assert P.IG_AN is False
+        ge = {}
+        P.wal_abend(ge)
+        eintrag = ge[f"wal|{P.W:%Y-%m-%d}"]
+        assert eintrag["aufX"] and eintrag["wal"] is w and len(raus) == 1
+        P.wal_aufloesung({f"wal|{gest}": {"wal": w}})             # stand nur auf Instagram → keine Auflösung auf X
+        assert len(raus) == 1
+        ge = {f"wal|{gest}": eintrag}
+        P.wal_aufloesung(ge); P.wal_aufloesung(ge)
+        assert raus[1:] == [("gewonnen", "1:2")], raus
+        ge = {}
+        P._veroeffentlichen(ge, "abend|x", "", "")
+        assert ge["abend|x"]["igAus"]
+    finally:
+        P.IG_AN, P.daten, P._wal_x, P.bilder_sichern, wal.auswahl, P.grafik.rendern = alt
+
+
 @pruefe("RM1: kein Push auf Remis, weder Halbzeit noch Spiel (Lucas 28.12.)")
 def _():
     import public, inspect, push

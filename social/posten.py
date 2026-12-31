@@ -34,6 +34,9 @@ JETZT = datetime.now(timezone.utc)
 W = JETZT.astimezone(WIEN)
 REPO = os.environ.get("GITHUB_REPOSITORY", "blummabet/money-radar")
 ARBEIT = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "bilder"
+# 31.12. (Lucas: „dort passiert gar nichts, da werd ich laufend gesperrt" → „Ja kannst du machen"): Instagram ist aus. Alles andere
+# im selben Lauf (Wochenbild in Telegram, Reddit-Text, X-Grafiken) läuft weiter; Wal des Tages + Auflösung gehen auf X.
+IG_AN = False
 TAGS = "#fussball #sportwetten #betfair #polymarket #wetten #fußball #championsleague #esports"
 
 
@@ -259,6 +262,12 @@ def abend():
 
 
 def _veroeffentlichen(gepostet, schluessel, html, text, story=False):
+    if not IG_AN:
+        print("Instagram ist aus —", schluessel)
+        if not os.environ.get("TROCKEN"):
+            gepostet[schluessel] = {"zeit": W.isoformat(), "igAus": True}     # erledigt, damit der Wächter nicht nachhilft
+            bilder_sichern(gepostet)
+        return
     datei = f"{schluessel.split('|')[0]}-{W:%Y%m%d-%H%M}.jpg"
     grafik.rendern(html, ARBEIT / datei, 1920 if story else 1350)
     print(text)
@@ -282,9 +291,24 @@ def _veroeffentlichen(gepostet, schluessel, html, text, story=False):
     bilder_sichern(gepostet)
 
 
+def _wal_x(w, ergebnis=None, endstand=None):
+    """Karte + Text auf X (Entwurf: Testkanal). False bei Fehler → nächster Lauf versucht es wieder."""
+    import x_grafik
+    import x_post
+    bild, t = ARBEIT.parent / "xwaltag.jpg", x_grafik.wal_tag_text(w, ergebnis, endstand)
+    ARBEIT.parent.mkdir(parents=True, exist_ok=True)
+    grafik.rendern(x_grafik.wal_tag(w, ergebnis, endstand), bild, 675, 1200, 2)
+    print(t)
+    if os.environ.get("TROCKEN"):
+        return False
+    return x_post.bild_posten(bild, t, lambda b, tx: telegram_foto(b, tx, os.environ.get("TELEGRAM_TEST_CHAT_ID", "").strip()))
+
+
 def wal_abend(gepostet):
     import wal
     w = wal.auswahl(daten(), JETZT)
+    if w and not IG_AN and w["k"] == "remis":
+        w = None                               # RM1: nichts auf Remis
     if not w:
         print("kein Wal heute (ab $10k, Fußball, Anpfiff in 5 h, Betfair-Spiel)")
         alt = gepostet.get(f"wal|{W:%Y-%m-%d}") or {}
@@ -293,6 +317,11 @@ def wal_abend(gepostet):
             bilder_sichern(gepostet)
         return
     print("Wal:", json.dumps(w, ensure_ascii=False))
+    if not IG_AN:
+        if _wal_x(w):
+            gepostet[f"wal|{W:%Y-%m-%d}"] = {"zeit": W.isoformat(), "aufX": True, "wal": w}
+            bilder_sichern(gepostet)
+        return
     # 07.11.: der Wal ist jetzt ein Feed-Post (der Rückblick wurde zur Story) — mit Text
     plus = round(w["usd"] / w["preis"] - w["usd"])
     usd = lambda v: "$" + f"{round(v):,}".replace(",", ".")
@@ -328,6 +357,11 @@ def wal_aufloesung(gepostet):
             print(f"{art} von gestern: noch kein Endstand")
             continue
         ergebnis, endstand = er
+        if not IG_AN:                          # nur auflösen, was am Vorabend auch auf X stand
+            if (gepostet.get(f"{art}|{gestern}") or {}).get("aufX") and _wal_x(alt, ergebnis, endstand):
+                gepostet[f"{art}Aufl|{gestern}"] = {"zeit": W.isoformat(), "aufX": True}
+                bilder_sichern(gepostet)
+            continue
         _veroeffentlichen(gepostet, f"{art}Aufl|{gestern}", grafik.wal_story({**alt, "endstand": endstand}, ergebnis),
                           f"Auflösung {art}: {ergebnis} ({endstand})", story=True)
 
@@ -575,6 +609,10 @@ def main(modus):
         reddit_senden(gepostet)
         return 0
     if modus == "wal":
+        if W.hour < 17 and not os.environ.get("TROCKEN"):
+            # 31.12.: verspätete GitHub-Läufe (0:28, 2:42) verbrauchten beide Versuche des Tages — am 22. und 29.12. kein Wal
+            print("Wal: erst ab 17 Uhr")
+            return 0
         # 07.11. (Lucas „Ja"): kein Wal um 18:13 → zweiter Versuch ab 19:00; erst nach zwei leeren Läufen ist der Tag erledigt
         g = gepostet.get(f"wal|{W:%Y-%m-%d}") or {}
         if g and not (g.get("keiner") and int(g.get("versuche") or 1) < 2) and not os.environ.get("ERZWINGEN"):
