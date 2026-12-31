@@ -83,11 +83,15 @@ def _geld(v, w):
 def _en(a):
     """Auswahl ins Englische (Über 2,5 → Over 2.5, Remis → Draw)."""
     a = str(a or "")
+    # 31.12.: Polymarket-Gegenseite kam auf Deutsch raus („$47k on gegen AC Milan") · „Draw (A vs. B)" → the draw
+    if a.startswith("gegen "):
+        return "against " + _en(a[6:])
+    a = re.sub(r"^Draw \(.*\)$", "Draw", a)
     a = re.sub(r"^Über\b", "Over", a)
     a = re.sub(r"^Unter\b", "Under", a)
     a = re.sub(r"\bTore\b", "goals", a)
     a = re.sub(r"(\d),(\d)", r"\1.\2", a)
-    a = {"Remis": "the draw", "The Draw": "the draw", "Unentschieden": "the draw"}.get(a, a)
+    a = {"Remis": "the draw", "Draw": "the draw", "The Draw": "the draw", "Unentschieden": "the draw"}.get(a, a)
     a = re.sub(r"\s+Goals$", " goals", a)
     if re.match(r"^(Over|Under) \d+\.5$", a):
         a += " goals"
@@ -101,6 +105,9 @@ def _mit_markt(sel, markt):
     """02.12. (Lucas: „Over 1.5 @ 2.74 … müsste HT gewesen sein, sieht aber aus wie FT"): Bei Über/Unter fiel der Markt
     ganz weg — auch die Halbzeit. Halbzeit-Märkte immer kennzeichnen, sonst wie bisher."""
     m = str(markt or "")
+    if ", " in m:            # 31.12.: Stake-Paket über mehrere Märkte — keine Liste, und nicht „1st half", wenn nur ein Teil HZ ist
+        return sel if all(_HALB.search(t) for t in m.split(", ")) and _HALB.search(sel) else \
+            f"1st half {sel}" if all(_HALB.search(t) for t in m.split(", ")) else f"{sel} (several markets)"
     if m and _HALB.search(m) and not re.search(r"full[- ]?time", m, re.I) and not _HALB.search(sel):
         return f"1st half {sel}"
     if m and m not in ("Match Odds", "Sieg-Markt", "Polymarket") and not re.search(r"over|under|goals", sel, re.I):
@@ -202,7 +209,8 @@ def text(k, jetzt) -> str:
     sel = _mit_markt(_en(k["auswahl"]), k.get("markt"))
     s = v.format(sel=sel, at=f" @ {q:.2f}" if isinstance(q, (int, float)) else "", spiel=k["spiel"].replace(" – ", " vs "),
                  liga=k.get("liga") or k.get("sport") or "", betrag=_geld(k.get("betrag"), k.get("waehrung") or "€"), ko=ko,
-                 min=f"{k['minute']}' " if k.get("minute") else "LIVE ", min2=f" · {k['minute']}'" if k.get("minute") else " · live")
+                 min=("HT " if k.get("minute") == "HT" else f"{k['minute']}' ") if k.get("minute") else "LIVE ",
+                 min2=(" · HT" if k.get("minute") == "HT" else f" · {k['minute']}'") if k.get("minute") else " · live")
     s = re.sub(r"\s·\s*\n", "\n", s).replace(" · \n", "\n").replace("()", "").strip()
     vor = EINSTIEG[(h >> 8) % len(EINSTIEG)] if s[:1].isalnum() else ""
     return (vor + s)[:270]
@@ -222,12 +230,13 @@ SPORT_EMOJI = {"Fußball": "⚽", "Tennis": "🎾", "E-Sport": "🎮"}
 # 10.11. (Lucas „Tags … für Suche gut?" → „ja"): höchstens 2 — das Liga-/Spiel-Tag, dem Leute live folgen, und
 # #Polymarket nur bei Polymarket. Kein #Betfair/#Stake (sucht kaum wer, #Stake ist Glücksspiel-Werbung). Unbekannte Liga = kein Tag.
 LIGA_TAGS = [
-    (r"women.?s champions league", "#UWCL"), (r"champions league", "#UCL"), (r"europa league", "#UEL"), (r"conference league", "#UECL"),
-    (r"premier league", "#PremierLeague"), (r"la liga|laliga|primera division", "#LaLiga"), (r"serie a\b", "#SerieA"),
-    (r"bundesliga", "#Bundesliga"), (r"ligue 1", "#Ligue1"), (r"eredivisie", "#Eredivisie"),
-    (r"primeira liga|liga portugal", "#LigaPortugal"), (r"championship", "#EFLChampionship"), (r"fa cup", "#FACup"),
+    (r"women.?s champions league", "#UWCL"), (r"^(uefa )?champions league", "#UCL"), (r"^(uefa )?europa league", "#UEL"), (r"^(uefa )?(europa )?conference league", "#UECL"),
+    # 31.12.: nur die echte Liga — „Jamaican/Ethiopian/Indian Delhi Premier League" bekam #PremierLeague, „AFC Champions League" #UCL
+    (r"^(english )?premier league", "#PremierLeague"), (r"^(spanish )?(la ?liga|primera division)(?! ?2)", "#LaLiga"), (r"^(italian )?serie a\b", "#SerieA"),
+    (r"^(german )?bundesliga(?! ?2)", "#Bundesliga"), (r"^(french )?ligue 1\b", "#Ligue1"), (r"eredivisie", "#Eredivisie"),
+    (r"primeira liga|liga portugal", "#LigaPortugal"), (r"^(english )?(sky bet )?championship", "#EFLChampionship"), (r"fa cup", "#FACup"),
     (r"copa del rey", "#CopaDelRey"), (r"dfb.?pokal", "#DFBPokal"), (r"coppa italia", "#CoppaItalia"), (r"mls\b", "#MLS"),
-    (r"saudi", "#SPL"), (r"libertadores", "#Libertadores"), (r"world cup", "#WorldCup"), (r"nations league", "#NationsLeague"),
+    (r"^saudi pro", "#SPL"), (r"libertadores", "#Libertadores"), (r"world cup", "#WorldCup"), (r"nations league", "#NationsLeague"),
     (r"atp finals", "#ATPFinals"), (r"wta finals", "#WTAFinals"), (r"davis cup", "#DavisCup"), (r"billie jean king", "#BJKCup"),
     (r"australian open", "#AusOpen"), (r"roland garros|french open", "#RolandGarros"), (r"wimbledon", "#Wimbledon"),
     (r"us open", "#USOpen"),
@@ -286,7 +295,7 @@ def text_neu(k, jetzt) -> str | None:
     zeit = ""
     if k.get("live"):
         st = k.get("stand")
-        zeit = "🔴 LIVE" + (f" {k['minute']}'" if k.get("minute") else "") + (f" · {st[0]}-{st[1]}" if isinstance(st, (list, tuple)) and len(st) == 2 else "")
+        zeit = "🔴 LIVE" + (" HT" if k.get("minute") == "HT" else f" {k['minute']}'" if k.get("minute") else "") + (f" · {st[0]}-{st[1]}" if isinstance(st, (list, tuple)) and len(st) == 2 else "")
     elif k.get("anpfiff"):
         t = _ts(k["anpfiff"])
         if t and t > jetzt:
@@ -347,12 +356,19 @@ def text_neu(k, jetzt) -> str | None:
     return t if _gewicht(t) <= 280 else None
 
 
+def _keys(spiel, spiel_keys, norm):
+    """31.12.: „Newcastle – Man City" (Betfair) und „Newcastle United – Manchester City" (Polymarket) kamen zehn Minuten
+    nacheinander — dasselbe Spiel an den Teams erkennen (public._spiel_keys), nicht nur am Titel."""
+    s = re.sub(r"\bMan\b", "Manchester", str(spiel or ""))
+    return {norm(spiel)} | (set(spiel_keys(s)) if spiel_keys else set())
+
+
 def _ruhe(jetzt):
     h = jetzt.astimezone(WIEN).hour
     return RUHE_VON <= h < RUHE_BIS
 
 
-def lauf(pub_stand, jetzt, entwurf_senden, public_norm=lambda s: s) -> int:
+def lauf(pub_stand, jetzt, entwurf_senden, public_norm=lambda s: s, spiel_keys=None) -> int:
     """Bis zu (3 je Stunde) frische Kandidaten posten bzw. als Entwurf senden. Gibt die Zahl zurück."""
     st = _laden(STAND, {"gepostet": [], "werbung": None})
     q = _laden(QUEUE, [])
@@ -361,23 +377,25 @@ def lauf(pub_stand, jetzt, entwurf_senden, public_norm=lambda s: s) -> int:
     stunde = [t for t in st["gepostet"] if _ts(t[1]) and jetzt - _ts(t[1]) < timedelta(hours=1)]
     frei = max(0, JE_STUNDE - len(stunde))
     schon = {t[0] for t in st["gepostet"]}
-    spiele_schon = {t[2] for t in st["gepostet"] if len(t) > 2 and _ts(t[1]) and jetzt - _ts(t[1]) < timedelta(hours=3)}
+    spiele_schon = {x for t in st["gepostet"] if len(t) > 2 and _ts(t[1]) and jetzt - _ts(t[1]) < timedelta(hours=3)
+                    for x in [t[2], *(t[3] if len(t) > 3 else [])]}
+    keys = lambda k: _keys(k["spiel"], spiel_keys, public_norm)  # noqa: E731
     public_heute = set((pub_stand or {}).get("spiele") or [])
     kand = [k for k in q if k.get("art") not in ARTEN_AUS and k["key"] not in schon and _ts(k["ts"]) and jetzt - _ts(k["ts"]) <= timedelta(minutes=FRISCH_MIN)
-            and public_norm(k["spiel"]) not in public_heute and public_norm(k["spiel"]) not in spiele_schon]
+            and not keys(k) & (public_heute | spiele_schon)]
     kand.sort(key=lambda k: -(k.get("betrag") or 0))
     n = 0
     for k in kand:
         if n >= frei:
             break
-        if public_norm(k["spiel"]) in spiele_schon:
+        if keys(k) & spiele_schon:
             continue
         t = text(k, jetzt)
         if not t:
             continue
         if posten(t, entwurf_senden):
-            st["gepostet"].append([k["key"], jetzt.isoformat(), public_norm(k["spiel"])])
-            spiele_schon.add(public_norm(k["spiel"]))
+            st["gepostet"].append([k["key"], jetzt.isoformat(), public_norm(k["spiel"]), sorted(keys(k))])
+            spiele_schon |= keys(k)
             n += 1
     # alle 3 Tage ein Hinweis auf die Telegram-Gruppe (10–22 Uhr), zählt nicht gegen die 3 je Stunde
     w = _ts(st.get("werbung"))

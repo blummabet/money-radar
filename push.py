@@ -2964,6 +2964,31 @@ def waechter(d, gesehen):
 STATUS = {"fehler": []}
 
 
+def _x_live(d, spiel):
+    """31.12.: Minute und Spielstand für den X-Post — fehlte bei 9 von 10 Live-Posts („🔴 LIVE", sonst nichts). Spiel an den
+    Teams erkennen; hat die Statistik (Druck) mehr Tore als Betfair, gilt ihr Stand. → {} wenn unbekannt."""
+    ks = {k for k in public_keys(spiel) if k.startswith("t:")}
+    aus = {}
+    for z in (d.get("radar") or {}).get("spiele") or []:
+        lv = z.get("live")
+        if lv and ks & public_keys(f"{z.get('heim')} – {z.get('gast')}"):
+            st = lv.get("stand")
+            aus = {"minute": "HT" if lv.get("ht") else lv.get("min"),
+                   "stand": list(st) if isinstance(st, (list, tuple)) and len(st) == 2 and None not in st else None}
+            break
+    for z in (d.get("druck") or {}).get("spiele") or []:
+        st = z.get("stand")
+        if aus and isinstance(st, (list, tuple)) and len(st) == 2 and None not in st and ks & public_keys(f"{z.get('heim')} – {z.get('gast')}"):
+            if not aus["stand"] or sum(st) > sum(aus["stand"]):
+                aus["stand"] = list(st)
+                aus["minute"] = z.get("min") or aus["minute"]
+    return {k: v for k, v in aus.items() if v is not None}
+
+
+def public_keys(spiel):
+    return pubmod._spiel_keys(re.sub(r"\bMan\b", "Manchester", str(spiel or "")))
+
+
 def _x_post():
     sys.path.insert(0, str(BASIS / "social"))
     import x_post
@@ -3213,6 +3238,8 @@ def main() -> int:
                         _xd = pub or beleg
                         if _xd and key in X_EXTRA:
                             _xd = {**_xd, "x": X_EXTRA[key]}
+                        if _xd and _xd.get("live"):
+                            _xd = {**_xd, **_x_live(d, _xd.get("spiel") or f"{_xd.get('heim')} – {_xd.get('gast')}")}
                         _x_post().merken((_xd or {}).get("art"), _xd, key, JETZT)
                 except Exception as exc:  # noqa: BLE001
                     print(f"  x merken: {exc}")
@@ -3414,7 +3441,7 @@ def main() -> int:
             print(f"  public-start: {exc}")
         public.speichern(pub_stand)
         try:                         # 10.11.: Cocobet auf X — höchstens 3 je Stunde, nichts, was im Public steht
-            nx = _x_post().lauf(pub_stand, JETZT, lambda t: senden(token, chat, t, link=False), public._norm)
+            nx = _x_post().lauf(pub_stand, JETZT, lambda t: senden(token, chat, t, link=False), public._norm, public._spiel_keys)
             if nx:
                 print(f"  x: {nx} {'gepostet' if os.environ.get('X_LIVE') == '1' else 'als Entwurf'}")
         except Exception as exc:  # noqa: BLE001

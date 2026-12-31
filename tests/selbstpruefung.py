@@ -1176,6 +1176,40 @@ def _():
     gleich((x[3], x[9]), (1, "Counter-Strike: A1 – Team Falcons (BO3)"))      # Teamname ohne Spieltitel (Stake) zählt weiter
 
 
+@pruefe("X-Post: Stand und Minute, Englisch, richtige Hashtags, dasselbe Spiel nur einmal (31.12.)")
+def _():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "social"))
+    import x_post as X, push, public, tempfile
+    from datetime import datetime, timezone, timedelta
+    gleich(X._en("gegen AC Milan"), "against AC Milan")
+    gleich(X._en("gegen Draw (A FC vs. B FC)"), "against the draw")
+    gleich(X._en("Unter 2,5"), "Under 2.5 goals")
+    gleich(X._mit_markt("Man City", "1st Half - 1x2, Asian Handicap"), "Man City (several markets)")
+    gleich(X._mit_markt("Man City", "1st Half - 1x2, 1st Half - Asian Total"), "1st half Man City")
+    tag = lambda l: X._tags({"liga": l, "spiel": "A – B"}, "Betfair")
+    for l, t in (("English Premier League", "#PremierLeague"), ("Premier League", "#PremierLeague"), ("Jamaican Premier League", ""),
+                 ("AFC Champions League", ""), ("UEFA Champions League", "#UCL"), ("UEFA Conference League", "#UECL"), ("Scottish Championship", ""),
+                 ("English Sky Bet Championship", "#EFLChampionship"), ("Saudi 1st Division", ""), ("Saudi Professional League", "#SPL"),
+                 ("La Liga 2", ""), ("Spanish La Liga", "#LaLiga"), ("German Bundesliga 2", ""), ("German Bundesliga", "#Bundesliga"), ("Italian Serie A", "#SerieA")):
+        gleich(tag(l), t)
+    d = {"radar": {"spiele": [{"heim": "Newcastle", "gast": "Man City", "live": {"min": 57, "stand": [0, 1], "ht": False}}]},
+         "druck": {"spiele": [{"heim": "Newcastle", "gast": "Man City", "min": 59, "stand": [1, 1]}]}}
+    gleich(push._x_live(d, "Newcastle United – Manchester City"), {"minute": 59, "stand": [1, 1]})
+    gleich(push._x_live(d, "Leeds – Hull"), {})
+    alt, jetzt, raus = (X.QUEUE, X.STAND), datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc), []
+    with tempfile.TemporaryDirectory() as t:
+        X.QUEUE, X.STAND = Path(t) / "q.json", Path(t) / "s.json"
+        try:
+            X._speichern(X.STAND, {"gepostet": [], "werbung": jetzt.isoformat()})
+            for i, s_ in enumerate(("Newcastle – Man City", "Newcastle United – Manchester City", "Leeds – Hull")):
+                X.merken("live", {"spiel": s_, "auswahl": "Over 2.5 Goals", "quote": 1.8, "eur": 30000 - i, "live": True, "minute": 50, "stand": [1, 0]}, f"k{i}", jetzt)
+            gleich(X.lauf({}, jetzt, lambda x: raus.append(x) or True, public._norm, public._spiel_keys), 2)
+            assert all("50\' · 1-0" in x or "50&#x27; · 1-0" in x for x in raus), raus
+            gleich(X.lauf({}, jetzt + timedelta(minutes=5), lambda x: True, public._norm, public._spiel_keys), 0)
+        finally:
+            X.QUEUE, X.STAND = alt
+
+
 @pruefe("RM1: kein Push auf Remis, weder Halbzeit noch Spiel (Lucas 28.12.)")
 def _():
     import public, inspect, push
