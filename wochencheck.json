@@ -1,0 +1,21 @@
+{
+ "datum": "28.12.2026",
+ "woche": "21.–27. Dezember",
+ "fazit": "Starke erste Woche nach der Inventur R54: 29 Public-Tipps, 76 % getroffen bei 59 % erwartet, +7,5 Einheiten; über 30 Tage steht der Kanal aber nur bei +3,7 % ± 7,8. Das Plus kommt fast ganz aus live (+17 % in 30 Tagen), vor Anpfiff liegt der Public bei −22 % ± 13. Von den reifen Prüfungen besteht keine neue; T3P, PS1, T12 und die KI-Über-Tipps (A5) fallen vorwärts durch. Folgenswerte Profi-Wallets gibt es zurzeit nicht.",
+ "zahlen": [
+  {"name": "Public Woche", "wert": "+25,8 %", "sub": "29 Tipps · +7,5 Einh. · ± 13,8"},
+  {"name": "Public 30 Tage", "wert": "+3,7 %", "sub": "137 Tipps · +5,1 Einh. · ± 7,8"},
+  {"name": "Alle Pushes Woche", "wert": "+8,5 %", "sub": "236 Tipps · 30 Tage −2,2 % ± 2,2"},
+  {"name": "Public-CLV", "wert": "−3,2 %", "sub": "8 Tipps vor Anpfiff, 2 schlugen die Schlussquote"}
+ ],
+ "punkte": [
+  {"art": "idee", "titel": "Neu: KI-Modell live auf Unter ohne Top-5 (Vorschlag A8, still)", "text": "Zur Quote 5 Min später, ohne Tor dazwischen: 916 Picks +11,8 % ± 4,5, ab Quote 3,00 372 Picks +24 % ± 9. Nachträglich gefunden, erste Hälfte nur +2 %, und das Plus liegt nur in Märkten unter €1k (Mittel €411). Vorschlag: ZQ1 auf Unter erweitern (Buchmacher-Quote nach 5 Min), Prüfung nach 150 neuen Picks."},
+  {"art": "idee", "titel": "Neu: Unter-Quote steigt gegen die Uhr, live (Vorschlag LU2, still)", "text": "LU1 als Warnung ist durchgefallen, die Gegenrichtung trägt: 704 Tipps auf Unter, 38 % bei 33 % erwartet, +16,5 % ± 7, beide Hälften +17/+16 %. Ohne Nachquote ist das unsicher, weil fast jede Edge bisher der alte Preis war. Vorschlag: Quote nach 5 und 10 Min mitschreiben, Prüfung nach 150 Fällen, nur Money, nie Public."},
+  {"art": "idee", "titel": "Neu, dünn: Angriffs-Bild live Über, Quote 2,20–2,99, ohne Top-5 (Vorschlag MM4)", "text": "57 Tipps, 54 % bei 41 % erwartet, +32 % ± 16, Hälften +37/+28 %. Ist nachträglich gefunden, und MM2/MM3 sind durchgefallen. Nur still mit 5-Min-Nachquote bis 80 neue Tipps messen. Dafür muss das Angriffs-Bild weiterlaufen."},
+  {"art": "gut", "titel": "Topf nach R54: Polymarket kommt durch, R34 hilft", "text": "Seit R54 gingen 28 Tipps raus, +30 % ± 13,5. Die frei gebliebenen liefen −7 %. 9 Polymarket-Tipps, alle 9 getroffen (+5,7 Einh.). R34 sperrte 14 Polymarket-Kandidaten, die liefen −36 % (12 abgerechnet). Über 30 Tage: R34-gesperrt 64 Tipps −25 % ± 12."},
+  {"art": "schlecht", "titel": "Wackelt: Public vor Anpfiff", "text": "30 Tage: 46 Tipps, 43 % bei 54 % erwartet, −22 % ± 13, zweite Hälfte −42 %. Davon Betfair-Dauerzufluss 20 Tipps −38 %, Zufluss 24 Tipps −17 %. Live im selben Zeitraum: 91 Tipps, +17 % ± 9. Zufluss vor Anpfiff steht über alle 308 Pushes bei −14,5 % ± 5."},
+  {"art": "raus", "titel": "Durchgefallen: T3P, PS1, T12, A5, MM3, S8, UL1, D8D9", "text": "Top 3 Polymarket live −4,5 % ± 7 (137), Poly-Dauerzufluss live ohne Top-5 −1,4 % ± 9 (105), T12 +3,7 % ± 9 und nicht besser als das alte Top 3. KI-Über (A5): zweite Hälfte −15 %, ZQ1 bisher 12 Tipps −45 %. Live ab 5× −9 % ± 7."},
+  {"art": "info", "titel": "Profi-Wallets: zurzeit keine zum Folgen", "text": "WF1 folgt 124 guten Wallets zum echten Ask: 1.785 Einträge in 5 Tagen, −5,5 % ± 2,9 nach Gebühr (Fußball −5,5 %, E-Sport −8 %). Nur 1 von 11 Wallets mit mindestens 30 Einträgen liegt mit Untergrenze über null, und das sind rund 340 Kleinkäufe am Tag. Die Profi-Zahlen auf der Seite sind verzerrt (Treffer bis 100 %)."},
+  {"art": "info", "titel": "Auffällig: echte Polymarket-Käufe, Feld vorKo, Register", "text": "ECHT1: echte Käufe −20 % ± 12 (66) gegen Papier −1 % bei denselben Tipps. vorKo fehlt bei 34 von 45 Public-Tipps vor Anpfiff, deshalb ist VK nicht auswertbar. Im Prüf-Register stehen 24 reife Prüfungen, die meisten schon am 21.12. entschieden. Polymarket-Gegengeld: seit 05.12. kein neuer Fall."}
+ ]
+}
